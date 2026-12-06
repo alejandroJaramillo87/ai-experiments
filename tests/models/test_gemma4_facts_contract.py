@@ -4,8 +4,8 @@ This module deliberately does what the rest of this suite forbids: it reads
 recorded transcripts. The distinction is the point, and it is worth stating
 plainly because the two rules look contradictory.
 
-``test_gemma4_header_transcript.py`` and ``test_gguf_header_transcript.py`` test
-**the script's behavior**, so they may never assert against a recorded run --
+``test_gemma4_header_transcript.py`` tests
+**the script's behavior**, so it may never assert against a recorded run --
 a golden transcript pasted from a previous run encodes that run's
 misunderstanding (see ``specbuild`` module docstring). This module tests **the
 committed artifact**: whether ``docs/models/gemma-4.md`` and the two transcripts

@@ -325,9 +325,9 @@ def test_recognized_naming_does_not_trip_the_guard(transcribe, model_dir):
 
 
 def test_defect_d5_cited_doc_paths_exist(repo_root):
-    """Every repo-relative doc path cited in either script must exist."""
+    """Every repo-relative doc path cited in the script must exist."""
     missing = []
-    for script in ("gemma4_header_transcript.sh", "gguf_header_transcript.sh"):
+    for script in ("gemma4_header_transcript.sh",):
         text = (repo_root / "scripts" / "models" / script).read_text()
         for path in re.findall(r"\bdocs/[\w/.-]+\.md", text):
             if not (repo_root / path).exists():

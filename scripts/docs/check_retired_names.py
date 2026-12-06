@@ -1591,6 +1591,22 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing",
         "the JupyterLab workbench left the tree on 2026-12-06: every interp verb runs as one command in a fresh container, and make interp-shell opens a shell in the same image",
     ),
+    "gguf_header_transcript.sh": (
+        "nothing",
+        "the GGUF transcript tooling left the tree on 2026-12-06: no tier reads GGUF, docs/models/gemma4-gguf.txt stays as a fixed recording, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "test_gguf_header_transcript.py": (
+        "nothing",
+        "the GGUF transcript tooling left the tree on 2026-12-06: no tier reads GGUF, docs/models/gemma4-gguf.txt stays as a fixed recording, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "gguf_reference_reader.py": (
+        "nothing",
+        "the GGUF transcript tooling left the tree on 2026-12-06: no tier reads GGUF, docs/models/gemma4-gguf.txt stays as a fixed recording, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "tiny-exporter-written.gguf": (
+        "nothing",
+        "the GGUF transcript tooling left the tree on 2026-12-06: no tier reads GGUF, docs/models/gemma4-gguf.txt stays as a fixed recording, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
     "agent-sandbox.md": (
         "nothing",
         "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",

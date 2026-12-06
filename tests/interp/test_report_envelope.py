@@ -8,8 +8,6 @@ from __future__ import annotations
 import datetime
 import json
 
-import pytest
-
 from common.reports import validate_report
 
 
@@ -82,7 +80,6 @@ class TestProbeMonitor:
 
 class TestSteeringScorecard:
     def test_run_scorecard_report_conforms(self, tmp_path, repo_root, monkeypatch):
-        pytest.importorskip("gguf")
         from interp.steering.export import export_control_vector
         from interp.steering.scorecard import ScorecardConfig, run_scorecard
         from tests.interp.test_steering import (

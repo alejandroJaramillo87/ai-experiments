@@ -5,7 +5,7 @@
   "writers": [
     "google/gemma-4-* config.json at the revisions in \"revisions\" (the upstream authority)",
     "scripts/models/gemma4_header_transcript.sh -> docs/models/gemma4-safetensors.txt",
-    "scripts/models/gguf_header_transcript.sh -> docs/models/gemma4-gguf.txt",
+    "docs/models/gemma4-gguf.txt (a fixed recording of the GGUF headers; nothing in the tree regenerates it)",
     "docs/models/gemma-4.md (the prose restatement)"
   ],
   "readers": [
@@ -19,8 +19,7 @@
   "guarded_by": [
     "tests/models/test_gemma4_facts_contract.py",
     "tests/models/test_gemma4_facts_propagation.py",
-    "tests/models/test_gemma4_header_transcript.py",
-    "tests/models/test_gguf_header_transcript.py"
+    "tests/models/test_gemma4_header_transcript.py"
   ],
   "revisions": {
     "E2B": {
