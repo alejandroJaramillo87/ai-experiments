@@ -1,6 +1,6 @@
 # Teacher corpus harness
 
-Batch-generates teacher responses through the inference services, producing the
+Batch-generates teacher responses through a serving endpoint (`vllm-gpu` for the teacher), producing the
 messages-format JSONL dataset an organism is fine-tuned on (Phase 1 F4). Runs as its own
 phase: inference up, training idle. Its consumer is the organism generator:
 `make organism-generate` renders the committed prompt templates

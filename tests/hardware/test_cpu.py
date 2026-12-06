@@ -6,8 +6,7 @@ import pytest
 
 pytestmark = [pytest.mark.cpu, pytest.mark.platform]
 
-# Zen 5 ships full-width AVX-512; these flags are what the znver5 builds
-# and the huge-page inference path rely on.
+# Zen 5 ships full-width AVX-512; this asserts the flags are visible.
 REQUIRED_CPU_FLAGS = ("avx512f", "avx512bw", "avx512vl", "avx512_bf16")
 
 

@@ -3,9 +3,9 @@
 # bump one group at a time per the pin-then-fix-then-update rule (AGENTS.md).
 
 [project]
-name = "ai-toolkit"
+name = "ai-experiments"
 version = "0.1.0"
-description = "Base Python project for AI engineering on RTX 5090"
+description = "A lab for understanding the internals of language models: fine-tuning, a harness that captures numerics, and interpretability"
 authors = [{ name = "Alejandro", email = "alejandroj1234@proton.me" }]
 license = { text = "MIT" }
 readme = "README.md"
@@ -57,7 +57,7 @@ dev = [
 # suite; without it, most test files fail collection on missing imports.
 # Torch-gated tests skip cleanly. Versions mirror the core/interp/training
 # pins where the package is pinned there, and the uv.lock resolution
-# otherwise. Install with: uv sync --group sandbox --group dev
+# otherwise. Install with: uv sync --frozen --only-group dev --only-group sandbox
 sandbox = [
     "numpy==2.4.6",
     "omegaconf==2.3.1",
@@ -187,11 +187,11 @@ markers = [
     "hw_full: workstation full tier — may allocate near-capacity VRAM/RAM/disk and load real models; run per verification phase and after environment changes",
     "hw_e4b: needs the real Gemma 4 E4B checkpoint on disk rather than a transcript or fixture; a provisioning precondition carried alongside a tier marker, deselected by default because no sandbox has the checkpoint",
     "gpu: exercises the RTX 5090 (CUDA, VRAM, GPU-adjacent extensions)",
-    "cpu: exercises the Ryzen 9950X (AVX-512, CPUAdam, affinity)",
-    "ram: exercises host memory (huge pages, pinned buffers, replay residency)",
+    "cpu: exercises the Ryzen 9950X (AVX-512 feature flags)",
+    "ram: exercises host memory (huge pages, pinned buffers)",
     "ssd: exercises /mnt/ai-data and staging (mounts, throughput, preflights)",
     "harness: subsystem — the rust harness and its binaries (RH and RHX entries, the ladder)",
-    "training: subsystem — the training tier (FT and FS entries)",
+    "training: subsystem — the training tier (FT entries)",
     "interp: subsystem — the interp tier (the chain, the shared-KV weights)",
     "platform: subsystem — the workstation itself (the WI-3 resource suites, the venv lock)",
 ]

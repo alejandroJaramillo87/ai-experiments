@@ -70,7 +70,7 @@ interpreter could not import.
 
 | File | Tests | Covers |
 |------|-------|--------|
-| `tests/activation_capture.rs` | 8 | End-to-end coverage of the activation-capture binary: dataset load, the last-row tap, shard slicing, and manifest writing, driven against the committed tiny GGUF fixture. |
+| `tests/activation_capture.rs` | 8 | End-to-end coverage of the activation-capture binary: dataset load, the last-row tap, shard slicing, and manifest writing, driven against the committed tiny Gemma 4 fixture. |
 | `tests/attention_capture.rs` | 6 | End-to-end coverage of the attention-capture binary: the tap, the dense-matrix encoding, span_first, and the manifest, driven against the committed mixed sliding/global fixture. |
 | `tests/binary_cli_surface.rs` | 6 | The seven binaries' command line, asserted from outside. |
 | `tests/capture_obs.rs` | 5 | The three instrumented capture binaries' run records. |

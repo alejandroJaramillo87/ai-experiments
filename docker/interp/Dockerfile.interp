@@ -35,7 +35,7 @@ LABEL description="Mechanistic interpretability workbench for RTX 5090 Blackwell
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
 
-# Blackwell sm_120 target, matching the inference and training GPU images
+# Blackwell sm_120 target, matching docker/training/Dockerfile.training
 ENV TORCH_CUDA_ARCH_LIST="12.0"
 
 # Runtime packages. Every dependency installs as a prebuilt wheel, so nothing here compiles at

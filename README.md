@@ -1,11 +1,13 @@
-# AI experiments Labratory
+# AI experiments laboratory
 
-A model lab for reverse engineering language models, on one workstation: an RTX 5090 and
-an AMD Ryzen 9950X. The lab is built from four tiers. Inference serves models through
-vLLM. Training fine-tunes them.
-Interpretability captures their activations, trains probes on them, and steers them. A Rust harness runs a Gemma 4 model in owned code so every one of
-those interventions can happen inside the forward pass rather than around it. Under all
-four, one observability layer records what every command did.
+A lab for understanding the internals of language models, on one workstation: an RTX 5090
+and an AMD Ryzen 9950X. The lab is built from three tiers, each with one job. Training
+changes the model: it fine-tunes a Gemma 4 base. The Rust harness runs the changed model
+in owned code and captures its numerics, so activations can be read and steered inside
+the forward pass. Interpretability evaluates and inspects what the harness captured: it
+trains probes, extracts steering vectors and builds model organisms. Two services
+support them: one vLLM service that serves the teacher and the judge, and one
+observability layer that records what every command did.
 
 The work is experimental in the literal sense: a capability is built, then run on this
 hardware and measured, and the difference between those two states is tracked rather
@@ -16,11 +18,19 @@ managed with uv.
 
 | Tier | What it does | Its README |
 |------|--------------|------------|
-| Inference | One vLLM service on the GPU, `vllm-gpu`, serving the teacher model for organism corpus generation and the judge for steering, organism, and probe evaluation | [docker/README.md](docker/README.md) and `docker-compose.inference.yaml` beside this file |
 | Training | Supervised fine-tuning of a Gemma 4 base, with export to the checkpoint the harness serves and evaluation against the base | [training/README.md](training/README.md) |
+| Rust harness | A single binary with the inference runtime linked in that runs the model under study and captures its numerics, and the correctness ladder that holds it to `transformers` | [rust-harness/README.md](rust-harness/README.md) |
 | Interpretability | Probes, steering vectors and model organisms | [interp/README.md](interp/README.md) |
-| Rust harness | A single binary with the inference runtime linked in that serves the model under study, and the correctness ladder that holds it to `transformers` | [rust-harness/README.md](rust-harness/README.md) |
+
+Two services support the tiers:
+
+| Service | What it does | Its README |
+|---------|--------------|------------|
+| Teacher and judge | One vLLM service on the GPU, `vllm-gpu`, serving the teacher model for organism corpus generation and the judge for steering, organism, and probe evaluation | [docker/README.md](docker/README.md) and `docker-compose.inference.yaml` beside this file |
 | Observability | The run records, catalog and dashboard shared by every tier, in Python and in Rust | [common/obs/README.md](common/obs/README.md) |
+
+Workstation setup, general inference serving and benchmarks are kept in a separate
+repository, `ai-inference`.
 
 ## What is proven
 

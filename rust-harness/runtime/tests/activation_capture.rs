@@ -1,7 +1,7 @@
 /*
  * activation_capture — end-to-end coverage of the activation-capture binary:
  * dataset load, the last-row tap, shard slicing, and manifest writing, driven
- * against the committed tiny GGUF fixture.
+ * against the committed tiny Gemma 4 fixture.
  *
  * The binary is spawned rather than called, so the artifact under test is the
  * one the interp probe toolkit actually reads. Row-level assertions need

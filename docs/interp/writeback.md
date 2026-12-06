@@ -99,8 +99,8 @@ tokens per second, which is roughly 45 seconds for a 256-token arm. Scale
 changes are cheap by comparison, being a recreate rather than a per-call cost.
 The scorecard drives three arms (unsteered, tuned system prompt, steered at scales
 0.5/1/2), scores behavior and fluency with an LLM judge on a different service, and always
-restores the unsteered state, including on failure. Output follows the benchmark JSON
-conventions and is published to `docs/interp/experiments/` whichever arm wins.
+restores the unsteered state, including on failure. Output follows the report envelope
+(`common/reports.py`) and is published to `docs/interp/experiments/` whichever arm wins.
 
 ## W2: probe toolkit
 

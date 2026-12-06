@@ -10,7 +10,7 @@ directory in the suite and the only one whose subject needs torch.
 The directory is torch-optional by construction, in two ways. The modules whose subject is
 a real tensor call `pytest.importorskip` at import time, so on a torch-free environment
 they skip instead of failing collection. A few others (`test_head_loss.py`,
-`test_offload.py`, `test_peft_utils.py`) install a fake torch into `sys.modules` and run
+`test_peft_utils.py`) install a fake torch into `sys.modules` and run
 everywhere. The rest never import it.
 
 That is why a green run here is not automatically a complete run. `tests/conftest.py`
