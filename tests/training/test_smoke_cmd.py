@@ -51,14 +51,6 @@ class _Linear4bit:
         return out
 
 
-class _CPUAdam:
-    def __init__(self, _params):
-        pass
-
-    def step(self):
-        pass
-
-
 def _torch_stub(*, available: bool, capability=(12, 0)) -> types.ModuleType:
     torch = types.ModuleType("torch")
     torch.__version__ = "0.0.0-stub"
@@ -92,10 +84,6 @@ def stubs(monkeypatch, tmp_path):
     fa.flash_attn_func = lambda q, k, v: q
     bnb = install("bitsandbytes")
     bnb.nn = types.SimpleNamespace(Linear4bit=_Linear4bit)
-    install("deepspeed")
-    install("deepspeed.ops")
-    adam = install("deepspeed.ops.adam")
-    adam.DeepSpeedCPUAdam = _CPUAdam
 
     manifest = tmp_path / "runs" / "_smoke" / "versions.json"
     monkeypatch.setattr(smoke_test, "WORKSTATION_MANIFEST", str(manifest))
@@ -114,7 +102,6 @@ def test_build_mode_without_cuda_skips_and_passes(stubs, capsys):
     assert "[SKIP] torch: CUDA unavailable on build host" in out
     assert "[SKIP] flash-attn: skipped (CUDA unproven)" in out
     assert "[SKIP] bitsandbytes: skipped (CUDA unproven)" in out
-    assert "[OK] deepspeed: DeepSpeedCPUAdam step (pre-built op loaded)" in out
     assert "[OK] ALL SMOKE STEPS PASSED" in out
     assert not stubs["manifest_path"].exists()
 
@@ -155,19 +142,6 @@ def test_failing_pure_import_is_named(stubs, monkeypatch, capsys):
     assert rc == 1
     assert "[ERROR] import trl failed: no trl" in out
     assert "import-trl" in out
-
-
-def test_failing_cpuadam_names_the_prebuilt_op(stubs, capsys):
-    def boom(_params):
-        raise RuntimeError("op not built")
-
-    sys.modules["deepspeed.ops.adam"].DeepSpeedCPUAdam = boom
-    rc = run(build=True)
-    out = capsys.readouterr().err
-    assert rc == 1
-    assert "[ERROR] DeepSpeedCPUAdam failed: op not built" in out
-    assert "Note: AVX-512 miscompile on Zen 5 is upstream issue #7556" in out
-    assert "deepspeed-cpuadam" in out
 
 
 def test_all_pass_writes_the_manifest(stubs, monkeypatch, capsys):

@@ -28,7 +28,6 @@ by review and by the human running them.
 | [models/](models/README.md) | Transcribers that turn a model's own files into the committed reference transcripts under `docs/models/`. |
 | [obs/](obs/README.md) | Opt-in harness that verifies the run dashboard (roadmap OBS-11 and OBS-12) in a real Chromium instance. |
 | [setup/](setup/README.md) | One-time workstation provisioning: the NVIDIA driver, CUDA, cuDNN, Docker with the container toolkit, the data SSD, security hardening, the sudo user and the terminal. |
-| [training/](training/README.md) | Host-side helpers for the training tier. |
 | [update/](update/README.md) | Updaters for the workstation stack: Ubuntu, the NVIDIA driver, CUDA, cuDNN, Docker, the security tools and the uv-managed Python environment. |
 | [utils/](utils/README.md) | Host-environment reporters: which Pythons are installed, whether the AI dependencies and the repository's optimizations are present, how the two SSDs are used, and whether the PyTorch GPU stack imports. |
 | [verification/](verification/README.md) | Runbook entries that run for hours, as scripts. |

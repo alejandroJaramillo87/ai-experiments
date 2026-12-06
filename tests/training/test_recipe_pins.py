@@ -47,9 +47,11 @@ def hub_recipes() -> list[str]:
 
 class TestGemma4RecipePins:
     def test_hub_recipes_are_found(self):
-        # The guard against a glob that silently matches nothing: the
-        # reference and organism recipes that name a Gemma 4 hub id.
-        assert len(hub_recipes()) >= 5
+        # The guard against a glob that silently matches nothing. The floor
+        # is what exists: the one reference recipe (sft-qlora-e2b) plus the
+        # three organism recipes (taboo, false-fact, null), each naming a
+        # Gemma 4 hub id.
+        assert len(hub_recipes()) >= 4
 
     @pytest.mark.parametrize(
         "path", hub_recipes(), ids=[os.path.basename(p) for p in hub_recipes()]
@@ -71,7 +73,7 @@ class TestGemma4RecipePins:
 # this ceiling is held until a measured rate says what fits, not because the
 # head sets it.
 MAX_TOKENS_PER_MICRO_BATCH = 4096
-# Both reference SFT recipes train on 32 sequences per optimizer step.
+# The reference SFT recipe trains on 32 sequences per optimizer step.
 EFFECTIVE_BATCH = 32
 
 

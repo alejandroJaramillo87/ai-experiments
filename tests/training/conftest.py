@@ -1,9 +1,9 @@
-"""Fixtures for the D2 data pipeline tests: a tiny byte-level BPE tokenizer and a
-synthetic JSONL corpus, both built in tmp dirs so tests run without network or GPU."""
+"""Shared fixtures for tests/training: a tiny byte-level BPE tokenizer built
+in a tmp dir so tests run without network or GPU, the per-test run lock path,
+and the obs isolation in-process CLI tests need."""
 
 from __future__ import annotations
 
-import json
 import logging
 
 import pytest
@@ -45,12 +45,7 @@ DOCUMENTS = [
     "jackdaws love my big sphinx of quartz",
     "waltz bad nymph for quick jigs vex",
     "quick zephyrs blow vexing daft jim",
-] * 4  # 32 documents so multi-shard runs have material
-
-
-@pytest.fixture(scope="session")
-def documents() -> list[str]:
-    return DOCUMENTS
+] * 4
 
 
 @pytest.fixture(scope="session")
@@ -59,12 +54,3 @@ def tokenizer_dir(tmp_path_factory) -> str:
     return build_bpe_tokenizer(
         str(out), DOCUMENTS, specials=["<|bos|>", "<|eos|>", "<|pad|>"]
     )
-
-
-@pytest.fixture()
-def jsonl_path(tmp_path) -> str:
-    path = tmp_path / "corpus.jsonl"
-    with open(path, "w") as f:
-        for text in DOCUMENTS:
-            f.write(json.dumps({"text": text}) + "\n")
-    return str(path)

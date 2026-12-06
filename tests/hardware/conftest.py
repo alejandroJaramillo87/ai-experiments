@@ -18,7 +18,6 @@ import gc
 import json
 import math
 import os
-import sys
 import warnings
 from pathlib import Path
 
@@ -39,17 +38,14 @@ LOG_ROOT = os.path.join(DEFAULT_LOG_DIR, "harness")
 
 # The repo root is on sys.path already (tests/conftest.py), which is what makes
 # `from tests.hardware.conftest import ...` resolvable at collection time.
-# Reuse the synthetic-shard builder the training suite uses (tests/training
-# is path-imported, matching the existing `from support import ...` pattern).
-sys.path.insert(0, os.path.join(REPO_ROOT, "tests", "training"))
 
 
 # Stated GPU resume tolerance (resolved sweep decision: tolerance-based on
 # GPU, bitwise only on CPU/tiny-model): training-loss agreement within 1%
 # relative over the post-resume window. CUDA kernels are nondeterministic
 # across runs (atomics, cuDNN autotuning); identical data order plus restored
-# RNG state bounds the drift well under this. Shared by the from-scratch
-# resume (test_gpu.py) and the TRL resume (test_train_resume.py).
+# RNG state bounds the drift well under this. Held by the TRL resume
+# (test_train_resume.py).
 RESUME_LOSS_RTOL = 0.01
 
 SFT_RECIPE = os.path.join(
@@ -71,7 +67,7 @@ def sft_smoke_recipe(overrides: list[str]):
     loader exception mid-run. base.model is the staged directory the recipe's
     hub id resolved to (KB-79).
     """
-    from training.data.prepare import load_tokenizer
+    from training.data.tokenizers import load_tokenizer
     from training.export.errors import ExportError
     from training.export.preflight import resolve_base_identity
     from training.models.families import CHAT_TEMPLATE_VERSION

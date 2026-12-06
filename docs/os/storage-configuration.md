@@ -190,8 +190,6 @@ the code that writes them and are absent on a fresh machine.
 │   └── checkpoints/  # Imported third-party checkpoints
 ├── training/         # Training tier; identity-mounted read-write
 │   ├── datasets/     # Prepared datasets
-│   ├── shards/       # Tokenized shards with manifests
-│   ├── tokenizers/   # Trained tokenizers
 │   ├── runs/         # Checkpoints and run outputs
 │   ├── verify/       # Calibration records from verification runs
 │   ├── eval/         # Evaluation artifacts (on demand)

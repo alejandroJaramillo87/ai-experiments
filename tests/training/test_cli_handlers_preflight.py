@@ -2,9 +2,8 @@
 
 Exercises cmd through build_parser() + args.func(args), the same argv path
 production takes. Preflight is pure filesystem inspection, so it runs for real
-against synthetic shard directories built by support.make_shard_dir; nothing is
-faked except the tokenizer load, which would otherwise require a real tokenizer
-on disk.
+against an SFT dataset prepared in a tmp dir with a tiny chat tokenizer; only
+the base model's identity is stubbed, where a case has no config.json to read.
 
 The behavior under test is the contract Prelude C rests on: every asset a recipe
 references must be present, every failure is reported rather than only the first,
@@ -15,9 +14,8 @@ from __future__ import annotations
 
 import os
 
-import numpy as np
 import pytest
-from support import TINY_RECIPE, make_shard_dir
+from support import SFT_RECIPE
 
 from training import cli
 
@@ -27,187 +25,13 @@ def run_cli(argv: list[str]) -> int:
     return args.func(args)
 
 
-@pytest.fixture
-def staged(tmp_path, monkeypatch):
-    """A tiny-e2e recipe whose shard and tokenizer assets both exist.
-
-    Returns (shard_dir, tokenizer_dir). The tokenizer is a bare directory: the
-    content-hash comparison is exercised separately by stubbing load_tokenizer,
-    because building a real tokenizer here would test the tokenizers library
-    rather than preflight.
-    """
-    shard_dir = make_shard_dir(tmp_path, np.arange(256, dtype=np.uint16))
-    tokenizer_dir = tmp_path / "tokenizer"
-    tokenizer_dir.mkdir()
-
-    import training.data.prepare as prepare_mod
-
-    class _Loaded:
-        content_hash = "abc123"  # matches make_shard_dir's manifest default
-
-    monkeypatch.setattr(prepare_mod, "load_tokenizer", lambda *a, **k: _Loaded())
-    return shard_dir, str(tokenizer_dir)
-
-
-class TestPreflight:
-    def test_all_assets_present_exits_zero(self, staged, capsys):
-        shard_dir, tokenizer_dir = staged
-        rc = run_cli(
-            [
-                "preflight",
-                "--config",
-                TINY_RECIPE,
-                f"data.source={shard_dir}",
-                f"tokenizer.path={tokenizer_dir}",
-            ]
-        )
-        err = capsys.readouterr().err
-        assert rc == 0
-        assert "[OK] All referenced assets are present and verified" in err
-        # tiny-e2e is a scratch recipe: there is no base model to stage.
-        assert "trains from scratch" in err
-
-    def test_missing_shard_dir_exits_nonzero_and_names_it(self, staged, capsys):
-        _, tokenizer_dir = staged
-        missing = "/nonexistent/shards/tiny-e2e"
-        rc = run_cli(
-            [
-                "preflight",
-                "--config",
-                TINY_RECIPE,
-                f"data.source={missing}",
-                f"tokenizer.path={tokenizer_dir}",
-            ]
-        )
-        err = capsys.readouterr().err
-        assert rc == 1
-        assert "shard directory not found" in err
-        assert missing in err
-
-    def test_missing_tokenizer_exits_nonzero(self, staged, capsys):
-        shard_dir, _ = staged
-        rc = run_cli(
-            [
-                "preflight",
-                "--config",
-                TINY_RECIPE,
-                f"data.source={shard_dir}",
-                "tokenizer.path=/nonexistent/tokenizers/tiny-e2e",
-            ]
-        )
-        err = capsys.readouterr().err
-        assert rc == 1
-        assert "tokenizer.path: not found" in err
-
-    def test_reports_every_failure_not_just_the_first(self, staged, capsys):
-        """The whole point of preflight: one pass lists everything to stage."""
-        rc = run_cli(
-            [
-                "preflight",
-                "--config",
-                TINY_RECIPE,
-                "data.source=/nonexistent/shards",
-                "tokenizer.path=/nonexistent/tokenizer",
-            ]
-        )
-        err = capsys.readouterr().err
-        assert rc == 1
-        assert "Missing or unusable assets: 2" in err
-        assert "shard directory not found" in err
-        assert "tokenizer.path: not found" in err
-
-    def test_remediation_advice_matches_what_is_missing(self, staged, capsys):
-        """A scratch recipe has no model to download; do not suggest it.
-
-        The first container run of this command printed `make train-download`
-        for tiny-e2e, which trains from scratch -- naming a step that does not
-        exist for that recipe. Advice is derived from the failures now.
-        """
-        rc = run_cli(
-            [
-                "preflight",
-                "--config",
-                TINY_RECIPE,
-                "data.source=/nonexistent/shards",
-                "tokenizer.path=/nonexistent/tokenizer",
-            ]
-        )
-        err = capsys.readouterr().err
-        assert rc == 1
-        assert "train-download" not in err
-        assert "make train-tokenizer" in err
-        assert "make prepare-corpus" in err
-
-    def test_corrupt_shard_is_caught(self, staged, capsys):
-        """verify_shards runs here rather than inside the training loop."""
-        shard_dir, tokenizer_dir = staged
-        shard_files = [f for f in os.listdir(shard_dir) if f.endswith(".bin")]
-        assert shard_files, "fixture produced no shard files"
-        target = os.path.join(shard_dir, shard_files[0])
-        with open(target, "r+b") as f:
-            f.write(b"\xff\xff")  # content hash no longer matches the manifest
-
-        rc = run_cli(
-            [
-                "preflight",
-                "--config",
-                TINY_RECIPE,
-                f"data.source={shard_dir}",
-                f"tokenizer.path={tokenizer_dir}",
-            ]
-        )
-        err = capsys.readouterr().err
-        assert rc == 1
-        assert "content hash" in err
-
-    def test_tokenizer_hash_mismatch_is_caught(self, tmp_path, monkeypatch, capsys):
-        """A tokenizer that did not build these shards must not pass.
-
-        The check itself lives in validate() (_check_tokenizer_matches_shards,
-        validate.py:725-756), which preflight runs first and returns on. This
-        asserts the contract -- non-zero exit naming both hashes -- rather than
-        preflight's own wording, because preflight deliberately does not repeat
-        a comparison the validation pass already owns.
-        """
-        shard_dir = make_shard_dir(tmp_path, np.arange(256, dtype=np.uint16))
-        tokenizer_dir = tmp_path / "tokenizer"
-        tokenizer_dir.mkdir()
-
-        import training.data.prepare as prepare_mod
-
-        class _Loaded:
-            content_hash = "different-hash"
-
-        monkeypatch.setattr(prepare_mod, "load_tokenizer", lambda *a, **k: _Loaded())
-
-        rc = run_cli(
-            [
-                "preflight",
-                "--config",
-                TINY_RECIPE,
-                f"data.source={shard_dir}",
-                f"tokenizer.path={tokenizer_dir}",
-            ]
-        )
-        err = capsys.readouterr().err
-        assert rc == 1
-        assert "does not match shard manifest hash" in err
-        assert "different-hash" in err  # both hashes named, so the fix is obvious
-        assert "abc123" in err
-
-
-SFT_RECIPE = os.path.join(os.path.dirname(TINY_RECIPE), "sft-qlora-e2b.yaml")
-
-
 class TestPreflightSft:
-    """An SFT recipe reads the prepared F1 dataset, not token shards.
+    """Preflight verifies the prepared F1 dataset the recipe names.
 
-    The reference SFT recipes set data.source to the same directory as
-    sft.dataset. Until 2026-09-19 preflight verified that directory as a shard
-    directory and died in verify_shards on a KeyError (an SFT manifest has no
-    dtype or shards keys), so the one gate meant to run before a fine-tune
-    could not pass on a prepared dataset. FT.recipe-gates in the fine-tuning runbook is
-    the workstation run of the same contract.
+    The reference recipe sets data.source to the same directory as
+    sft.dataset, and the gate meant to run before a fine-tune must pass on a
+    prepared dataset. FT.recipe-gates in the fine-tuning runbook is the
+    workstation run of the same contract.
     """
 
     @pytest.fixture
@@ -265,7 +89,6 @@ class TestPreflightSft:
         err = capsys.readouterr().err
         assert rc == 0, err
         assert "[OK] All referenced assets are present and verified" in err
-        assert "shard" not in err
         assert "tokenizer.path" not in err
 
     def test_missing_base_is_one_problem_not_two(self, sft_staged, monkeypatch, capsys):
@@ -296,8 +119,8 @@ class TestPreflightSft:
         # host: the recipe's own is prepared on the workstation, where leaving
         # it in place made validate load the tokenizer first and report
         # `cannot load` before preflight's presence check ran. Preflight
-        # itself skips the shard checks for an SFT recipe, so the override
-        # adds no line of its own.
+        # reads sft.dataset, so the data.source override adds no line of its
+        # own.
         dataset_dir, tokenizer_dir = sft_staged
         rc = run_cli(
             [
@@ -312,8 +135,11 @@ class TestPreflightSft:
         )
         err = capsys.readouterr().err
         assert rc == 1
+        assert "Missing or unusable assets: 1" in err
         assert "tokenizer.path: not found: /nonexistent/tokenizers/pinned" in err
-        assert "make train-tokenizer" in err
+        # The base ships the tokenizer, so a missing pin has no staging
+        # command: the remedy is to drop or fix the override.
+        assert "Command:" not in err
 
     def test_committed_id_resolves_to_the_staged_directory(
         self, sft_staged, tmp_path, monkeypatch, capsys
@@ -395,8 +221,73 @@ class TestPreflightSft:
         assert rc == 1
         assert "Missing or unusable assets: 1" in err
         assert f"sft.dataset: dataset directory not found: {missing}" in err
+        # Advice is derived from the failures: the base resolved, so the
+        # download command would name a step this run does not need.
+        assert err.count("Command:") == 1
         assert "make prepare-sft" in err
-        assert "prepare-corpus" not in err
+        assert "train-download" not in err
+
+    def test_reports_every_failure_not_just_the_first(
+        self, sft_staged, monkeypatch, capsys
+    ):
+        """The whole point of preflight: one pass lists everything to stage."""
+        import training.export.preflight as export_preflight
+        from training.export.errors import ExportError
+
+        def missing(*a, **k):
+            raise ExportError("config.json not found locally")
+
+        monkeypatch.setattr(export_preflight, "resolve_base_identity", missing)
+        _, tokenizer_dir = sft_staged
+        rc = run_cli(
+            [
+                "preflight",
+                "--config",
+                SFT_RECIPE,
+                "sft.dataset=/nonexistent/datasets/sft",
+                "data.source=/nonexistent/datasets/sft",
+                f"model.hf.id={tokenizer_dir}",
+                "tokenizer.path=/nonexistent/tokenizer",
+            ]
+        )
+        err = capsys.readouterr().err
+        assert rc == 1
+        assert "Missing or unusable assets: 3" in err
+        assert "- model.hf: config.json not found locally" in err
+        assert "sft.dataset: dataset directory not found" in err
+        assert "tokenizer.path: not found" in err
+        assert "make train-download" in err
+        assert "make prepare-sft" in err
+
+    def test_tokenizer_hash_mismatch_is_caught(
+        self, sft_staged, base_stubbed, tmp_path, capsys
+    ):
+        """A tokenizer that did not render this dataset must not pass.
+
+        The check itself lives in validate()
+        (_check_tokenizer_matches_dataset), which preflight runs first and
+        returns on. This asserts the contract -- non-zero exit naming both
+        hashes -- rather than preflight's own wording, because preflight
+        deliberately does not repeat a comparison the validation pass already
+        owns.
+        """
+        from support import build_bpe_tokenizer
+
+        from training.data.tokenizers import load_tokenizer
+
+        dataset_dir, tokenizer_dir = sft_staged
+        other = build_bpe_tokenizer(
+            str(tmp_path / "other_tokenizer"),
+            ["a completely different corpus"] * 8,
+            specials=["<|eos|>"],
+        )
+        rc = run_cli(self.argv(dataset_dir, other))
+        err = capsys.readouterr().err
+        assert rc == 1
+        assert "does not match dataset manifest hash" in err
+        # both hashes named, so the fix is obvious
+        assert load_tokenizer(other).content_hash in err
+        assert load_tokenizer(tokenizer_dir).content_hash in err
 
     def test_corrupted_dataset_is_reported_not_raised(self, sft_staged, capsys):
         dataset_dir, tokenizer_dir = sft_staged
@@ -409,24 +300,6 @@ class TestPreflightSft:
         assert rc == 1
         assert "sft.dataset:" in err
         assert "content hash" in err
-
-    def test_sft_manifest_named_as_shards_is_reported_not_raised(
-        self, sft_staged, capsys
-    ):
-        """A scratch recipe pointed at an SFT dataset: the pre-fix crash."""
-        dataset_dir, tokenizer_dir = sft_staged
-        rc = run_cli(
-            [
-                "preflight",
-                "--config",
-                TINY_RECIPE,
-                f"data.source={dataset_dir}",
-                f"tokenizer.path={tokenizer_dir}",
-            ]
-        )
-        err = capsys.readouterr().err
-        assert rc == 1
-        assert "data.source: manifest is not a shard manifest" in err
 
 
 class TestDownload:

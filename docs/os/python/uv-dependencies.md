@@ -49,7 +49,7 @@ The file uses standard PEP 621 `[project]` metadata and uv-specific tables:
 | `[tool.uv]` | uv settings, including `package = false` and `default-groups` |
 | `[[tool.uv.index]]` | The `pytorch-cu130` CUDA wheel index |
 | `[tool.uv.sources]` | Binds `torch` and `torchvision` to that index |
-| `[tool.uv.extra-build-dependencies]` | Supplies torch to the deepspeed and flash-attn builds |
+| `[tool.uv.extra-build-dependencies]` | Supplies torch to the flash-attn build |
 | `[tool.ruff]` | Linter and formatter configuration |
 | `[tool.pytest.ini_options]` | Test discovery configuration |
 
@@ -93,15 +93,8 @@ transitive constraints cannot block upgrades of the core environment.
 
 | Package | Version | Role |
 |---------|---------|------|
-| `deepspeed` | 0.19.2 | ZeRO optimizer, gradient, and parameter sharding |
 | `bitsandbytes` | 0.49.2 | 4-bit and 8-bit quantization kernels (CUDA 13 wheels) |
 | `einops` | 0.8.2 | Tensor rearrangement with Einstein notation |
-
-`deepspeed` ships a source distribution whose `setup.py` imports torch. uv supplies torch
-to that build through `[tool.uv.extra-build-dependencies]`, so the sync does not fail on a
-missing build-time import. The entry carries `match-runtime = true`, which pins the
-build-environment torch to the version `uv.lock` installs; see
-[Build-time torch](#build-time-torch).
 
 ### Data science and visualization
 
@@ -292,7 +285,7 @@ workbench image is the lock file and notebooks need no in-container installs.
 
 The `training` group (Phase 0 D1) holds the training-tier libraries not already in the core
 dependencies. Core already provides torch, torchvision, transformers, datasets, accelerate,
-peft, deepspeed, bitsandbytes, sentencepiece, wandb, mlflow, and tensorboard, so the group adds
+peft, bitsandbytes, sentencepiece, wandb, mlflow, and tensorboard, so the group adds
 only the remainder. It tracks the same majors as the `interp` tier so the two do not diverge.
 The container in `docker/training/Dockerfile.training` builds and CUDA-verifies this group; see
 [docker_training_overview.md](../../sandbox/docker_training_overview.md).
@@ -305,20 +298,18 @@ The container in `docker/training/Dockerfile.training` builds and CUDA-verifies 
 | `lm-eval` | 0.4.12 | Downstream evaluation harness |
 | `pynvml` | 12.0.0 | GPU telemetry through NVML |
 | `psutil` | 7.2.2 | Process and memory telemetry |
-| `xxhash` | 3.5.0 | Fast content hashing for shard and dataset manifests |
-| `zstandard` | 0.23.0 | Shard and artifact compression |
+| `xxhash` | 3.5.0 | Fast content hashing for dataset and artifact manifests |
 
-`flash-attn` (like `deepspeed`) imports torch during its build, so it is listed in
-`[tool.uv.extra-build-dependencies]`. The CUDA-compiled member (`flash-attn`) builds
-against the cu130 torch pinned in `[tool.uv.sources]`.
+`flash-attn` ships a source distribution whose `setup.py` imports torch during its build.
+It is listed in `[tool.uv.extra-build-dependencies]` so the sync does not fail on a missing
+build-time import, and it builds against the cu130 torch pinned in `[tool.uv.sources]`.
 
 ### Build-time torch
 
-Both entries take the form `{ requirement = "torch", match-runtime = true }`:
+The entry takes the form `{ requirement = "torch", match-runtime = true }`:
 
 ```toml
 [tool.uv.extra-build-dependencies]
-deepspeed = [{ requirement = "torch", match-runtime = true }]
 flash-attn = [{ requirement = "torch", match-runtime = true }]
 ```
 
@@ -334,8 +325,7 @@ extension links against the ABI of the torch it was built with, and loads agains
 one the lockfile installs.
 
 `match-runtime` requires the package to declare static metadata (uv must know the
-runtime torch before building the package). flash-attn 2.8.3.post1 and deepspeed 0.19.2
-do. If a future pin does not, replace the entry with the exact runtime version
+runtime torch before building the package). flash-attn 2.8.3.post1 does. If a future pin does not, replace the entry with the exact runtime version
 (`["torch==<version>"]`) and bump it together with the core torch pin.
 
 ## Default groups

@@ -57,7 +57,7 @@ def unwrap_causal_lm(model):
 
 def final_logit_softcapping(config) -> float | None:
     """Gemma 4's head softcap, from the text config of a composite checkpoint
-    or the config itself; None for a family without one (scratch Llama)."""
+    or the config itself; None for a family without one."""
     text = config.get_text_config() if hasattr(config, "get_text_config") else config
     return getattr(text, "final_logit_softcapping", None)
 

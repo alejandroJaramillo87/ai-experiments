@@ -107,7 +107,7 @@ def find_adapter(model_dir: str) -> str | None:
 def derive_output_name(checkpoint: str) -> str:
     """Default export name from the checkpoint layout.
 
-    <output_root>/<run.name>/checkpoints/step_N -> "<run.name>-step_N" (D6),
+    <output_root>/<run.name>/checkpoints/step_N -> "<run.name>-step_N",
     <output_root>/<run.name>/checkpoints/checkpoint-N -> "<run.name>-checkpoint-N"
     (TRL); anything else falls back to the directory's own basename.
     """

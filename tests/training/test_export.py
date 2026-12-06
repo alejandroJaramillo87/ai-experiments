@@ -57,13 +57,11 @@ def test_resolve_model_dir_rejects_junk(tmp_path):
         merge_mod.resolve_model_dir(str(tmp_path))
 
 
-def test_derive_output_name_from_d6_layout(tmp_path):
-    ckpt = tmp_path / "runs" / "tiny-e2e" / "checkpoints" / "step_000000010"
+def test_derive_output_name_from_step_layout(tmp_path):
+    ckpt = tmp_path / "runs" / "full-ft" / "checkpoints" / "step_000000010"
     os.makedirs(ckpt)
-    assert merge_mod.derive_output_name(str(ckpt)) == "tiny-e2e-step_000000010"
-    assert (
-        merge_mod.derive_output_name(str(ckpt / "model")) == "tiny-e2e-step_000000010"
-    )
+    assert merge_mod.derive_output_name(str(ckpt)) == "full-ft-step_000000010"
+    assert merge_mod.derive_output_name(str(ckpt / "model")) == "full-ft-step_000000010"
 
 
 def test_derive_output_name_from_trl_layout(tmp_path):

@@ -3,8 +3,7 @@ set -e
 
 # The training container's entrypoint: echo the environment, then exec the given command
 # (Phase 0 D1).
-# Thin: echo the environment, reserve an optional LD_PRELOAD hook for the D9
-# heterogeneous-compute skeleton, then exec the given command. Unlike the inference
+# Thin: echo the environment, then exec the given command. Unlike the inference
 # entrypoints this starts no server: the container is a batch/interactive job runner,
 # invoked via `docker compose -f docker-compose.training.yaml run --rm training <cmd>`.
 
@@ -18,14 +17,6 @@ print_warn()  { printf "${YELLOW}[WARN]${NC} %s\n" "$*"; }
 print_error() { printf "${RED}[ERROR]${NC} %s\n" "$*"; }
 print_info()  { printf "${CYAN}[INFO]${NC} %s\n" "$*"; }
 print_run()   { printf "${BLUE}[RUN]${NC} %s\n" "$*"; }
-
-# Optional LD_PRELOAD hook slot for the D9 heterogeneous-compute skeleton. Empty by default;
-# set TRAIN_LD_PRELOAD to inject an interposer (e.g. a NUMA/affinity or offload shim) without
-# rebuilding the image.
-if [[ -n "${TRAIN_LD_PRELOAD:-}" ]]; then
-    export LD_PRELOAD="${TRAIN_LD_PRELOAD}${LD_PRELOAD:+:$LD_PRELOAD}"
-    print_info "LD_PRELOAD: ${LD_PRELOAD}"
-fi
 
 echo "=== Training container ==="
 echo

@@ -1,28 +1,23 @@
-"""CLI handler contracts for the run subcommands: cmd_train and cmd_train_sft.
+"""CLI handler contract for the run subcommand: cmd_train_sft.
 
 Each test parses real argv through build_parser() and invokes the bound
 handler, asserting the exit-code contract (0 success, 1 failure), the styled
-[OK]/[WARN]/[ERROR] lines, and --json stdout purity. The GPU pipelines are
-replaced at their home modules (training.runtime.loop / training.tune.sft)
-with fakes returning the real result dataclasses; recipe loading and
-validation execute for real (they are torch-free).
+[OK]/[WARN]/[ERROR] lines, and --json stdout purity. The GPU pipeline is
+replaced at its home module (training.tune.sft) with a fake returning the
+real result dataclass; recipe loading and validation execute for real (they
+are torch-free).
 """
 
 from __future__ import annotations
 
 import json
-import os
 
 import pytest
-from support import REFERENCE_DIR
+from support import SFT_RECIPE as SFT
 
 from training import cli
-from training.runtime.loop import TrainResult
 from training.runtime.watchdog import WatchdogAbort
 from training.tune.sft import SftPreflightError, SftResult
-
-TINY = os.path.join(REFERENCE_DIR, "tiny-e2e.yaml")
-SFT = os.path.join(REFERENCE_DIR, "sft-qlora-e2b.yaml")
 
 WATCHDOG_LINE = "Watchdog abort: loss_spike value 12.5 crossed threshold 6.25"
 
@@ -30,18 +25,6 @@ WATCHDOG_LINE = "Watchdog abort: loss_spike value 12.5 crossed threshold 6.25"
 def run_cli(argv: list[str]) -> int:
     args = cli.build_parser().parse_args(argv)
     return args.func(args)
-
-
-def train_result(**kw) -> TrainResult:
-    base = {
-        "run_dir": "/runs/tiny-e2e/1",
-        "checkpoint_root": "/ckpt/tiny-e2e",
-        "final_step": 20,
-        "tokens_seen": 2560,
-        "losses": [(10, 2.5), (20, 1.25)],
-    }
-    base.update(kw)
-    return TrainResult(**base)
 
 
 def sft_result(**kw) -> SftResult:
@@ -63,76 +46,6 @@ def assert_watchdog_output(out: str) -> None:
     assert f"[ERROR] {WATCHDOG_LINE}" in out
     assert "Emergency checkpoint saved" in out
     assert "checkpoint.resume=latest" in out
-
-
-# -- cmd_train ----------------------------------------------------------------
-
-
-class TestCmdTrain:
-    def test_success_prints_run_summary(self, monkeypatch, capsys):
-        seen = {}
-
-        def fake_train(recipe):
-            seen["recipe"] = recipe
-            return train_result()
-
-        monkeypatch.setattr("training.runtime.loop.train", fake_train)
-        assert run_cli(["train", "--config", TINY]) == 0
-        out = capsys.readouterr().err
-        assert "[RUN] Training tiny-e2e: 20 total steps" in out
-        assert "[OK] Run complete: step 20, 2,560 tokens seen" in out
-        assert "Final loss: 1.250000" in out
-        assert "Run directory: /runs/tiny-e2e/1" in out
-        assert "Checkpoints:   /ckpt/tiny-e2e" in out
-        assert seen["recipe"].run.name == "tiny-e2e"
-
-    def test_resume_verb_and_empty_losses(self, monkeypatch, capsys):
-        monkeypatch.setattr(
-            "training.runtime.loop.train", lambda recipe: train_result(losses=[])
-        )
-        assert run_cli(["train", "--config", TINY, "checkpoint.resume=latest"]) == 0
-        out = capsys.readouterr().err
-        assert "[RUN] Resuming (latest) tiny-e2e: 20 total steps" in out
-        assert "Final loss" not in out
-
-    def test_json_stdout_is_pure_json(self, monkeypatch, capsys):
-        monkeypatch.setattr(
-            "training.runtime.loop.train", lambda recipe: train_result()
-        )
-        assert run_cli(["train", "--config", TINY, "--json"]) == 0
-        data = json.loads(capsys.readouterr().out)
-        assert data["final_step"] == 20
-        assert data["tokens_seen"] == 2560
-        assert data["losses"] == [[10, 2.5], [20, 1.25]]
-        assert data["run_dir"] == "/runs/tiny-e2e/1"
-        assert data["checkpoint_root"] == "/ckpt/tiny-e2e"
-
-    def test_watchdog_abort_exits_1(self, monkeypatch, capsys):
-        def aborting(recipe):
-            raise WatchdogAbort("loss_spike", 12.5, 6.25)
-
-        monkeypatch.setattr("training.runtime.loop.train", aborting)
-        assert run_cli(["train", "--config", TINY]) == 1
-        assert_watchdog_output(capsys.readouterr().err)
-
-    def test_runtime_failure_exits_1_with_solution(self, monkeypatch, capsys):
-        def failing(recipe):
-            raise RuntimeError("shard dir missing")
-
-        monkeypatch.setattr("training.runtime.loop.train", failing)
-        assert run_cli(["train", "--config", TINY]) == 1
-        out = capsys.readouterr().err
-        assert "[ERROR] Training failed: shard dir missing" in out
-        assert "Solution: check the recipe's data.source shards" in out
-
-    @pytest.mark.parametrize("subcommand", ["train", "train-sft"])
-    def test_unloadable_recipe_exits_1(self, subcommand, tmp_path, capsys):
-        # No pipeline patching needed: the handler must bail before any run.
-        assert run_cli([subcommand, "--config", str(tmp_path / "absent.yaml")]) == 1
-        assert "[ERROR] Recipe load failed" in capsys.readouterr().err
-
-
-# -- cmd_train-sft --------------------------------------------------------------
 
 
 class TestCmdTrainSft:
@@ -214,3 +127,8 @@ class TestCmdTrainSft:
         assert data["train_loss"] == 1.5
         assert data["holdout_loss"] is None
         assert data["losses"] == [[1000, 2.0], [2000, 1.5]]
+
+    def test_unloadable_recipe_exits_1(self, tmp_path, capsys):
+        # No pipeline patching needed: the handler must bail before any run.
+        assert run_cli(["train-sft", "--config", str(tmp_path / "absent.yaml")]) == 1
+        assert "[ERROR] Recipe load failed" in capsys.readouterr().err

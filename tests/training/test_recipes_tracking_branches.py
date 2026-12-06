@@ -1,8 +1,8 @@
 """Branch coverage for recipe validation and tracking-sink construction.
 
 Covers the cross-field validate() arms not exercised by test_recipes.py
-(schedule bounds, sft artifact checks, organism/data/staging/watchdog
-domains, mixture and replay path checks, tokenizer-load failures) and the
+(schedule bounds, sft artifact checks, organism/data/watchdog domains,
+tokenizer-load failures) and the
 Tracker sink constructors in training/runtime/tracking.py. The tensorboard, wandb,
 and mlflow libraries are absent in the sandbox, so sink construction runs
 against stub modules injected into sys.modules; the import-failure arms use
@@ -18,19 +18,15 @@ import sys
 import types
 
 import pytest
-from support import REFERENCE_DIR, make_shard_dir, make_source
+from support import SFT_RECIPE
 
 from training.recipes import RecipeValidationError, load_recipe, validate
 from training.recipes.schema import TrackingConfig
 from training.runtime.tracking import Tracker
 
 
-def tiny(overrides):
-    return load_recipe(os.path.join(REFERENCE_DIR, "tiny-e2e.yaml"), overrides)
-
-
 def sft(overrides):
-    return load_recipe(os.path.join(REFERENCE_DIR, "sft-qlora-e2b.yaml"), overrides)
+    return load_recipe(SFT_RECIPE, overrides)
 
 
 def assert_problem(recipe, fragment: str) -> None:
@@ -44,37 +40,20 @@ def assert_problem(recipe, fragment: str) -> None:
 class TestScheduleBounds:
     def test_negative_warmup_steps(self):
         assert_problem(
-            tiny(["schedule.warmup_steps=-1"]),
+            sft(["schedule.warmup_steps=-1"]),
             "schedule.warmup_steps: must be >= 0, got -1",
         )
 
     def test_nonpositive_total_steps(self):
         assert_problem(
-            tiny(["schedule.total_steps=0"]),
+            sft(["schedule.total_steps=0"]),
             "schedule.total_steps: must be positive, got 0",
-        )
-
-    def test_wsd_requires_total_steps(self, tmp_path):
-        # OmegaConf.merge never overrides a set value with MISSING, so the
-        # recipe must omit total_steps in the file rather than via a dotlist.
-        path = tmp_path / "wsd.yaml"
-        path.write_text("""
-run: {name: wsd-branch-test}
-model:
-  scratch: {layers: 1, hidden: 32, heads: 2, kv_heads: 1, vocab: 512}
-data: {source: /nonexistent/shards, seq_len: 64, micro_batch: 1}
-tokenizer: {path: /nonexistent/tok}
-optimizer: {lr: 1.0e-3}
-schedule: {type: wsd}
-""")
-        assert_problem(
-            load_recipe(str(path)), "schedule.total_steps: required when type is wsd"
         )
 
 
 class TestPeftSftBranches:
     def test_nonpositive_peft_alpha(self):
-        assert_problem(tiny(["peft.alpha=0"]), "peft.alpha: must be positive, got 0")
+        assert_problem(sft(["peft.alpha=0"]), "peft.alpha: must be positive, got 0")
 
     def test_sft_dataset_dir_without_manifest(self, tmp_path):
         dataset = tmp_path / "dataset"
@@ -126,144 +105,32 @@ class TestOrganismBounds:
 
 class TestDataLoaderBounds:
     def test_negative_workers(self):
-        assert_problem(tiny(["data.workers=-1"]), "data.workers: must be >= 0, got -1")
-
-    def test_prefetch_factor_minimum(self):
-        assert_problem(
-            tiny(["data.prefetch_factor=0"]),
-            "data.prefetch_factor: must be >= 1, got 0",
-        )
+        assert_problem(sft(["data.workers=-1"]), "data.workers: must be >= 0, got -1")
 
 
-def mixture_recipe(tmp_path, source_lines: str, replay_lines: str = ""):
-    """Minimal mixture recipe; replay_lines adds an enabled replay block."""
-    replay = ""
-    if replay_lines:
-        replay = (
-            f"replay:\n  enabled: true\n  fraction: 0.2\n  sources:\n{replay_lines}\n"
-        )
-    text = f"""
-run: {{name: mix-branch-test}}
-model:
-  scratch: {{layers: 1, hidden: 32, heads: 2, kv_heads: 1, vocab: 512}}
-data: {{seq_len: 64, micro_batch: 1}}
-mixture:
-  enabled: true
-  sources:
-{source_lines}
-{replay}
-tokenizer: {{path: /nonexistent/tok}}
-optimizer: {{lr: 1.0e-3}}
-schedule: {{total_steps: 4}}
-"""
-    path = tmp_path / "recipe.yaml"
-    path.write_text(text)
-    return load_recipe(str(path))
-
-
-class TestMixtureBranches:
-    def test_incompatible_with_sft(self):
-        assert_problem(
-            sft(["mixture.enabled=true"]), "mixture: incompatible with sft.enabled=true"
-        )
-
-    def test_empty_sources(self):
-        assert_problem(
-            tiny(["mixture.enabled=true"]),
-            "mixture.sources: must list at least one source",
-        )
-
-    def test_duplicate_names(self, tmp_path):
-        recipe = mixture_recipe(
-            tmp_path,
-            "    - {name: a, path: /nonexistent/one, weight: 1.0}\n"
-            "    - {name: a, path: /nonexistent/two, weight: 1.0}",
-        )
-        assert_problem(recipe, "mixture.sources: names must be unique, got ['a', 'a']")
-
-    def test_empty_source_name(self, tmp_path):
-        recipe = mixture_recipe(
-            tmp_path, "    - {name: '', path: /nonexistent/one, weight: 1.0}"
-        )
-        assert_problem(recipe, "mixture.sources[0].name: must not be empty")
-
-    def test_source_dir_without_manifest(self, tmp_path):
-        bare = tmp_path / "bare"
-        bare.mkdir()
-        recipe = mixture_recipe(
-            tmp_path, f"    - {{name: a, path: {bare}, weight: 1.0}}"
-        )
-        assert_problem(recipe, f"mixture.sources: {bare} has no manifest.json")
-
-    def test_unloadable_tokenizer_reported(self, tmp_path):
-        # One present source with a manifest hash forces the tokenizer
-        # comparison; the nonexistent tokenizer.path must become a problem,
-        # not an exception out of validate().
-        src = make_source(tmp_path, "a", [1] * 64)
-        recipe = mixture_recipe(
-            tmp_path, f"    - {{name: a, path: {src}, weight: 1.0}}"
-        )
-        assert_problem(recipe, "tokenizer.path: cannot load /nonexistent/tok")
-
-
-class TestReplayBranches:
-    def test_empty_replay_source_name(self, tmp_path):
-        recipe = mixture_recipe(
-            tmp_path,
-            "    - {name: dom, path: /nonexistent/dom, weight: 1.0}",
-            "    - {name: '', path: /nonexistent/rep, weight: 1.0}",
-        )
-        assert_problem(recipe, "replay.sources[0].name: must not be empty")
-
-    def test_replay_dir_without_manifest(self, tmp_path):
-        bare = tmp_path / "bare"
-        bare.mkdir()
-        recipe = mixture_recipe(
-            tmp_path,
-            "    - {name: dom, path: /nonexistent/dom, weight: 1.0}",
-            f"    - {{name: rep, path: {bare}, weight: 1.0}}",
-        )
-        assert_problem(recipe, f"replay.sources: {bare} has no manifest.json")
-
-
-class TestStagingWatchdogAffinity:
-    def test_staging_bounds(self):
-        # Both staging checks run even with staging disabled: a recipe carrying
-        # a broken block must fail at load, not when someone enables it.
-        recipe = tiny(["staging.max_gb=0", "staging.dir=''"])
-        assert_problem(recipe, "staging.max_gb: must be positive, got 0.0")
-        assert_problem(recipe, "staging.dir: must not be empty")
-
+class TestWatchdogBounds:
     def test_watchdog_grad_norm_and_patience(self):
-        recipe = tiny(["watchdog.grad_norm_max=-1", "watchdog.patience=0"])
+        recipe = sft(["watchdog.grad_norm_max=-1", "watchdog.patience=0"])
         assert_problem(recipe, "watchdog.grad_norm_max: must be >= 0")
         assert_problem(recipe, "watchdog.patience: must be >= 1, got 0")
 
-    def test_affinity_overlap_reported(self):
-        # include_smt=false keeps the reported cpu list machine-independent:
-        # with SMT expansion the siblings depend on os.cpu_count().
-        recipe = tiny(
-            [
-                "affinity.main=0-7",
-                "affinity.workers=4-12",
-                "affinity.include_smt=false",
-            ]
-        )
-        assert_problem(recipe, "masks overlap on cpus [4, 5, 6, 7]")
-
-    def test_affinity_overlap_includes_smt_siblings(self):
-        # With SMT expansion the sibling ids vary with os.cpu_count(), so
-        # assert only the physical cpus that overlap either way.
-        recipe = tiny(["affinity.main=0-7", "affinity.workers=4-12"])
-        assert_problem(recipe, "masks overlap on cpus [4, 5, 6, 7")
-
 
 class TestTokenizerLoadFailure:
-    def test_shard_source_with_unloadable_tokenizer(self, tmp_path):
-        # A prepared shard directory forces the hash comparison; the failing
+    def test_dataset_source_with_unloadable_tokenizer(self, tmp_path):
+        # A prepared dataset directory forces the hash comparison; the failing
         # tokenizer load must be reported as a problem, not raised.
-        shards = make_shard_dir(tmp_path, [1] * 100)
-        recipe = tiny([f"data.source={shards}", "tokenizer.path=/nonexistent/tok"])
+        from training.data.sft import write_manifest
+
+        dataset = tmp_path / "dataset"
+        dataset.mkdir()
+        write_manifest(str(dataset), {"kind": "sft", "tokenizer_hash": "abc123"})
+        recipe = sft(
+            [
+                f"sft.dataset={dataset}",
+                f"data.source={dataset}",
+                "tokenizer.path=/nonexistent/tok",
+            ]
+        )
         assert_problem(recipe, "tokenizer.path: cannot load /nonexistent/tok")
 
 

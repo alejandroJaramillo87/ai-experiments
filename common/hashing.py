@@ -1,7 +1,7 @@
 """Shared file-hashing and durable-write helpers.
 
 Stdlib-only. The xxhash-based manifest hashes (interp/manifest.file_xxhash,
-training/data/shards.hash_file) keep their recorded algorithms and block
+training/data/sft.hash_file) keep their recorded algorithms and block
 sizes as thin wrappers over hash_file_with, so consolidation cannot silently
 change a recorded digest.
 """

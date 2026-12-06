@@ -140,7 +140,7 @@ def test_train_interrupt_resume(cuda, tmp_path, train_lock):
     )
 
     # The window after the checkpoint, the criterion that makes the resume
-    # a resume, computed as test_gpu.py's from-scratch resume computes it.
+    # a resume.
     resumed_losses = logged_losses(resumed)
     gap = relative_gap(resumed_losses[TOTAL_STEPS], straight_losses[TOTAL_STEPS])
     assert gap <= RESUME_LOSS_RTOL, (

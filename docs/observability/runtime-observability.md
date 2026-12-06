@@ -186,29 +186,24 @@ Per-step records carry `step`, `ts`, and the metric keys. Every line is strict J
 values serialize as `null` rather than the bare `NaN` literal that `jq` and `JSON.parse` reject,
 which matters because a NaN loss is precisely the record a post-mortem reads.
 
-The two loop families use different key vocabularies. Both are written as-is, and the dashboard
-maps both:
+The SFT trainer's tracking callback (`training/tune/sft_callbacks.py`) writes these keys as-is:
 
-| Series | D6 loop (`training/runtime/loop.py`) | SFT (`training/tune/sft_callbacks.py`) |
-|--------|--------------------------------------|----------------------------------------------------|
-| Training loss | `loss` | `train/loss` |
-| Held-out loss | — | `eval/holdout_loss` |
-| Learning rate | `lr` | `train/lr` |
-| Gradient norm | `grad_norm` | `train/grad_norm` |
-| Throughput (tokens/second) | `tokens_per_s` | `train/tokens_per_s` |
-| Step time (seconds) | `step_time_s` | — |
-| Data wait (milliseconds) | `data_wait_ms` | — |
-| Optimizer step time (offload runs) | `optimizer_step_s` | — |
-| Per-source token counts (mixtures) | `tokens_source_<name>` | — |
-| Device memory (GB) | `gpu_mem_allocated_gb` | — |
+| Series | Key |
+|--------|-----|
+| Training loss | `train/loss` |
+| Held-out loss | `eval/holdout_loss` |
+| Learning rate | `train/lr` |
+| Gradient norm | `train/grad_norm` |
+| Throughput (tokens/second) | `train/tokens_per_s` |
+| Trainable parameters, logged once | `train/trainable_params`, `train/trainable_percent` |
 
 Interval records arrive from the watchdog sampler thread
 (`training/runtime/watchdog.py`) carrying `gpu_temp_c`, `gpu_power_w`, `gpu_vram_used_gb`,
 `gpu_sm_clock_mhz`, `gpu_throttle_active`, `ram_available_gb`, and `disk_free_gb`. They are
 ordinary records, distinguishable by their keys.
 
-Marker records reuse the same shape: `checkpoint_saved` at a save site, `watchdog/<signal>` when
-a watchdog threshold is crossed, and `eval/holdout_loss` when an evaluation ran.
+Marker records reuse the same shape: `watchdog/<signal>` when a watchdog threshold is crossed,
+and `eval/holdout_loss` when an evaluation ran.
 
 ## Querying with jq
 

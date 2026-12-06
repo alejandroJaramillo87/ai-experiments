@@ -1,12 +1,9 @@
 """The dense-transformer parameter accounting a recipe implies.
 
-ArchitectureSpec resolves a recipe's model block (a scratch spec, or an HF
-config through the Llama-family field mapping plus the Gemma 4 extras) into
-the counts three consumers read: the scratch model builder
-(training/models/model.py), the drift check `python -m training step` makes
-against the built model's torch-reported count (training/commands/train_step.py,
-KB-03, KB-82), and the ZeRO-Offload host-RAM budget (host_ram_bytes) that
-validate's _check_offload_budget and the replay buffer's headroom share.
+ArchitectureSpec resolves a recipe's model block (an HF config through the
+Llama-family field mapping plus the Gemma 4 extras) into the counts
+`python -m training step` checks against the built model's torch-reported
+count (training/commands/train_step.py, KB-03, KB-82).
 
 Unit tests pin the counts for a hand-computed tiny config and for the two
 Gemma 4 variants against the exact figures in
@@ -25,13 +22,6 @@ from dataclasses import dataclass
 
 from omegaconf import DictConfig
 
-# Hidden-to-intermediate rounding: ffn = round(ffn_mult * hidden / 64) * 64.
-# Pinned against the source architectures the reference recipes cite:
-# SmolLM2-135M (576 -> 1536 at ffn_mult 2.67) and Llama-3.2-1B (2048 -> 8192
-# at ffn_mult 4.0). build_scratch_model builds from the same spec, so the
-# count and the built model cannot disagree on this rounding.
-FFN_ROUND_MULTIPLE = 64
-
 # LoRA-targetable linear modules mapped to their (in, out) dimensions at one
 # layer of a spec; adapter params per module = rank * (in + out). The
 # attention widths and the MLP width vary by layer on Gemma 4.
@@ -46,21 +36,6 @@ _TARGET_MODULE_DIMS = {
 }
 # Modules a KV-shared layer does not build, so the adapter cannot attach to.
 _KV_SHARED_ABSENT = frozenset({"k_proj", "v_proj"})
-
-# ZeRO-Offload host-RAM model: fp32 optimizer states (8 B/param) plus fp32
-# master params (4 B/param) plus pinned fp32 gradient transfer buffers
-# (4 B/param) live in host RAM instead of VRAM.
-OFFLOAD_HOST_BYTES_PER_PARAM = 16
-
-# The workstation's host RAM, the budget the offload check and the replay
-# buffer's derived headroom are measured against.
-HOST_RAM_TOTAL_BYTES = 128 * (1 << 30)
-
-# Host RAM reserved for the page cache serving NVMe shard reads plus CUDA
-# runtime and loader transients when budgeting an offload run (P2-D5
-# resolved decision 3). Unvalidated: the step command measures CUDA and NVML
-# memory only, so no host-RAM measurement exists to correct this against.
-PAGE_CACHE_ALLOWANCE_BYTES = 16 * (1 << 30)
 
 # HF AutoConfig model_type values whose configs carry Llama-family field names
 # and match the dense attention + SwiGLU shape these formulas model. Unknown
@@ -130,10 +105,10 @@ class ArchitectureSpec:
     # Parameters outside the language model that from_pretrained loads anyway
     # (the Gemma 4 vision and audio towers with their bridges, 476M on E2B),
     # summed from the checkpoint header by extra_params_from_checkpoint. Zero
-    # for a scratch model or when the base is not a local directory.
+    # when the base is not a local directory.
     extra_params: int = 0
-    # The HF text model_type, or "scratch".
-    family: str = "scratch"
+    # The HF text model_type; the default marks a spec built by hand.
+    family: str = "hand-built"
 
     @property
     def double_wide_layers(self) -> int:
@@ -266,9 +241,9 @@ class ArchitectureSpec:
         )
 
     def transformer_stack_param_count(self) -> int:
-        """Parameters trainable under trainable_filter: transformer_stack —
-        the decoder layers plus the final RMSNorm. Embeddings (tied or not),
-        an untied lm_head, every PLE term and the towers are frozen."""
+        """The decoder layers plus the final RMSNorm: everything but the
+        embeddings (tied or not), an untied lm_head, the PLE terms and the
+        towers."""
         return (
             self.attention_param_count()
             + self.mlp_param_count()
@@ -288,53 +263,37 @@ class ArchitectureSpec:
         return self.attention_param_count() - norms + self.mlp_param_count()
 
 
-def rounded_ffn(ffn_mult: float, hidden: int) -> int:
-    return round(ffn_mult * hidden / FFN_ROUND_MULTIPLE) * FFN_ROUND_MULTIPLE
-
-
 def spec_from_recipe(recipe: DictConfig) -> ArchitectureSpec:
     """Resolve the recipe's model block into an ArchitectureSpec.
 
-    model.scratch maps directly; model.hf goes through AutoConfig and the
-    Llama-family field mapping. Raises UnknownArchitectureError when neither
-    path applies.
+    model.hf goes through AutoConfig and the Llama-family field mapping.
+    Raises UnknownArchitectureError when the recipe names no base.
     """
-    if recipe.model.scratch is not None:
-        s = recipe.model.scratch
-        return ArchitectureSpec(
-            layers=s.layers,
-            hidden=s.hidden,
-            heads=s.heads,
-            kv_heads=s.kv_heads,
-            ffn=rounded_ffn(s.ffn_mult, s.hidden),
-            vocab=s.vocab,
-            tie_embeddings=s.tie_embeddings,
-        )
-    if recipe.model.hf is not None:
-        from dataclasses import replace
+    if recipe.model.hf is None:
+        raise UnknownArchitectureError("Recipe has no model.hf set")
+    from dataclasses import replace
 
-        from transformers import AutoConfig
+    from transformers import AutoConfig
 
-        from training.models.staged import resolve_model_source
+    from training.models.staged import resolve_model_source
 
-        # The staged directory when one exists, else the id (KB-79).
-        source = resolve_model_source(recipe.model.hf.id)
-        config = AutoConfig.from_pretrained(
-            source,
-            revision=recipe.model.hf.revision,
-            # The step command runs in the offline training container, so
-            # even a pure parameter count must resolve the config locally.
-            local_files_only=True,
-        )
-        spec = spec_from_hf_config(config)
-        # A composite checkpoint (Gemma 4: text_config beside vision and audio
-        # configs) loads its towers too. Their size is read from the header
-        # rather than modeled: a staged base is a directory, and the header is
-        # the checkpoint's own statement of what it holds.
-        if getattr(config, "text_config", None) is not None:
-            spec = replace(spec, extra_params=extra_params_from_checkpoint(source))
-        return spec
-    raise UnknownArchitectureError("Recipe has neither model.scratch nor model.hf set")
+    # The staged directory when one exists, else the id (KB-79).
+    source = resolve_model_source(recipe.model.hf.id)
+    config = AutoConfig.from_pretrained(
+        source,
+        revision=recipe.model.hf.revision,
+        # The step command runs in the offline training container, so
+        # even a pure parameter count must resolve the config locally.
+        local_files_only=True,
+    )
+    spec = spec_from_hf_config(config)
+    # A composite checkpoint (Gemma 4: text_config beside vision and audio
+    # configs) loads its towers too. Their size is read from the header
+    # rather than modeled: a staged base is a directory, and the header is
+    # the checkpoint's own statement of what it holds.
+    if getattr(config, "text_config", None) is not None:
+        spec = replace(spec, extra_params=extra_params_from_checkpoint(source))
+    return spec
 
 
 # Tensor names of the language model in a composite Gemma 4 checkpoint; every
@@ -465,31 +424,7 @@ def adapter_param_count(spec: ArchitectureSpec, recipe: DictConfig) -> int:
 
 
 def trainable_param_count(spec: ArchitectureSpec, recipe: DictConfig) -> int:
-    """Parameters carrying gradients: the adapter under PEFT, the decoder
-    stack under trainable_filter: transformer_stack (P2-D5), else all."""
+    """Parameters carrying gradients: the adapter under PEFT, else all."""
     if recipe.peft.enabled:
         return adapter_param_count(spec, recipe)
-    # .get: pre-P2-D5 recipe snapshots lack the field (same defensive
-    # convention as host_ram_bytes' replay access).
-    if recipe.model.get("trainable_filter", "all") == "transformer_stack":
-        return spec.transformer_stack_param_count()
     return spec.param_count()
-
-
-def host_ram_bytes(spec: ArchitectureSpec, recipe: DictConfig) -> int:
-    """Host RAM the run consumes: offloaded optimizer state plus an explicit
-    replay-buffer budget (P2-D4). 0 when neither applies.
-
-    128GB is also finite; the report surfaces this so page cache and pinned
-    buffers can be budgeted against it. A replay block with max_gb unset
-    contributes nothing here — its budget is derived FROM the remaining
-    headroom (training/continual/replay.resolve_max_bytes), so adding it
-    would be circular.
-    """
-    total = 0
-    if recipe.memory.offload == "zero_offload" or recipe.optimizer.name == "cpu_adam":
-        total += trainable_param_count(spec, recipe) * OFFLOAD_HOST_BYTES_PER_PARAM
-    replay = getattr(recipe, "replay", None)
-    if replay is not None and replay.enabled and replay.max_gb is not None:
-        total += int(replay.max_gb * (1 << 30))
-    return total

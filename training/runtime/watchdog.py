@@ -2,15 +2,15 @@
 
 Automated abort-or-alert for unattended runs, on the failure modes that
 destroy runs or hardware value: numerical divergence, thermal and power
-anomalies, RAM exhaustion under offload, and disk exhaustion under
+anomalies, RAM exhaustion, and disk exhaustion under
 checkpointing. NVML-based; DCGM is deliberately not used (datacenter-oriented,
 degraded on GeForce — NVML exposes everything needed on the RTX 5090).
 
-One in-process object, hooked into the D6 loop at its per-step metrics point:
+One in-process object, hooked into the trainer at its per-step metrics point:
 
 - on_step(step, loss, grad_norm) evaluates the step-level signals (NaN/inf or
   exploding loss, sustained gradient-norm excursion) and raises WatchdogAbort
-  when one trips. The loop takes an emergency checkpoint, then re-raises.
+  when one trips. The trainer takes an emergency checkpoint, then re-raises.
 - A background thread samples NVML (temperature, power, clocks, throttle
   reasons, VRAM) and psutil (available RAM, disk free on the checkpoint
   filesystem) every watchdog.interval_s, evaluates the hardware signals, and
@@ -21,7 +21,7 @@ One in-process object, hooked into the D6 loop at its per-step metrics point:
 
 Actions: log (stderr + tracking sink), alert (append to <run_dir>/alerts.jsonl
 plus a pluggable hook — Phase 0 ships file+log only), abort (WatchdogAbort;
-the loop saves an emergency checkpoint marked emergency=true, exempt from
+the trainer saves an emergency checkpoint marked emergency=true, exempt from
 retention). Every trigger records signal, value, threshold, and timestamp.
 
 All sampling is fail-soft: a machine without NVML or psutil yields absent

@@ -34,7 +34,7 @@ and `AGENTS.md` says which to read for what.
 | [rust-harness/](rust-harness/README.md) | Design and reference documentation for `rust-harness`, the single-binary Rust coding harness with the Gemma 4 inference runtime linked in as a library crate. |
 | [sandbox/](sandbox/README.md) | How every container on this workstation is contained: what each is allowed to touch, and why, across the inference services, the training and export images, the interpretability workbench, the rust harness, and the agent sandbox. |
 | [testing/](testing/README.md) | How this repository is tested, and how the documentation is kept true: the commands, what each one proves, where each runs, and the strategy behind them. |
-| [training/](training/README.md) | Living documentation for the training tier: the `python -m training` CLI, the recipe system, the reference loop, and the three rungs the tier climbs. |
+| [training/](training/README.md) | Living documentation for the training tier: the `python -m training` CLI, the recipe system, and the one job the tier does, which is to fine-tune a Gemma 4 base, export the merged checkpoint, and evaluate it. |
 | [verification/](verification/README.md) | The manual verification campaign: the state of every runbook, the defect ledger the entries cross-reference, and the protocol they are executed and recorded under. |
 
 <!-- inventory:dirs:end -->

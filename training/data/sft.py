@@ -23,12 +23,11 @@ import sys
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
 
-from training.data.prepare import LoadedTokenizer, _git_sha, load_tokenizer
-from training.data.shards import (
-    TokenizerMismatchError,
-    hash_file,
-    write_manifest,
-)
+import xxhash
+
+from common.hashing import hash_file_with, write_json_atomic
+from common.provenance import git_sha
+from training.data.tokenizers import LoadedTokenizer, load_tokenizer
 from training.models.families import (
     CHAT_TEMPLATE_VERSION,
     ChatTemplateSpec,
@@ -42,6 +41,23 @@ TRAIN_FILE = "train.jsonl"
 HOLDOUT_FILE = "holdout.jsonl"
 DEFAULT_HOLDOUT = 0.02
 MANIFEST_NAME = "manifest.json"
+MANIFEST_VERSION = 1
+
+
+class TokenizerMismatchError(ValueError):
+    """The caller's tokenizer hash does not match the manifest's tokenizer hash."""
+
+
+def hash_file(path: str) -> str:
+    """xxhash64 hex digest of a file, streamed in 8MB blocks (recorded
+    algorithm; do not change without a manifest version bump)."""
+    return hash_file_with(xxhash.xxh64(), path, 8 * 1024 * 1024)
+
+
+def write_manifest(out_dir: str, manifest: dict) -> str:
+    manifest = dict(manifest)
+    manifest["manifest_version"] = MANIFEST_VERSION
+    return write_json_atomic(os.path.join(out_dir, MANIFEST_NAME), manifest, fsync=True)
 
 
 class SftRecordError(ValueError):
@@ -331,7 +347,7 @@ def prepare_sft(
         "total_tokens": total_tokens,
         "supervised_tokens": supervised_tokens,
         "created_at": datetime.datetime.now(datetime.UTC).isoformat(),
-        "git_sha": _git_sha(),
+        "git_sha": git_sha(),
         "command": command if command is not None else " ".join(sys.argv),
     }
     write_manifest(out_dir, manifest)
@@ -361,8 +377,7 @@ def load_sft_dataset(
     if manifest.get("kind") != "sft":
         raise SftIntegrityError(
             f"{dataset_dir} is not an SFT dataset (manifest kind: "
-            f"{manifest.get('kind')!r}); D2 token shards load through "
-            "training/data/shards.py"
+            f"{manifest.get('kind')!r})"
         )
     # A dataset rendered with an older chat-template framing carries the same
     # tokenizer hash but different supervised text; refuse rather than train

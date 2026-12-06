@@ -36,10 +36,9 @@ make train-sft CONFIG=... ARGS="checkpoint.resume=latest"
 
 `make train-sft` runs `python -m training train-sft --config <recipe>` in the
 training container. Dotlist overrides pass through `ARGS`
-(`ARGS="optimizer.lr=1e-4"`); `--json` emits a result JSON. The memory-fit
-line it prints first is advisory (2026-09-19): a predicted overflow or an
-unmeasured profile is a `[WARN]`, and the run proceeds either way, since an
-OOM on this machine fails at the first step after a minute of model load.
+(`ARGS="optimizer.lr=1e-4"`); `--json` emits a result JSON. `make train-step`
+on the same recipe is the memory check before a long run
+([../base/train_step.md](../base/train_step.md)).
 
 ## Recipe surface
 
@@ -62,15 +61,15 @@ one the base directory (`model.hf.id`) ships unless the recipe sets
 `tokenizer.path`, so give `--tokenizer` the same directory the recipe names
 as its base. Batch geometry, optimizer, schedule,
 precision, PEFT, checkpointing, tracking, and watchdog settings come from the
-existing recipe groups. `data.source` is unused by the SFT path.
+existing recipe groups. The trainer reads `sft.dataset`; `data.source` names the
+same directory and is read only by `validate()`'s tokenizer hash check.
 
 ## Preflight
 
 In order, before any model download:
 
 1. Recipe `validate()` (schema and invariant checks).
-2. D4 memory-fit estimate; refusal unless `--force`.
-3. D9 run-lock acquisition (`/mnt/ai-data/training/.train.lock`); released on
+2. D9 run-lock acquisition (`/mnt/ai-data/training/.train.lock`); released on
    every exit path.
 
 Running inference containers are not probed: the operator manages containers
@@ -120,10 +119,10 @@ left unverified, since one backend is what the runbook proves.
 
 The D6 `Tracker` receives, via a `TrainerCallback`: `train/loss`,
 `train/grad_norm`, `train/lr`, `train/tokens_per_s`, the trainable-parameter
-report at run start, `train/backend`, and `eval/holdout_loss` at
+report at run start, and `eval/holdout_loss` at
 `sft.eval_steps` intervals (the training-time curve beside F7's held-out record).
 The D10 watchdog attaches through the same callback bridge; hardware
-telemetry comes from its background sampler as in the D6 loop.
+telemetry comes from its background sampler.
 
 ## Export
 

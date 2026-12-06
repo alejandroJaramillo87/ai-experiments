@@ -3,8 +3,8 @@
 The recipe system and the recipes themselves. The system is a typed schema with one dataclass per section, a loader
 that applies `key=value` overrides and snapshots the resolved recipe into the run
 directory, and cross-field validation that refuses what the schema alone cannot see, such
-as an offload recipe handed to the step command or a PEFT target list the family does not
-resolve. Every recipe-driven verb loads through `training/commands/recipe.py`, so a recipe is
+as a warmup longer than the run, an nf4 base without an adapter, or an SFT dataset with no
+manifest. Every recipe-driven verb loads through `training/commands/recipe.py`, so a recipe is
 validated before torch imports.
 
 Two directories of YAML live here because the loader lives here, and the interp tier
@@ -12,12 +12,13 @@ reads the organism recipes through it:
 
 | Directory | Holds |
 |-----------|-------|
-| `reference/` | the cards each rung is verified on: `sft-qlora-e2b.yaml`, `continual-gemma4-e2b.yaml`, `pretrain-150m.yaml`, `pretrain-1b.yaml`, and `tiny-e2e.yaml` for the smoke path |
-| `organisms/` | the organism recipes `make organism RECIPE=...` runs, with their prompt sets under `prompts/<organism>/` |
+| `reference/` | `sft-qlora-e2b.yaml`, the QLoRA fine-tune of Gemma 4 E2B the tier is verified on |
+| `organisms/` | the organism recipes `make organism RECIPE=...` prints the pipeline for, with their prompt sets under `prompts/<organism>/` |
 
 The schema is the one place a recipe field is defined; the living page below documents
-every field, and `tests/training/test_recipe_pins.py` holds the reference cards to the
-figures their runbook entries recorded.
+every field, and `tests/training/test_recipe_pins.py` holds every Gemma 4 recipe's
+`model.hf.revision` to `schemas/gemma4_facts.json` and the reference recipe to its
+effective batch.
 
 <!-- inventory:modules:start -->
 

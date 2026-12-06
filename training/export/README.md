@@ -8,8 +8,8 @@ is the identity every artifact fitted to the model carries. The tier produces no
 serving format.
 
 One verb rather than a merge verb, because merging is only one of the ways in: an adapter
-checkpoint is merged into its base through PEFT, a full fine-tune or a scratch checkpoint
-arrives by the copy path, and both share everything after (consolidation into one file,
+checkpoint is merged into its base through PEFT, a full fine-tune arrives by the copy path,
+and both share everything after (consolidation into one file,
 the single-file assertion, the manifest). `preflight.py` resolves the base a fine-tune was
 trained on and refuses a merge onto a base whose identity drifted. The verb runs in the
 CPU-only `export` image, so a merge never contends for the GPU.

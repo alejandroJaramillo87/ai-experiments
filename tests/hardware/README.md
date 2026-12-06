@@ -58,11 +58,10 @@ is the smoke-tier check that names such a stray, and `make install` is the repai
 | `test_chat_marker.py` | 4 | RHX.12, a chat at a terminal shows where the next turn goes, as a test. |
 | `test_checkpoint_info.py` | 4 | RH.22, checkpoint-info --check against the real E4B, as a test the E4B tier runs. |
 | `test_compaction.py` | 3 | RH.20, compaction past the rewind horizon, as a test the E4B tier runs. |
-| `test_cpu.py` | 4 | CPU hardware suite (WI-3): Zen 5 feature flags and a CPUAdam step at the smoke tier; affinity placement and the CPUAdam step-time bound at the full tier. |
+| `test_cpu.py` | 1 | CPU hardware suite (WI-3): Zen 5 feature flags at the smoke tier. |
 | `test_eval_ft.py` | 1 | FT.eval-ft, the eval-ft driver on the staged base and the campaign's export, as one test the hw_full tier runs. |
 | `test_fine_tuning_loop.py` | 1 | FT.hardware-test, the fine-tuning loop's seam, as one test the hw_full tier runs. |
-| `test_from_scratch_loop.py` | 1 | FS.0 to FS.8, less FS.5, the from-scratch loop as one hw_full test. |
-| `test_gpu.py` | 9 | GPU/VRAM hardware suite (WI-3): sm_120 presence and bf16 compute at the smoke tier; near-capacity allocation, the step measurement on the tiny recipe, tolerance-based resume and family-registry loads at the full tier. |
+| `test_gpu.py` | 6 | GPU/VRAM hardware suite (WI-3): sm_120 presence and bf16 compute at the smoke tier; near-capacity allocation and family-registry loads at the full tier. |
 | `test_harness_endpoint.py` | 4 | RH.14, the endpoint answering the interp client, as a test. |
 | `test_heldout_eval.py` | 1 | FT.heldout-eval, held-out loss and lm-eval on base and merged, as one test the hw_full tier runs. |
 | `test_interp_chain.py` | 10 | RH.9a-9e, the in-band interp chain on real weights, as tests the hw tier runs. |
@@ -72,13 +71,13 @@ is the smoke-tier check that names such a stray, and `make install` is the repai
 | `test_obs_records.py` | 4 | RH.13, the run-level observability records on the workstation, as a test. |
 | `test_permissions.py` | 5 | RHX.10, the permissions layer on a model that makes the calls, as a test. |
 | `test_preflight.py` | 6 | RH.16, the preflight on the real checkpoint, as a test the hardware tiers run. |
-| `test_ram.py` | 4 | Host-RAM hardware suite (WI-3): huge pages and pinned buffers at the smoke tier; replay-buffer residency and ZeRO-2 host-RAM headroom at the full tier. |
+| `test_ram.py` | 2 | Host-RAM hardware suite (WI-3): huge pages and pinned buffers at the smoke tier. |
 | `test_recipe_gates.py` | 3 | FT.recipe-gates, the two gates a run passes before the GPU, as the hw_smoke tier runs it. |
 | `test_remedy_runs_as_printed.py` | 4 | RHX.6, a failure's `Command:` remedy runs as printed, as a test. |
 | `test_run_header.py` | 7 | RHX.1, the run header against the real checkpoint, as a test. |
 | `test_session_resume.py` | 4 | RHX.11, a resumed session says what it resumed, as a test. |
 | `test_shared_kv_weights.py` | 4 | RH.1a check 1 on the real Gemma 4 checkpoints: were the shared-KV tail's key and value projections ever trained? The modeling code builds k_proj and v_proj only for layers that own a KV cache; the released weights carry them on every layer. |
-| `test_ssd.py` | 5 | SSD/storage hardware suite (WI-3): mount layout and staging writability at the smoke tier; staging throughput, checkpoint round trip and the D9 data_wait_ms bar at the full tier. |
+| `test_ssd.py` | 1 | SSD/storage hardware suite (WI-3): the /mnt/ai-data mount layout at the smoke tier. |
 | `test_status_costs.py` | 5 | RHX.2, the load and prefill lines on real weights, as a test. |
 | `test_step_qlora.py` | 1 | FT.calibrate-qlora, the reference QLoRA recipe stepped on the GPU, as the hw_full tier runs it. |
 | `test_train_resume.py` | 1 | FT.train-resume, a TRL fine-tune interrupted and resumed, as one test the hw_full tier runs. |

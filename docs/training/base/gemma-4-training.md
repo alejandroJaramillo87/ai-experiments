@@ -4,7 +4,8 @@ What the training tier requires to size, load, fine-tune, and export a Gemma 4 c
 Every value below has a named consumer in `/training` or `/common`; facts with no consumer are
 deliberately absent, and the general family reference at `/docs/models/gemma-4.md` covers them.
 
-Scope: E2B and E4B, the two variants named in the recipes. The 12B and 31B variants appear in
+Scope: E2B, the variant the recipes name, and E4B, whose counts the architecture tests also
+pin. The 12B and 31B variants appear in
 no code path here.
 
 ## Table of Contents
@@ -18,7 +19,7 @@ no code path here.
    1. [The double-wide feed-forward rule](#the-double-wide-feed-forward-rule)
 4. [What the parameter count counts](#what-the-parameter-count-counts)
 5. [Memory](#memory)
-6. [Tensor names the freeze patterns depend on](#tensor-names-the-freeze-patterns-depend-on)
+6. [`layer_scalar` is a buffer](#layer_scalar-is-a-buffer)
 7. [Dispatch, identity, and export](#dispatch-identity-and-export)
 8. [Tokenizer and chat template](#tokenizer-and-chat-template)
 9. [Context and attention](#context-and-attention)
@@ -219,25 +220,11 @@ The tower mass is close to a gigabyte on both variants and is loaded by
 `AutoModelForCausalLM.from_pretrained` against these repositories, so a 32 GiB budget must carry
 it even for text-only work.
 
-## Tensor names the freeze patterns depend on
+## `layer_scalar` is a buffer
 
-`FROZEN_PATTERNS["transformer_stack"]` (`/training/runtime/offload.py:48-50`) is the substring
-tuple `("embed_tokens", "lm_head", "per_layer")`. Against these checkpoints:
-
-| Pattern | Matches | Parameters frozen (E2B) |
-|---------|---------|-------------------------|
-| `embed_tokens` | `model.language_model.embed_tokens.weight`, and also `model.language_model.embed_tokens_per_layer.weight` | 2,751,463,424 |
-| `per_layer` | `embed_tokens_per_layer`, `per_layer_model_projection`, `per_layer_projection_norm`, and per-layer `per_layer_input_gate`, `per_layer_projection`, `post_per_layer_input_norm` | overlaps the above |
-| `lm_head` | nothing — the head is tied and no such tensor exists | 0 |
-
-The two effective patterns overlap on `embed_tokens_per_layer`, which is harmless. The union
-freezes the main embedding and every per-layer-embedding term, which is the documented intent.
-`lm_head` matching nothing is expected, not a bug.
-
-Note that `layer_scalar` matches no pattern, but that is not the same as staying trainable. It
-is an `nn.Buffer`, so it never appears in `named_parameters()` — which is what the freeze
-filters iterate (`training/runtime/offload.py`) — and no freeze pattern can expose a buffer to
-an optimizer. It is untrainable by construction rather than by filter.
+`layer_scalar` is an `nn.Buffer`, so it never appears in `named_parameters()`, which is what
+the PEFT wrap and the optimizer read. It is untrainable by construction, under a full
+fine-tune as under LoRA.
 
 This is worth stating explicitly because the stored values are **not** 1.0: they span 0.0186 to
 0.879 on E2B, so a scalar that did reach the optimizer would be a live tuning knob rather than
@@ -288,9 +275,14 @@ information; use `max_position_embeddings` instead.
 
 The ordering of the first two looks transposed and is not. Preserve it.
 
-`/training/data/prepare.py:42,65-139` resolves the end-of-sequence token by string, with fallbacks
-`("<|eos|>", "<|endoftext|>", "</s>")` — **none of which is `<eos>`**. Pass `--eos-token <eos>`
-explicitly, or rely on the tokenizer exposing `eos_token_id`.
+`load_tokenizer` in `/training/data/tokenizers.py` reads a directory that ships
+`tokenizer.json` through the `tokenizers` library and resolves the end-of-sequence token by
+string, with fallbacks `FALLBACK_EOS_TOKENS = ("<|eos|>", "<|endoftext|>", "</s>")` — **none of
+which is `<eos>`**. Only the `AutoTokenizer` branch, taken when no `tokenizer.json` is present,
+reads `eos_token_id`. Its callers (`training/data/sft.py`, `training/recipes/validate.py`) pass
+no `eos_token` and use only the encoder and the content hash, never `eos_id`; the end-of-turn
+marker comes from the family registry below. The loader still raises when none of the
+fallbacks is in the vocabulary.
 
 `tokenizer_config.json` reports zero `added_tokens_decoder` entries and no `chat_template`, so
 the template must come from the family registry. `/training/models/families.py:82-89` carries
@@ -406,7 +398,7 @@ Recorded rather than guessed.
 
 None outstanding for this document. The last one — the stored value of `layer_scalar` — was
 resolved by reading it out of the released checkpoints: the values are not 1.0, and the
-consequences for this tier are covered under the freeze filter above.
+consequences for this tier are covered under `layer_scalar` above.
 
 ## Reproducing this document
 

@@ -10,7 +10,7 @@ Thin subcommand over training/data/sft.py. Examples:
 
   python -m training prepare-sft \
       --source ./conversations.jsonl \
-      --tokenizer /mnt/ai-data/training/tokenizers/gemma-4-e2b \
+      --tokenizer /mnt/ai-data/models/hf/gemma-4-e2b-it\
       --model-type gemma4 \
       --out /mnt/ai-data/training/datasets/sft/local-test
 

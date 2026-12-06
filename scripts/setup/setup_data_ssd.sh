@@ -198,8 +198,6 @@ DIRS=(
     "models/trained"
     "models/checkpoints"
     "training/datasets"
-    "training/shards"
-    "training/tokenizers"
     "training/runs"
     "training/verify"
     "interp/activations"

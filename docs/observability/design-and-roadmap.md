@@ -239,8 +239,6 @@ later item ids stay stable. There is no work to execute under this id.
   `tests/utils/README.md`; `tests/training/test_cli_handlers_train.py`;
   `tests/training/test_cli_handlers_step.py`;
   `tests/training/test_cli_handlers_export.py`;
-  `tests/training/test_cli_handlers_tokenizer.py`;
-  `tests/training/test_cli_handlers_prepare.py`;
   `tests/training/test_cli_handlers_datatools.py`;
   `tests/interp/test_cli_handlers_organism.py`;
   `tests/interp/test_cli_handlers_probes.py`;
@@ -532,9 +530,7 @@ later item ids stay stable. There is no work to execute under this id.
 - **Depends on**: OBS-1, OBS-4.
 - **Scope**: `training/runtime/tracking.py` (the sink, plus a `header`
   parameter on `Tracker`), `training/recipes/schema.py` (`TrackingConfig`
-  gains `metrics_jsonl: bool = True`), `training/runtime/loop.py` (header
-  construction at the `Tracker` call, `set_run_dir`, and a
-  `checkpoint_saved` marker at the save sites), `training/tune/sft.py` and
+  gains `metrics_jsonl: bool = True`), `training/tune/sft.py` and
   the distill trainer, since removed (header construction and `set_run_dir`
   at their `Tracker` calls), `training/tune/sft_callbacks.py` (`train/ce_loss`
   and `train/kl_loss` from the distill trainer's `last_ce`/`last_kl`),
@@ -554,35 +550,29 @@ later item ids stay stable. There is no work to execute under this id.
     lazy open double-fired under a first-log race. Eviction from the
     fan-out tolerates a concurrent eviction of the same sink and tears the
     evicted sink down best-effort (fd, writer thread, active mlflow run).
-  - `Tracker.__init__` gains `header: dict | None = None`. The three
-    construction sites (`training/runtime/loop.py`, `training/tune/sft.py`,
-    and the distill trainer, since removed) pass `tier`, `model_id`, `recipe_hash`
-    (`snapshot_hash(recipe)`, already computed at each site), and a schedule
-    summary — all values they already hold. `tier` stays in the
-    `pretrain`/`sft`/`distill` vocabulary: the SFT entry point reports
-    `distill` when `recipe.distill.enabled` (response tier), and the
-    logit-tier sub-distinction is recoverable from `command` and the recipe
-    snapshot. `model_id` falls back to `scratch-<layers>L-<hidden>d` for
-    from-scratch models in the D6 loop. The schedule summary is the full
-    WSD tuple in the D6 loop and `{type, warmup_steps, total_steps}` for
-    the trl family, whose recipes reject WSD knobs.
+  - `Tracker.__init__` gains `header: dict | None = None`. The construction
+    sites (`training/tune/sft.py`, and the distill trainer, since removed)
+    pass `tier`, `model_id`, `recipe_hash` (`snapshot_hash(recipe)`, already
+    computed at each site), and a schedule summary — all values they already
+    hold. `tier` is `sft`, or `distill` when `recipe.distill.enabled`
+    (response tier), and the logit-tier sub-distinction is recoverable from
+    `command` and the recipe snapshot. The schedule summary is
+    `{type, warmup_steps, total_steps}`.
   - On first write the sink emits the header record:
     `report_header("run_metrics")` extended with the header dict plus
     `run_id`, `cli`, and `command` from the ambient context
     (`common/obs`). Subsequent `log(metrics, step)` calls append one record
     `{step, ts, **metrics}` with keys exactly as logged. Writes are
     line-buffered appends, so a killed run keeps every completed step.
-  - The loops call `set_run_dir(run_dir)` right after `create_run_dir`, which
+  - The trainers call `set_run_dir(run_dir)` right after `create_run_dir`, which
     emits the `run.dir` event and completes the catalog join (OBS-9).
   - Watchdog interval samples and `watchdog/<signal>` alerts already flow
     through `tracker.log` (`training/runtime/watchdog.py:195-196` and
     `_alert`), so they land in the file with no watchdog changes.
-  - The D6 loop adds one `tracker.log({"checkpoint_saved": 1}, step)` after
-    its normal interval/final save, giving the dashboard checkpoint
-    markers. The emergency save in the watchdog-abort path is not marked —
-    the watchdog alert and the fail event already record that step. SFT and
-    distill checkpoints are written inside the TRL trainer; markers for
-    them are out of scope in this version.
+  - SFT and distill checkpoints are written inside the TRL trainer, so the
+    file carries no checkpoint marker; markers for them are out of scope in
+    this version. The emergency save in the watchdog-abort path is recorded
+    by the watchdog alert and the fail event.
   - The distill CE and KL values were already computed and stored on the
     distill trainer (removed with distillation on 2026-09-18) but never logged. The tracking
     callback has no trainer reference, so the wiring stays inside the

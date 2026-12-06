@@ -3,12 +3,8 @@
 `make train-step` builds a recipe's real model, runs a few optimizer steps through the
 trainer's loss, and prints what the card held. It is the answer to "does this recipe fit"
 and to "is the model the tree builds the model the checkpoint describes", read before a long
-run is launched. It succeeds the memory-fit calculator, retired on 2026-09-20: the
-calculator's per-profile activation rate needed a workstation run per family, width,
-training mode and checkpointing flag before it could say anything, and on a one-GPU
-workstation that run answers the question by itself. The design record of the calculator
-and of its 2026-09-19 reduction is
-[the D4 investigation](../investigations/d4_memory_fit_investigation.md).
+run is launched. On a one-GPU workstation a few real steps answer the memory question
+directly, so no estimate stands between the recipe and the measurement.
 
 ## Table of Contents
 
@@ -38,9 +34,8 @@ python -m training step --config training/recipes/reference/sft-qlora-e2b.yaml \
     data.micro_batch=1 --steps 3 --json
 ```
 
-Exit codes: 0 when the steps ran; 1 on a load or validation failure, when the recipe cannot
-be stepped here (`memory.offload: zero_offload`, whose runtime is the DeepSpeed engine, not
-this loop), when a step runs out of GPU memory, and without a GPU; 2 on invalid usage. With
+Exit codes: 0 when the steps ran; 1 on a load or validation failure, when a step runs out of
+GPU memory, and without a GPU; 2 on invalid usage. With
 `--json`, stdout carries only the record (the fields of `StepRecord` in
 `training/commands/train_step.py`); `--out` writes the same record to a file.
 
@@ -88,8 +83,8 @@ fp32 embedding tables) from a micro-batch that does not fit beside it (KB-86).
 ## What it measures
 
 The model is built through the shared builders in `training/models/model.py`, so the stepped
-model is exactly what training instantiates: scratch recipes via HF `LlamaConfig`, `model.hf`
-recipes via `from_pretrained` with the recipe's nf4 `BitsAndBytesConfig`, wrapped with the
+model is exactly what training instantiates: the `model.hf` base via `from_pretrained` with
+the recipe's nf4 `BitsAndBytesConfig`, wrapped with the
 recipe's PEFT adapter when `peft.enabled` (KB-03), and stepped in training mode as the
 Trainer runs it: `from_pretrained` returns a model in eval mode, and transformers'
 checkpointing layers checkpoint only while `self.training`, so a loop that skips `train()`
@@ -106,10 +101,8 @@ before and after the chunked loss.
 
 ## Parameter accounting
 
-Architecture comes from the recipe's `model.scratch` fields, with the SwiGLU intermediate
-size derived as `round(ffn_mult * hidden / 64) * 64` (pinned against SmolLM2-135M and
-Llama-3.2-1B), or from HF `AutoConfig` for `model.hf` recipes via a supported-model-type
-mapping (`HF_SUPPORTED_MODEL_TYPES` in `training/models/architecture.py`). Unknown
+Architecture comes from HF `AutoConfig` for the recipe's `model.hf` base, read locally
+from the staged directory, via a supported-model-type mapping (`HF_SUPPORTED_MODEL_TYPES` in `training/models/architecture.py`). Unknown
 architectures fail loudly rather than guess. The Gemma 4 E-models (`model_type`
 `gemma4`/`gemma4_text`) are supported: `spec_from_hf_config` descends into `text_config`,
 reads the `layer_types` array so the full-attention layers count at `global_head_dim`, counts
@@ -127,15 +120,10 @@ a local base directory and sums every tensor outside `model.language_model.` int
 `ArchitectureSpec.extra_params`. A hub id resolved through a cache has no such directory and
 counts the towers at zero.
 
-The same module carries the one byte term two invariants still need: `host_ram_bytes`, the
-offloaded optimizer state (16 bytes per trainable parameter under `zero_offload`) plus an
-explicit replay budget, which validate's offload budget check holds under the 128 GB host
-and the replay buffer's derived headroom subtracts from.
-
 ## Tests
 
 `tests/training/test_architecture.py` pins the parameter counts for a hand-computed tiny
-configuration, the reference recipes, the Gemma 4 E2B and E4B checkpoints, the header reader,
+configuration, the Gemma 4 E2B and E4B checkpoints, the header reader,
 the HF mapping table and the adapter counts. `tests/training/test_cli_handlers_step.py`
 covers the `step` handler with the GPU loop under test control. Both are CPU-only:
 
@@ -143,8 +131,7 @@ covers the `step` handler with the GPU loop under test control. Both are CPU-onl
 pytest tests/training/test_architecture.py tests/training/test_cli_handlers_step.py
 ```
 
-On the workstation, `tests/hardware/test_gpu.py` steps the tiny recipe in the `hw_smoke`
-tier, and `tests/hardware/test_step_qlora.py` steps the reference E2B QLoRA recipe as committed
+On the workstation, `tests/hardware/test_step_qlora.py` steps the reference E2B QLoRA recipe as committed
 in the `hw_full` tier, holding the adapter count, the parameter drift, the resident figure and
 the peak to what FT.calibrate-qlora recorded, so a library bump that moves any of them fails
 there before a long run.

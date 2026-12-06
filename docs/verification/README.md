@@ -65,10 +65,6 @@ a standing rule here rather than a document: any change to a dependency group me
 changed (I.workbench-smoke and I.workbench-build for interp). The sandbox tier, OBS-V5 and OBS-V9, closed at 2 of 2 and
 is [archive/sandbox-executable.md](archive/sandbox-executable.md); a future entry that needs
 no GPU and no `/mnt/ai-data` opens a new sandbox runbook rather than the frozen one.
-The from-scratch loop's Phase 0 acceptance checks, FS.0 to FS.8, closed at 9 of 9 on
-2026-09-19 and are [archive/from-scratch-loop.md](archive/from-scratch-loop.md); what
-they verified stays verified by `tests/hardware/test_from_scratch_loop.py` in the
-`hw_full` tier, and the `pretrain-150m` and `pretrain-1b` runs open a new runbook.
 
 ## Known bugs
 
@@ -109,12 +105,7 @@ A pending entry is not the same as a blocked one, and the difference is whether
 a command exists that changes the situation. An entry waiting on a GPU slot, on
 free disk, or on an artifact something else in this directory regenerates is
 `PENDING` — someone can run it. `BLOCKED` is for what no command here can fix:
-absent hardware support, or a checkpoint nobody has. The observability entries
-needing `verify-small` shards are the worked example: they were pending on an
-artifact rather than on hardware, and
-[archive/training-phase0.md](archive/training-phase0.md) P0.1 is the command that produced
-it (frozen, but the command still runs). The shards were confirmed present on the workstation 2026-08-14, so those
-entries are now waiting only on a GPU slot.
+absent hardware support, or a checkpoint nobody has.
 
 `rust-harness.md`'s RH.13 was pending until 2026-09-06 for a reason worth
 distinguishing from the usual one: it was verified, and then the code under

@@ -112,13 +112,9 @@ KNOWN_ABSENT = {
     # frozen records below describe the calculator as it was.
     ("docs/verification/training/fine-tuning-loop.md", "train-calibrate"),
     ("docs/verification/bugs/known-bugs.md", "train-calibrate"),
-    ("docs/training/investigations/d4_memory_fit_investigation.md", "memfit"),
-    ("docs/training/investigations/d4_memory_fit_investigation.md", "train-calibrate"),
     ("docs/training/investigations/f5_distillation_investigation.md", "memfit"),
     ("docs/training/investigations/f8_recipe_cards_investigation.md", "memfit"),
     ("docs/verification/archive/gemma-4-conformance_investigation.md", "memfit"),
-    ("docs/verification/archive/training-phase0.md", "memfit"),
-    ("docs/verification/archive/training-phase0.md", "train-calibrate"),
     ("docs/verification/archive/training-phase1.md", "memfit"),
     ("docs/verification/archive/training-phase1.md", "train-calibrate"),
     # Distillation left the training tier on 2026-09-18 (train-distill and
@@ -144,9 +140,19 @@ KNOWN_ABSENT = {
     ),
     ("docs/training/investigations/f7_eval_wrapper_investigation.md", "serve-eval"),
     ("docs/training/investigations/f8_recipe_cards_investigation.md", "export-gguf"),
-    ("docs/verification/archive/training-phase0.md", "export-gguf"),
-    ("docs/verification/archive/training-phase0.md", "serve-eval"),
     ("docs/verification/archive/training-phase1.md", "export-gguf"),
+    # The reference training loop left the training tier on 2026-12-06 (the
+    # train target with it). These frozen records describe the tier as it was.
+    (
+        "docs/training/investigations/d6_tracking_checkpointing_investigation.md",
+        "train",
+    ),
+    ("docs/training/investigations/d7_train_serve_investigation.md", "train"),
+    ("docs/training/investigations/f3_sft_entry_point_investigation.md", "train"),
+    (
+        "docs/training/investigations/phase0_completeness_audit_investigation.md",
+        "train",
+    ),
     # Activation harvesting, SAE training and capture collection left the interp
     # tier on 2026-12-06 (harvest, harvest-check-hooks, sae-train, sae-eval and
     # interp-gc with them). These frozen records describe the tier as it was.

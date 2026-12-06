@@ -11,7 +11,7 @@ produces no other serving format: GGUF is llama.cpp's and appears in this
 repository only as published models the inference services serve.
 
 One verb rather than a merge verb, because merging is one of the ways in:
-full fine-tunes and the scratch checkpoints under step_N/model/ arrive by
+full fine-tunes arrive by
 the copy path and share everything after it (consolidation, the single-file
 assertion, the manifest). The seam every training road ends at is the
 directory, not the merge.

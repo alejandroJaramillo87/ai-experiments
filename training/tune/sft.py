@@ -37,8 +37,8 @@ from common.obs import set_run_dir
 from training.data.sft import IGNORE_INDEX, load_sft_dataset
 from training.models.head_loss import causal_lm_loss
 from training.recipes import create_run_dir, tokenizer_source
+from training.recipes.loader import snapshot_hash
 from training.runtime.lock import run_lock
-from training.runtime.loop import snapshot_hash
 from training.tune.sft_callbacks import (
     _attention_implementation,
     build_callbacks,
@@ -47,9 +47,7 @@ from training.tune.sft_callbacks import (
     write_checkpoint_meta,
 )
 
-# Recipe optimizer names mapped onto transformers optim identifiers. cpu_adam
-# is DeepSpeed-bound and has no TRL equivalent; validate() permits it for the
-# D6 loop, so the mapping (not the schema) rejects it for SFT.
+# Recipe optimizer names mapped onto transformers optim identifiers.
 _OPTIM_NAMES = {
     "adamw": "adamw_torch",
     "adamw8bit": "adamw_bnb_8bit",
@@ -262,7 +260,7 @@ def sft_config_kwargs(recipe: DictConfig, ckpt_root: str, has_holdout: bool) -> 
     if optim is None:
         raise SftPreflightError(
             f"optimizer.name '{recipe.optimizer.name}' has no TRL mapping "
-            f"{tuple(_OPTIM_NAMES)}; cpu_adam is a D6/DeepSpeed path"
+            f"{tuple(_OPTIM_NAMES)}"
         )
     kwargs = {
         "output_dir": ckpt_root,
@@ -379,8 +377,7 @@ def train_sft(recipe: DictConfig, *, stop_after: int | None = None) -> SftResult
     emergency checkpoint is written; the D9 lock releases on every exit path
     via the context manager.
 
-    stop_after ends the run cleanly once that global step has completed, as
-    training/runtime/loop.py's train() does for the from-scratch loop: it
+    stop_after ends the run cleanly once that global step has completed: it
     stands in for an operator's Ctrl-C at a save boundary so a resume can be
     tested against a straight run in-process. The CLI does not expose it.
     See build_callbacks() for what a stop off a checkpoint boundary leaves.

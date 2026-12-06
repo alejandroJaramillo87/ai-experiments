@@ -89,7 +89,6 @@ precision:
 
 memory:
   gradient_checkpointing: true
-  offload: none
   compile: false
 
 checkpoint:

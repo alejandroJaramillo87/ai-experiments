@@ -6,8 +6,8 @@ lines name, plus their own dependencies. The export subcommand itself needs only
 torch, transformers, peft and safetensors. But `python -m training` registers
 every subcommand before it dispatches, and the module-scope imports of those
 command modules reach omegaconf (through training/recipes) and xxhash (through
-training/data). On 2026-09-25 the first export the image ever ran died at
-`training/data/contamination.py` with ModuleNotFoundError before the merge
+training/data). On 2026-09-25 the first export the image ever ran died at a
+`training/data` module-scope import with ModuleNotFoundError before the merge
 began (KB-91): the same defect shape as KB-59 in the interp image, with the
 same package, and for the same reason -- nothing compared the image's install
 list against the CLI's imports.
@@ -116,7 +116,7 @@ def export_handler() -> dict[str, set[str]]:
         for path in (REPO_ROOT / "training" / "export").glob("*.py")
     ]
     # training.cli at any depth would drag in every other handler's deferred
-    # imports (trl, deepspeed); take only the export handler's body.
+    # imports (trl among them); take only the export handler's body.
     tree = ast.parse((REPO_ROOT / "training" / "cli.py").read_text(encoding="utf-8"))
     handler = next(
         node

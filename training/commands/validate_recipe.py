@@ -2,10 +2,10 @@
 
 Thin subcommand over training/recipes. Examples:
 
-  python -m training validate training/recipes/reference/tiny-e2e.yaml
+  python -m training validate training/recipes/reference/sft-qlora-e2b.yaml
 
-  python -m training validate training/recipes/reference/pretrain-1b.yaml \
-      optimizer.lr=1e-4 data.micro_batch=8 --print
+  python -m training validate training/recipes/reference/sft-qlora-e2b.yaml \
+      optimizer.lr=1e-4 data.micro_batch=4 --print
 
 Exit codes: 0 recipe valid, 1 load or validation failure, 2 invalid usage.
 """

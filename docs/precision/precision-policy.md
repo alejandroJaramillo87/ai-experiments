@@ -98,8 +98,7 @@ as safetensors, widened through one decoder.
 **training.** `precision.dtype` in
 [`training/recipes/schema.py`](../../training/recipes/schema.py) (`PrecisionConfig`) selects
 the run's compute dtype, defaults to `bf16`, and drives both the torch dtype
-(`training/models/model.py`) and the trainer flags (`training/tune/sft.py`,
-`training/runtime/offload.py`).
+(`training/models/model.py`) and the trainer flags (`training/tune/sft.py`).
 
 **interp.** The interp tier does not choose a compute dtype independently:
 `capture_activations` in [`interp/probes/capture.py`](../../interp/probes/capture.py) loads
