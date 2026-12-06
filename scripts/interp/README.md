@@ -5,7 +5,7 @@ the refusal-rate measurement. Neither runs in a sandbox: the preflight asks the 
 daemon which services run, and the measurement runs the built harness on a real checkpoint.
 
 `preflight.sh` is the gate: it refuses to start while `vllm-gpu` is running,
-and `make interp-up`, `make interp-shell`, `make probe-capture` and `make steer-extract` all
+and `make interp-shell`, `make probe-capture` and `make steer-extract` all
 call it before doing anything. `refusal_rate.sh` is run by hand from the runbook entries that
 cite it.
 

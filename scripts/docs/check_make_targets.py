@@ -170,6 +170,9 @@ KNOWN_ABSENT = {
     ("docs/verification/archive/ledger-archive.md", "harvest"),
     ("docs/verification/archive/ledger-archive.md", "sae-train"),
     ("docs/verification/archive/ledger-archive.md", "sae-eval"),
+    # A frozen record naming the notebook workbench's target, which left with
+    # JupyterLab on 2026-12-06.
+    ("docs/interp/investigations/i1_workbench_investigation.md", "interp-up"),
     # A frozen record naming the contained agent session's target, which left
     # with the agent tooling on 2026-12-06.
     (

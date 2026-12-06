@@ -5,7 +5,7 @@ set -euo pipefail
 #
 # Refuses to start the workbench while a GPU inference service is running: one GPU consumer
 # at a time, per AGENTS.md. Shared by
-# `make interp-up` and `make interp-shell`; the check lives here, not in the container, so
+# `make interp-shell` and the GPU verbs' targets; the check lives here, not in the container, so
 # refusal happens before anything starts.
 #
 # Exit codes: 0 clear to start, 1 a GPU service is running.

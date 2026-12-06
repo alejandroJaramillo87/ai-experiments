@@ -39,7 +39,7 @@ rendered from it.
 ## Entry points
 
 ```bash
-make interp-up                         # runs scripts/interp/preflight.sh first
+make interp-shell                      # runs scripts/interp/preflight.sh first
 make quality                           # the fourteen gates under scripts/docs/
 ```
 

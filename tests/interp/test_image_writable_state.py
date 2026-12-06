@@ -7,8 +7,7 @@ under $HOME therefore fails at runtime, not at build time, and often not until
 teardown: an artifact upload at the end of a run meets an unredirected staging
 dir *after* the training has completed, discarding the result.
 
-The Dockerfiles already redirect Jupyter, IPython, matplotlib, Triton and
-XDG_CACHE_HOME. This pins the same treatment for wandb, whose data dir is a
+The Dockerfiles already redirect Triton and XDG_CACHE_HOME. This pins the same treatment for wandb, whose data dir is a
 separate variable from its cache dir and is not covered by XDG_CACHE_HOME.
 """
 

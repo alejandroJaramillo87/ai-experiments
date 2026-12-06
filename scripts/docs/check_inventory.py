@@ -75,7 +75,7 @@ def load_generator(path: Path):
 def is_documented_unit(directory: Path) -> bool:
     """A child a hub must document with a table: one holding more than its README.
 
-    A directory kept for its README and a `.gitkeep`, such as a notebooks
+    A directory kept for its README and a `.gitkeep`, such as a
     directory nothing has been checked into yet, has nothing to list.
     """
     return any(
