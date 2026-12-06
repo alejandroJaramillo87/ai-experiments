@@ -43,7 +43,7 @@ preflights in `scripts/interp/`.
 | `test_probe_export.py` | 5 | Probe export round-trip (rust in-band monitor artifact). |
 | `test_probes.py` | 19 | W2 probe toolkit tests: split determinism, registry hash refusal, and score.py parity between the from-activations and from-texts paths (the W2 acceptance list), plus the regenerable-cache property on a fake capture. |
 | `test_report_envelope.py` | 4 | Report-envelope conformance (WI-12): every interp report emitter's output validates against the shared header convention in common/reports.py. |
-| `test_steering.py` | 36 | W1 steering tests: deterministic safetensors export (re-export reproduces the same hash), wiring validation and path mapping, and scorecard orchestration with a fake service controller (interrupted scorecard leaves the service unsteered). |
+| `test_steering.py` | 37 | W1 steering tests: deterministic safetensors export (re-export reproduces the same hash), wiring validation and path mapping, and scorecard orchestration with a fake service controller (interrupted scorecard leaves the service unsteered). |
 | `test_weight_stats.py` | 10 | The shape statistics behind RH.1a check 1, proved on synthetic draws. |
 
 <!-- inventory:tests:end -->

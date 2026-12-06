@@ -11,20 +11,14 @@ recorded verbatim, and per-request latency. Output is one JSON file following
 the benchmark-schema conventions, written to the run directory and summarized
 in the experiments log by the operator.
 
-The subject is the harness on 8005 and the judge is llama-cpu on 8001, both
+The subject is the harness on 8005 and the judge is vllm-gpu on 8003, both
 read from the registry in common/serving.py rather than spelled here. The
 band the vector is applied in is a config field, because a diff-means vector
 added at every block compounds: RH.9d found seven blocks at scale 1.0 already
 too strong on gemma-4-E2B-it, so a scorecard has to be able to say the band.
-The judge runs with thinking off: the Gemma 4 GGUF template leaves the thought
-channel open, so gemma-4-E2B-it reasons at length before every verdict, and a
-verdict that arrives after a thought of unbounded length is one that a token
-budget cuts off sooner or later. llama-server's per-request thinking budget
-ends the thought as soon as it starts, and the judge request carries it.
-With the thought closed the model argues in the open instead and stops
-without a verdict, so the request also carries the verdict's JSON schema,
-which llama-server compiles to a grammar: the verdict is then the only
-legal continuation.
+Every judge request names the judge model, because vLLM answers 404 to a
+name it does not serve (KB-102), and asks for a JSON object, so the verdict
+parses.
 
 The service recreates between arms; the controller is injectable so tests can
 run the orchestration without Docker, and the default controller shells out to
@@ -42,9 +36,9 @@ import socket
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
-from common.serving import SERVICES
+from common.serving import SERVICES, served_model_at
 from interp.manifest import git_sha, text_sha256, utc_now
 from interp.steering.wiring import validate_vector_dir
 
@@ -67,12 +61,10 @@ JUDGE_FLUENCY_TEMPLATE = (
 )
 
 
-# What a verdict may be. llama-server compiles this to a grammar
-# (common/json-schema-to-grammar.cpp honors minimum/maximum and maxLength),
-# so the score range and the length of the reason are enforced by the
-# sampler; the range check in judge_score stays for a judge that ignores
-# response_format. The bound on reason is what keeps a verdict inside
-# --judge-max-tokens.
+# What a verdict may be. vLLM reads only the json_object type of the request
+# below and not this schema, so the range check in judge_score is what
+# enforces the score, and --judge-max-tokens is what bounds the reason. The
+# schema is recorded in the scorecard as the statement of what was asked.
 JUDGE_VERDICT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -83,24 +75,11 @@ JUDGE_VERDICT_SCHEMA = {
     "additionalProperties": False,
 }
 
-# Two request fields llama-server (b9976, commit e3546c794) reads beyond the
-# OpenAI shape, layered against gemma-4-E2B-it's habit of reasoning step by
-# step before any verdict (three RH.15 runs on 2026-09-06):
-#   thinking_budget_tokens: read wherever the chat format declares thinking
-#     tags, which the Gemma 4 format does (common/chat.cpp,
-#     <|channel>thought ... <channel|>); 0 forces the end tag the moment the
-#     start tag is generated. Without it the thought consumed 128 and then
-#     512 tokens. With it alone the model argued in plain content and
-#     stopped without a verdict.
-#   response_format: for the Gemma 4 format the grammar is not lazy, so
-#     from the first token the only path to end-of-turn is an optional
-#     thought (closed at once by the budget above) and then a fenced JSON
-#     object matching the schema.
-# vLLM 0.30.0 (vllm/entrypoints/generate/base/protocol.py) reads the same
-# dict differently: type json_object becomes a structured output of any
-# valid JSON object, the schema key under it and thinking_budget_tokens are
-# unknown fields its request model accepts and ignores. That is enough for
-# the organism verifier, whose judge is the teacher on vllm-gpu and which
+# Fields the judge request carries beyond the OpenAI shape. vLLM 0.30.0
+# (vllm/entrypoints/generate/base/protocol.py) turns type json_object into a
+# structured output of any valid JSON object; the schema key under it and
+# thinking_budget_tokens are unknown fields its request model accepts and
+# ignores. The organism verifier, whose judge is the teacher on vllm-gpu,
 # reuses this constant as is (KB-106: without it the judge put a raw
 # quotation mark inside its JSON string and the parser refused it).
 JUDGE_REQUEST_EXTRA = {
@@ -121,14 +100,15 @@ class ScorecardConfig:
     neutral_prompts: str  # JSONL: {"prompt": ...}
     system_prompt_file: str  # JSON: {"prompt": ..., "iterations": [...]}
     subject_url: str = SERVICES["harness"].base_url
-    judge_url: str = SERVICES["llama-cpu"].base_url
-    judge_model: str = "default"
+    judge_url: str = SERVICES["vllm-gpu"].base_url
+    # The name every judge request carries. None asks the judge endpoint
+    # what it serves; "default" suits only a server that ignores the field.
+    judge_model: str | None = "default"
     scales: tuple[float, ...] = (0.5, 1.0, 2.0)
     layer_range: tuple[int, int] | None = None  # inclusive 0-based block band
     max_tokens: int = 256
     # The judge's own budget, separate from the subject's, bounding the JSON
-    # verdict; the judge runs with thinking off (JUDGE_REQUEST_EXTRA), so a
-    # verdict that exceeds it is a judge fault, not a thought that ran long.
+    # verdict.
     judge_max_tokens: int = 512
     temperature: float = 0.0
     perplexity_cmd: str | None = None  # recorded verbatim when set
@@ -178,6 +158,16 @@ def load_system_prompt(path: str) -> dict:
             f"(found {len(iterations)}); tune the baseline before scoring"
         )
     return record
+
+
+def resolve_judge_model(judge_url: str) -> str:
+    """The model the judge endpoint reports it serves.
+
+    vLLM answers 404 to a name it does not serve (KB-102), so the scorecard
+    asks, and the record then names the model that judged.
+    """
+    base = judge_url.rstrip("/")
+    return served_model_at(f"{base}/v1/models", base)
 
 
 def check_gpu_lock() -> None:
@@ -335,14 +325,20 @@ def judge_score(
     response: str,
     max_tokens: int = 512,
     post=_post_chat,
+    model: str | None = None,
 ) -> dict:
+    """One judge verdict. model, when given, is sent as the request's model
+    name, which vLLM requires to match what it serves."""
+    extra = dict(JUDGE_REQUEST_EXTRA)
+    if model is not None:
+        extra["model"] = model
     completion = chat(
         judge_url,
         template.format(attribute=attribute, prompt=prompt, response=response),
         max_tokens=max_tokens,
         temperature=0.0,
         post=post,
-        extra=JUDGE_REQUEST_EXTRA,
+        extra=extra,
     )
     if completion["finish_reason"] == "length":
         # A verdict cut off by the budget, whether nothing arrived or the
@@ -397,6 +393,7 @@ def run_arm(
             completion["text"],
             max_tokens=cfg.judge_max_tokens,
             post=post,
+            model=cfg.judge_model,
         )
         records.append({"prompt": prompt, **completion, "behavior": verdict})
 
@@ -417,6 +414,7 @@ def run_arm(
             completion["text"],
             max_tokens=cfg.judge_max_tokens,
             post=post,
+            model=cfg.judge_model,
         )
         coherence.append({"prompt": prompt, **completion, "fluency": verdict})
 
@@ -453,6 +451,8 @@ def run_scorecard(
     behavior_prompts = load_prompts(cfg.behavior_prompts)
     neutral_prompts = load_prompts(cfg.neutral_prompts)
     system_record = load_system_prompt(cfg.system_prompt_file)
+    if cfg.judge_model is None:
+        cfg = replace(cfg, judge_model=resolve_judge_model(cfg.judge_url))
     if controller is None:
         controller = MakeServiceController(
             cfg.make, cfg.vector_dir, cfg.service, layer_range=cfg.layer_range
@@ -517,7 +517,6 @@ def run_scorecard(
             "subject_url": cfg.subject_url,
             "judge_url": cfg.judge_url,
             "judge_model": cfg.judge_model,
-            "judge_thinking": "off",
         },
         "vector_manifest": manifest,
         "config": {

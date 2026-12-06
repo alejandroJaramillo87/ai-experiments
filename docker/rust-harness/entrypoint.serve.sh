@@ -3,17 +3,14 @@
 # entrypoint.serve.sh — start the rust harness as an HTTP server.
 #
 # Builds the harness argument list from the environment, so the compose file
-# selects the checkpoint and the steering vector the way the llama services
-# did. The interactive `harness` service keeps the bare binary as its
+# selects the checkpoint and the steering vector. The interactive `harness` service keeps the bare binary as its
 # entrypoint and takes its arguments on the command line; only the serving
 # service needs this, because docker compose has no way to pass a flag
 # conditionally.
 #
-# The four variables below are the ones the retired llama-cpu and llama-gpu
-# entrypoints read, with the same empty-default-omits-the-flag shape. They
-# were not renamed: interp/steering/wiring.py's steering_env emits exactly
-# these names, and make steer-up passes them through, so a rename here would
-# be a rename in four places to no effect.
+# Each of the four variables below omits its flag when empty. The names are
+# fixed by interp/steering/wiring.py's steering_env, which emits exactly
+# these, and by make steer-up, which passes them through.
 
 set -euo pipefail
 

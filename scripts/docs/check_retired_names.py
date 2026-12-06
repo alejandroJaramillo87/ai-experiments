@@ -136,51 +136,51 @@ RETIRED: dict[str, tuple[str, str]] = {
         "the documentation site left the tree on 2026-12-06; each binary's --help is the flag reference",
     ),
     "hugepages/README.md": (
-        "docker/llama-cpu/hugepages/README.md",
-        "the huge-page interceptor is built by, and used only by, the llama-cpu image, so its sources moved under that image's build context on 2026-09-19; a root-level directory implied a component of its own",
+        "nothing",
+        "the huge-page interceptor was built by, and used only by, the llama-cpu image, and left the tree with it on 2026-12-06",
     ),
     "hugepages/Makefile": (
-        "docker/llama-cpu/hugepages/Makefile",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/CMakeLists.txt": (
-        "docker/llama-cpu/hugepages/CMakeLists.txt",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/build.sh": (
-        "docker/llama-cpu/hugepages/build.sh",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/docs/hugepages-explicit.md": (
-        "docker/llama-cpu/hugepages/docs/hugepages-explicit.md",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/src/zen5_optimizer.cpp": (
-        "docker/llama-cpu/hugepages/src/zen5_optimizer.cpp",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/src/cpu_validator.cpp": (
-        "docker/llama-cpu/hugepages/src/cpu_validator.cpp",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/src/cpu_validator.h": (
-        "docker/llama-cpu/hugepages/src/cpu_validator.h",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/src/config.h": (
-        "docker/llama-cpu/hugepages/src/config.h",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/src/memory/hugepage_wrapper.cpp": (
-        "docker/llama-cpu/hugepages/src/memory/hugepage_wrapper.cpp",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/tests/README.md": (
-        "docker/llama-cpu/hugepages/tests/README.md",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "hugepages/tests/run_tests.sh": (
-        "docker/llama-cpu/hugepages/tests/run_tests.sh",
+        "nothing",
         "the same move; see hugepages/README.md above",
     ),
     "docs/verification/training-phase0.md": (
@@ -530,7 +530,7 @@ RETIRED: dict[str, tuple[str, str]] = {
         "exemption, which exists for operational runbooks",
     ),
     "./datasets": (
-        "./scripts/benchmark/datasets",
+        "nothing",
         "the llama-cpu mount pointed at a repo-root directory that never held "
         "the corpus -- the committed Wikitext-2 copy has always been under "
         "scripts/benchmark/ -- so test_perplexity.sh died at its in-container "
@@ -1222,6 +1222,250 @@ RETIRED: dict[str, tuple[str, str]] = {
     "permissions-yaml.md": (
         "nothing",
         "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "docker/llama-cpu": (
+        "docker/vllm-gpu/README.md",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "docker/llama-gpu": (
+        "docker/vllm-gpu/README.md",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "Dockerfile.cpu": (
+        "docker/vllm-gpu/README.md",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "Dockerfile.llama-gpu": (
+        "docker/vllm-gpu/README.md",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "entrypoint.cpu.sh": (
+        "docker/vllm-gpu/README.md",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "llama-cpp.md": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "llama-cpp-parameters.md": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "inference-engines.md": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "docker_llama_cpu_overview.md": (
+        "docker/vllm-gpu/README.md",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "docker_llama_gpu_overview.md": (
+        "docker/vllm-gpu/README.md",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "LLAMA_CPU_MODEL": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "LLAMA_GPU_MODEL": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "LLAMA_ZEN5_MODEL": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "CPP_STYLE.md": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "gpu-up": (
+        "vllm-up, logs-vllm, shell-vllm",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "cpu-up": (
+        "vllm-up, logs-vllm, shell-vllm",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "logs-gpu": (
+        "vllm-up, logs-vllm, shell-vllm",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "logs-cpu": (
+        "vllm-up, logs-vllm, shell-vllm",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "shell-gpu": (
+        "vllm-up, logs-vllm, shell-vllm",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "shell-cpu": (
+        "vllm-up, logs-vllm, shell-vllm",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "quant_from_name": (
+        "nothing",
+        "the GGUF filename parser left common/serving.py on 2026-12-06 with the llama.cpp services, the only ones that served a GGUF",
+    ),
+    "ui-up": (
+        "nothing",
+        "the chat UI left the tree on 2026-12-06 with the llama.cpp service it fronted",
+    ),
+    "logs-ui": (
+        "nothing",
+        "the chat UI left the tree on 2026-12-06 with the llama.cpp service it fronted",
+    ),
+    "make demo": (
+        "nothing",
+        "the chat UI left the tree on 2026-12-06 with the llama.cpp service it fronted",
+    ),
+    "make dev": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
+    ),
+    "make/quickstart.mk": (
+        "nothing",
+        "the chat UI left the tree on 2026-12-06 with the llama.cpp service it fronted",
+    ),
+    "quickstart.mk": (
+        "nothing",
+        "the chat UI left the tree on 2026-12-06 with the llama.cpp service it fronted",
+    ),
+    "scripts/benchmark": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "scripts/setup": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "scripts/update": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "scripts/utils": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "tests/setup": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "tests/utils": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "benchmark_cpu.sh": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "benchmark_gpu.sh": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "test_perplexity.sh": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "server-bench.py": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "update_python.sh": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make update": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "dependency_check.sh": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "storage_check.sh": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "find_pythons.sh": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "check_py_deps_install.py": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "setup_data_ssd.sh": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docs/bios": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docs/hardware": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docs/optimizations": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docs/verification/hardware": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "workstation-setup.md": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "backup_and_recovery.md": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "hardware-stress.md": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "hardware-build.md": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "bios-configuration.md": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "system-optimizations.md": (
+        "nothing",
+        "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docs/inference": (
+        "nothing",
+        "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docs/os": (
+        "nothing",
+        "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "storage-configuration.md": (
+        "nothing",
+        "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "uv-dependencies.md": (
+        "nothing",
+        "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "setup_python.md": (
+        "nothing",
+        "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "pytorch_cuda_update_guide.md": (
+        "nothing",
+        "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "vllm-parameters.md": (
+        "nothing",
+        "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",
     ),
     "site/README.md": (
         "docs/README.md",

@@ -47,7 +47,7 @@ it is not part of the production inference stack. The compose file is separate f
 reason, as the training, interp, and agent compose files are.
 
 `--model` takes a checkpoint directory holding `config.json` and `model.safetensors`, not a
-weights file. GGUF is llama.cpp's format and nothing under `rust-harness/` reads it.
+weights file. Nothing under `rust-harness/` reads GGUF.
 
 ## Image build
 
@@ -62,8 +62,7 @@ ARG BASE_IMAGE=debian:trixie-slim@sha256:28de0877c2189802884ccd20f15ee41c203573b
    runs `cargo build --release -p harness --locked`. The `--locked` flag refuses to build
    when `Cargo.lock` is stale, which is the reproducibility anchor: the dependency graph the
    binary is built from is the one committed, or the build fails.
-2. **Runtime.** The `debian:trixie-slim` image is pinned to the same digest as the llama-cpu
-   runtime so glibc stays in step across services. It creates the non-root `appuser`, copies
+2. **Runtime.** The `debian:trixie-slim` image is pinned by digest. It creates the non-root `appuser`, copies
    the binary to `/app/harness` and the serving entrypoint to `/app/entrypoint.serve.sh`,
    and sets `WORKDIR /work`.
 
@@ -87,7 +86,7 @@ Neither service reserves a GPU or sets a memory or CPU limit.
 ### The interactive service
 
 `harness` takes `network_mode: none`: the binary is fully local and reads models from the
-same read-only mount the inference services use, so it needs no network at all. It keeps
+same read-only mount the inference service uses, so it needs no network at all. It keeps
 `stdin_open: true` for chat mode and `tty: false` so stdout stays clean when piped;
 `docker compose run` adds a TTY when the session is interactive.
 
@@ -158,9 +157,8 @@ generation lock, so the probe stays fast while a minutes-long reply is in flight
 compose has no way to pass a flag conditionally. It refuses to start without
 `HARNESS_MODEL`, refuses a `CONTROL_VECTOR` or `HARNESS_PROBE` path that is not a file, and
 prints the model, the endpoint, the steering state, and the log destination before
-`exec /app/harness`. The four steering and observation variable names are the ones the
-retired llama.cpp entrypoints read, kept because `interp/steering/wiring.py` emits exactly
-those names and `make steer-up` passes them through.
+`exec /app/harness`. The three `CONTROL_VECTOR*` variable names are the ones
+`interp/steering/wiring.py` emits and `make steer-up` passes through.
 
 The entrypoint also warns that the CPU backend decodes at single-digit tokens per second on
 a 4B-class checkpoint, so a caller must pass a timeout matched to `max_tokens` rather than

@@ -1,7 +1,8 @@
 # AI Infrastructure Base Repository
 
-Production-ready AI infrastructure for an RTX 5090 + AMD Ryzen 9950X workstation:
-containerized LLM inference optimized for both latency (llama.cpp) and throughput (vLLM).
+AI infrastructure for an RTX 5090 + AMD Ryzen 9950X workstation: fine-tuning, a rust
+harness that runs the model and exposes its numerics, interpretability tooling, and one
+containerized vLLM service that serves the teacher and the judge.
 
 **This file is a directory, not a reference.** It carries policy — what you may not do, and
 how work is done here — plus pointers to the document that owns each topic. Any sentence
@@ -36,15 +37,15 @@ Do not attempt these from a contained session — none can work:
 
 - `docker` / `docker compose`, and the `make` targets that drive services or docker (`make up`,
   `down`, `status`, `logs`, `shell-*`, `clean`, `prune`, `agent-sandbox-clean`).
-- `nvidia-smi`, any GPU work, and the benchmark scripts.
+- `nvidia-smi` and any GPU work.
 - Healthcheck curls against the service ports, and any read under `/mnt/ai-data`.
 
 Instead:
 
 - When a task requires a host-side command, output the exact command for the human to run,
   then stop and wait for the human to report the output back.
-- Human-reported output is the authoritative evidence for acceptance checks, healthchecks,
-  and benchmarks. Record the reported command and output verbatim when marking work done.
+- Human-reported output is the authoritative evidence for acceptance checks and
+  healthchecks. Record the reported command and output verbatim when marking work done.
 - Never claim to have run a host-side command, and never fabricate its output.
 - Repo-local work remains directly executable in the sandbox: editing files, grep, `gh`, and
   unit tests that need no GPU or running service.
@@ -77,9 +78,9 @@ These are standing instructions for anyone (human or agent) making changes in th
   and its reported output. Do not mark a task done on the strength of a code change alone.
 - **One GPU consumer at a time; parallelize the rest across worktrees.** Independent, non-GPU
   tasks may run concurrently in separate git worktrees (one agent session each). Anything that
-  touches the GPU, a running inference service, or the benchmark suite is serialized — exactly
-  one such job at a time, regardless of how many sessions or worktrees are active. Never run two
-  benchmarks or two GPU jobs at once; results and VRAM will collide.
+  touches the GPU or a running inference service is serialized — exactly one such job at a
+  time, regardless of how many sessions or worktrees are active. Never run two GPU jobs at
+  once; results and VRAM will collide.
 - **`make quality` is mandatory before every push, for humans and agents alike.** The same
   command works in a sandbox and on the workstation, and reports the one step a sandbox cannot
   run — but a green sandbox run is still the weaker result, because it proves the code and not
@@ -89,20 +90,17 @@ These are standing instructions for anyone (human or agent) making changes in th
 - **Renaming a file means adding it to `scripts/docs/check_retired_names.py`.** The table
   there is what makes a rename self-policing; a rename that skips it leaves stragglers for a
   human to find months later.
-- **GGUF is llama.cpp's format, and only llama.cpp's.** The rust harness reads Hugging Face
+- **No tier reads, writes or serves GGUF.** The rust harness reads Hugging Face
   checkpoints — `config.json` and `model.safetensors` — because for a model format the
   reference implementation and the specification are the same artifact, and a converter's
-  metadata can only imply what a checkpoint states. The training tier produces none: its
-  export writes the merged HF checkpoint directory the harness serves and interp captures
-  from, identified by the sha256 of its `model.safetensors`. GGUF appears in this repository
-  only as published models the inference services serve (a teacher on `llama-gpu` or
-  `vllm-gpu`), named through `common/serving.py`'s
-  `quant_from_name`. **Nothing under `rust-harness/`, `interp/` or `training/` reads or
-  writes GGUF.** Both interp artifacts left it once each had no consumer outside
-  this tree: the probe at R7, and the control vector at R10, when retiring llama.cpp steering
-  removed the reader whose format it had been. Each is now a safetensors image plus a JSON
-  file beside it (`schemas/probe_artifact.json`,
-  `schemas/control_vector_artifact.json`).
+  metadata can only imply what a checkpoint states. The training tier's export writes the
+  merged HF checkpoint directory the harness serves and interp captures from, identified by
+  the sha256 of its `model.safetensors`, and `vllm-gpu` serves the teacher and the judge
+  from HF checkpoint directories too. Both interp artifacts are a safetensors image plus a
+  JSON file beside it (`schemas/probe_artifact.json`,
+  `schemas/control_vector_artifact.json`). The one GGUF-shaped thing in the tree is the
+  recorded header transcript `docs/models/gemma4-gguf.txt`, which the Gemma 4 facts
+  contract cites by line.
 
 ## Where things are
 
@@ -152,7 +150,7 @@ config keys, version pins.
 
 - Unix/Linux philosophy: simple, composable, text-based
 - No emojis or decorative elements
-- Clear technical writing; reproducible benchmarks
+- Clear technical writing; reproducible measurements
 
 ## Style guides
 
@@ -165,7 +163,6 @@ exist rather than a formatter config.
 | Guide | Read before writing |
 |-------|---------------------|
 | `.styles/BASH_OUTPUT_STYLE.md` | a shell script that prints status |
-| `.styles/CPP_STYLE.md` | C or C++ under `docker/llama-cpu/hugepages/` |
 | `.styles/DOCUMENTATION_STYLE.md` | any markdown, including a README |
 | `.styles/PYTHON_OUTPUT_STYLE.md` | a Python CLI or anything using `common/output.py` |
 | `.styles/RUST_STYLE.md` | any Rust in `rust-harness/` |

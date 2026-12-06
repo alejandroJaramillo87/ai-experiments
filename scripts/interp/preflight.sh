@@ -4,7 +4,7 @@ set -euo pipefail
 # Interpretability concurrency preflight (interp Phase 0 I1)
 #
 # Refuses to start the workbench while a GPU inference service is running: one GPU consumer
-# at a time, per AGENTS.md. llama-cpu is permitted (dedicated cores, no GPU). Shared by
+# at a time, per AGENTS.md. Shared by
 # `make interp-up` and `make interp-shell`; the check lives here, not in the container, so
 # refusal happens before anything starts.
 #
@@ -16,11 +16,11 @@ if [[ -n "${NO_COLOR:-}" ]] || [[ "${1:-}" == "--no-color" ]]; then
 fi
 
 # GPU consumers in docker-compose.inference.yaml (service names per the compose file,
-# the source of truth: llama-gpu 8002, vllm-gpu 8003)
+# the source of truth: vllm-gpu 8003)
 # Not named COMPOSE_FILE: that is a docker compose variable, and exporting it would
 # change behavior rather than just naming the file for the -f flags below.
 INFER_COMPOSE=docker-compose.inference.yaml
-GPU_SERVICES="llama-gpu vllm-gpu"
+GPU_SERVICES="vllm-gpu"
 
 # Separate "compose reported nothing running" from "compose failed". Discarding stderr and
 # swallowing the status with `|| true` makes the two indistinguishable, and an empty service
@@ -43,5 +43,5 @@ for svc in $GPU_SERVICES; do
     fi
 done
 
-printf "${GREEN}[OK]${NC} %s\n" "Preflight: no GPU inference service running (llama-cpu is permitted)"
+printf "${GREEN}[OK]${NC} %s\n" "Preflight: no GPU inference service running"
 exit 0

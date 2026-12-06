@@ -33,7 +33,6 @@ to scan, and a tier with one runbook is the one most likely to gain a second.
 |-----------|-------|
 | [archive/](archive/README.md) | The runbooks, campaign logs and ledger history the verification campaign has closed: read for what was observed on a date, never executed again and never updated. |
 | [bugs/](bugs/README.md) | The live ledger of defects the hardware verification campaign has hit, indexed by the runbook step that surfaces each one, with its fix state. |
-| [hardware/](hardware/README.md) | The runbook for the workstation's firmware stability gate: the BIOS undervolt and overclock stack under sustained load, executed once and re-executed when the settings change. |
 | [interp/](interp/README.md) | The runbook for the interp tier on the workstation: the workbench image, model organisms, probes and the write-back path on the rust harness, entry by entry. |
 | [observability/](observability/README.md) | The runbook for the observability stack on the workstation: the logging core, tracing, run records and the dashboards, phase by phase. |
 | [rust-harness/](rust-harness/README.md) | The two runbooks for `rust-harness`: the CPU-backend verification executed against the workstation, and the quality-assurance campaign a contained agent session runs without a GPU. |
@@ -99,7 +98,6 @@ Each runbook's own progress line is authoritative; this table is the index.
 | [interp/interp.md](interp/interp.md) | 8 | 2 | 17 | 27 |
 | [observability/observability.md](observability/observability.md) | 2 | 0 | 7 | 9 |
 | [rust-harness/rust-harness.md](rust-harness/rust-harness.md) | 55 | 1 | 3 | 59 |
-| [hardware/hardware-stress.md](hardware/hardware-stress.md) | 0 | 0 | 6 | 6 |
 
 A pending entry is not the same as a blocked one, and the difference is whether
 a command exists that changes the situation. An entry waiting on a GPU slot, on

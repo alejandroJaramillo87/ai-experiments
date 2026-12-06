@@ -44,15 +44,17 @@ class TestPreflight:
         assert result.returncode == 0
         assert "[OK]" in result.stdout
 
-    @pytest.mark.parametrize("service", ["llama-gpu", "vllm-gpu"])
-    def test_refuses_while_a_gpu_service_runs(self, compose, run_script, service):
+    def test_refuses_while_the_gpu_service_runs(self, compose, run_script):
         compose(COMPOSE_OK)
-        result = run_script("interp/preflight.sh", env={"STUB_SERVICES": service})
+        result = run_script("interp/preflight.sh", env={"STUB_SERVICES": "vllm-gpu"})
         assert result.returncode == 1
-        assert service in result.stdout
+        assert "vllm-gpu" in result.stdout
 
-    def test_llama_cpu_is_permitted(self, compose, run_script):
-        # Dedicated cores, no GPU: it does not contend for the one GPU.
+    def test_the_cpu_harness_is_permitted(self, compose, run_script):
+        # harness-serve runs on the CPU and lives in another compose file:
+        # it does not contend for the one GPU.
         compose(COMPOSE_OK)
-        result = run_script("interp/preflight.sh", env={"STUB_SERVICES": "llama-cpu"})
+        result = run_script(
+            "interp/preflight.sh", env={"STUB_SERVICES": "harness-serve"}
+        )
         assert result.returncode == 0

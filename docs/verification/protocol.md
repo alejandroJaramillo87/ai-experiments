@@ -121,12 +121,6 @@ outside a document that is closed to edits: when a checkpoint is acquired,
 those 50 entries are the Gemma 4 conformance backlog, and executing them
 means opening a new record rather than editing the frozen one.
 
-Also outside the numbered order: [hardware/hardware-stress.md](hardware/hardware-stress.md), the
-one-time firmware stability soak for the BIOS undervolt profile. It is
-independent of the software phases and may run any time its own
-preconditions are met (no other GPU consumer active), but it must be
-VERIFIED before the first long training run.
-
 ## Session-start gate
 
 Before every verification session, run the hardware smoke tier (under five

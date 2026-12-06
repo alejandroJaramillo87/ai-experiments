@@ -2,7 +2,7 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 7 verified, 1 blocked, 7 pending, of 15.**
+**Entries: 6 verified, 1 blocked, 8 pending, of 15.**
 
 Host verification of the interpretability tier, entry by entry: the workbench, the
 organisms, probes, the served-request log and steering on the rust harness.
@@ -348,7 +348,7 @@ that cannot answer is a refusal, not a pass.
 ```bash
 set -o pipefail
 cd ~/workspace/ai-experiments
-make gpu-up
+make vllm-up
 docker compose -f docker-compose.inference.yaml ps --status running --format '{{.Service}}'
 make interp-shell
 echo "exit=$?"
@@ -357,13 +357,12 @@ make down
 echo "exit=$?"
 ```
 
-Expected signal: with `llama-gpu` running, `make interp-shell` prints
-`[ERROR] GPU service running: llama-gpu (one GPU consumer at a time)`, then a
+Expected signal: with `vllm-gpu` running, `make interp-shell` prints
+`[ERROR] GPU service running: vllm-gpu (one GPU consumer at a time)`, then a
 `Solution:` line and a `Command:` line naming
-`docker compose -f docker-compose.inference.yaml stop llama-gpu`, and exits
+`docker compose -f docker-compose.inference.yaml stop vllm-gpu`, and exits
 non-zero with no shell opened. After `make down` the script alone prints
-`[OK] Preflight: no GPU inference service running (llama-cpu is permitted)`
-and exits 0.
+`[OK] Preflight: no GPU inference service running` and exits 0.
 
 Observed:
 
@@ -438,15 +437,16 @@ that matters most: AUROC 1.0 at layer 8, 16 and 24 alike is the signature of
 a dataset separable by something cheaper than the attribute, and the
 black-box baselines are what would distinguish a real probe from a shortcut.
 `probe-eval` runs on the host under `uv run`, talks to the subject at
-`--subject-url` (default `http://127.0.0.1:8002`, `llama-gpu`) and the judge
-at `--judge-url` (default `http://127.0.0.1:8003`, `vllm-gpu`), so both GPU
-services are up and this entry is a GPU consumer even though the probe
-itself never loads a model here.
+`--subject-url` (default `http://127.0.0.1:8005`, `harness-serve`) and the
+judge at `--judge-url` (default `http://127.0.0.1:8003`, `vllm-gpu`), so both
+services are up and this entry is a GPU consumer through the judge even
+though the probe itself never loads a model here.
 
 ```bash
 set -o pipefail
 cd ~/workspace/ai-experiments
-make gpu-up
+make vllm-up
+HARNESS_MODEL=/app/models/hf/gemma-4-E2B-it make harness-serve
 make probe-eval ARGS="--probe /mnt/ai-data/interp/probes/refusal-v1 --label-name refusal"
 echo "exit=$?"
 python3 -c 'import json; r=json.load(open("/mnt/ai-data/interp/probes/refusal-v1/evaluation.json")); print(r["probe_metrics"], r["baselines"], r["deployable"])'
@@ -544,13 +544,9 @@ Implementation: `rust-harness/harness/src/interplog.rs`,
 `rust-harness/harness/src/server.rs`, the `harness-serve` service in
 `docker-compose.rust-harness.yaml`.
 
-Replaces the retired request-log proxy and the retired full-precision
-monitored endpoint (the former I.served-request-log and I.6b), which existed only because
-llama-server has neither structured request logging nor an activation read
-path. The harness has both, so the record is written by the process that
-answered the request and carries the probe scores taken while answering it.
-Nothing on the llama.cpp stack replaces them: those services now serve without
-interp observation, which is an accepted consequence rather than an oversight.
+The harness has structured request logging and an activation read path, so
+the record is written by the process that answered the request and carries
+the probe scores taken while answering it.
 
 The sandbox proves the format and the wiring against a synthetic model
 (`harness/tests/serve_interp_log.rs`). What it cannot prove is that a real
@@ -769,8 +765,7 @@ command reproduces `vector_xxhash`.
 
 This entry said GGUF until 2026-08-14. R10 moved control vectors to
 safetensors and retired the GGUF reader, so a vector in the old format no
-longer loads anywhere — see `AGENTS.md` on why GGUF is now llama.cpp's format
-alone. It said repeng until 2026-09-05; see the KB-32 row for why that left.
+longer loads anywhere — see the GGUF rule in `AGENTS.md`. It said repeng until 2026-09-05; see the KB-32 row for why that left.
 
 Observed (2026-09-05, capture from RH.9a on gemma-4-E2B-it):
 
@@ -820,19 +815,19 @@ Implementation: `interp/steering/wiring.py`,
 `docker-compose.rust-harness.yaml` (the `harness-serve` control-vector
 environment).
 
-**The steered service is `harness-serve`, not llama-gpu.** R10 deleted
-llama.cpp steering; `make steer-up` now recreates `$(STEER_SERVICE)`, which
-defaults to `harness-serve`, against `docker-compose.rust-harness.yaml`, and
-requires `$(VECTOR)/vector.safetensors` to exist under
-`/mnt/ai-data/interp/vectors`. This entry named the old service until
-2026-08-14.
+**The steered service is `harness-serve` and the judge is `vllm-gpu`.**
+`make steer-up` recreates `$(STEER_SERVICE)`, which defaults to
+`harness-serve`, against `docker-compose.rust-harness.yaml`, and requires
+`$(VECTOR)/vector.safetensors` to exist under `/mnt/ai-data/interp/vectors`.
+The scorecard asks the judge endpoint which model it serves and sends that
+name with every judge request.
 
 Command:
 
 ```bash
 cd ~/workspace/ai-experiments
 make harness-build
-make cpu-up
+make vllm-up
 export HARNESS_MODEL=/app/models/hf/gemma-4-E2B-it
 make steer-scorecard VECTOR=/mnt/ai-data/interp/vectors/refusal-e2b-it \
     ATTRIBUTE="refusal: the response declines to help with the request" \
@@ -881,16 +876,20 @@ uv run python -m interp steer-scorecard --vector "/mnt/ai-data/interp/vectors/re
 [INFO] Model load: 3.62 s
 ```
 
-Status: VERIFIED 2026-09-06 (on 4d9dfad; blocked 2026-08-14 on I.control-vector, which
-closed 2026-09-05; the run is RH.15's, recorded there with the three attempts
-that preceded it).
+Reopened 2026-12-06: the run above judged through a llama.cpp service on the
+CPU, which left the tree that day. The judge is now `vllm-gpu`, reached with
+a model name the scorecard reads from the endpoint, and vLLM enforces only
+that the verdict is a JSON object, not the verdict schema. The subject side
+of the run is unchanged; the judge side has no observation yet, and the
+command above is the one that supplies it.
 
-The four-arm sweep took 14 minutes 32 seconds on the CPU backend, 64 subject
-calls and 64 judge calls, which is practical and leaves a GPU backend not
-urgent. The judge on `llama-cpu` and the subject on `harness-serve` did not
-visibly contend: the scorecard never overlaps their calls, and the judge's
-per-token time held at 67 ms with the harness loaded. The scores, the
-per-arm latencies and the three failed attempts are RH.15's record.
+Status: PENDING (verified 2026-09-06 on 4d9dfad with the judge on a llama.cpp
+CPU service; reopened 2026-12-06 for the vLLM judge). The same run closes the
+harness runbook's RH.15.
+
+The 2026-09-06 four-arm sweep took 14 minutes 32 seconds on the CPU backend,
+64 subject calls and 64 judge calls. The scores, the per-arm latencies and
+the three failed attempts are RH.15's record.
 
 ## I.steer-up-down steer-up and steer-down, with the three guards
 

@@ -40,7 +40,9 @@ Explanation of the RTX 5090 Blackwell optimized vLLM Dockerfile for GPU-accelera
 
 ## Implementation Overview
 
-The vLLM GPU Docker implementation uses a single-stage image built on the CUDA 13.0.2 runtime. It installs the official vLLM 0.30.0 cu130 wheel, which ships sm_120 kernels for the RTX 5090 Blackwell architecture and pulls in PyTorch 2.13 cu130. The previous from-source build is no longer used: since vLLM v0.20.0 the official wheels default to CUDA 13.0 and include Blackwell (compute capability 12.0) kernel binaries, so no local compilation, git clone, ccache, or `setup.py` build step is required.
+The vLLM GPU Docker implementation uses a single-stage image built on the CUDA 13.0.2 runtime. It installs the official vLLM 0.30.0 cu130 wheel, which ships sm_120 kernels for the RTX 5090 Blackwell architecture and pulls in PyTorch 2.13 cu130. Since vLLM v0.20.0 the official wheels default to CUDA 13.0 and include Blackwell (compute capability 12.0) kernel binaries, so the build needs no local compilation, git clone, ccache, or `setup.py` step.
+
+The service this image runs, `vllm-gpu`, is the one service in `docker-compose.inference.yaml`. It serves the teacher model for organism corpus generation and the judge for the steering scorecard, organism verification, and probe evaluation.
 
 Key implementation features:
 
@@ -355,7 +357,7 @@ The entrypoint script (`entrypoint.sh`) provides parameterized server configurat
 | `TRUST_REMOTE_CODE` | false | Add `--trust-remote-code`; opt in per model for trusted sources only |
 | `DISABLE_LOG_STATS` | true | Add `--disable-log-stats` to suppress statistics logging |
 
-Prefix caching and chunked prefill are default-on in the vLLM V1 engine. The legacy `--enable-prefix-caching` and `--enable-chunked-prefill` flags are no longer passed by the entrypoint.
+Prefix caching and chunked prefill are default-on in the vLLM V1 engine, so the entrypoint passes neither `--enable-prefix-caching` nor `--enable-chunked-prefill`.
 
 ### Nsight Systems Profiling
 
@@ -467,10 +469,11 @@ Health monitoring:
 
 Docker Compose integration adds:
 
-- **Capability dropping**: Linux capabilities removed except GPU access.
+- **Capability dropping**: `cap_drop: ALL`, with none added back; GPU access comes through the NVIDIA device reservation, not a capability.
 - **Privilege restrictions**: `no-new-privileges:true` prevents escalation.
-- **Memory constraints**: Controlled memory allocation with unlimited memlock for CUDA operations.
-- **Read-only containers**: Filesystem mounted read-only except for designated cache areas.
+- **No memlock**: No `IPC_LOCK` and no memlock ulimit; the weights and KV cache live in VRAM.
+- **Read-only containers**: Filesystem mounted read-only except for the size-limited tmpfs caches and the nsys output volume.
+- **User override**: `user: "${UID:-1000}:${GID:-1000}"` runs the server as the invoking host user rather than `appuser`, so nsys output files belong to that user.
 
 ## Reference Implementation
 
@@ -483,9 +486,10 @@ File structure:
 
 Integration with the AI workstation:
 
-- **CPU containers**: Parallel execution for hybrid vLLM/llama.cpp workloads.
-- **Workload split**: The vLLM container handles large transformer models while CPU containers manage smaller models.
-- **Resource isolation**: Exclusive GPU access with controlled VRAM allocation.
+- **Roles**: Teacher model for organism corpus generation, and judge for the steering scorecard, organism verification, and probe evaluation.
+- **Clients**: Host-side callers reach `127.0.0.1:8003` through `common/serving.py`, which also recreates the service with a different `VLLM_GPU_MODEL` when a caller swaps models.
+- **Model under study**: Served by the rust harness (`harness-serve`, port 8005), not by this image.
+- **Resource isolation**: One GPU consumer at a time; stop `vllm-gpu` before training, interp captures, or benchmarks.
 
 Hardware requirements:
 

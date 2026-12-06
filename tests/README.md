@@ -21,16 +21,14 @@ One directory per subject. The table is generated from each directory's README, 
 | [hardware/](hardware/README.md) | The workstation tier: tests that need the RTX 5090, the Ryzen 9950X, host RAM, `/mnt/ai-data`, a real checkpoint or the built rust-harness binary, and are therefore deselected by default and run only where those exist. |
 | [interp/](interp/README.md) | The unit and branch tests for the interpretability tier in `interp/`: the probe toolkit and its capture contract, steering, organisms with their seal and locality checks, the report envelope, and every CLI handler driven in process through the real parser. |
 | [models/](models/README.md) | Tests for the Gemma 4 header transcribers in `scripts/models/`. |
-| [setup/](setup/README.md) | Tests for the one-time provisioning scripts in `scripts/setup/`. |
 | [training/](training/README.md) | The unit and branch tests for the training tier in `training/`: recipes and their validation, the data pipeline, the training loop and its resume guarantees, the SFT and export paths, the CLI handlers, and the D9/D10 operational pieces. |
-| [utils/](utils/README.md) | Tests for the host-environment reporters in `scripts/utils/`. |
 
 <!-- inventory:dirs:end -->
 
 Four modules are helpers pytest never collects: `training/support.py` (the tiny tokenizer
 and synthetic corpus builders) and `training/obs_crash_driver.py`, `models/specbuild.py`
 (the declarative fixture specs) and `models/gguf_reference_reader.py` (an independent
-GGUF reader). `conftest.py` at this level puts the repository root on `sys.path`, moves
+GGUF header reader that checks the transcript script). `conftest.py` at this level puts the repository root on `sys.path`, moves
 `tmp_path` onto an executable filesystem when the default is `noexec`, prints the `[TIER]`
 line, and provides `repo_root`, `fixtures_dir`, `fake_bin` and `run_script`.
 

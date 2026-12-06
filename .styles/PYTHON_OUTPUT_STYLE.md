@@ -1,6 +1,6 @@
 # Python Output Style Guide
 
-Output formatting for Python CLI utilities (e.g. `scripts/utils/*.py`). Follow Unix
+Output formatting for Python CLI utilities (e.g. `scripts/docs/*.py`). Follow Unix
 conventions: parseable, minimal, consistent, no decoration or emojis, clear about
 required user actions. Exit codes are the primary success signal (0 = success);
 human-readable lines are secondary and must stay separable from machine output.

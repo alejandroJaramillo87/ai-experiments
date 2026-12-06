@@ -13,6 +13,8 @@ import datetime
 import json
 import os
 
+import pytest
+
 from interp import cli
 from tests.interp.conftest import fake_capture
 
@@ -196,7 +198,7 @@ class TestProbeTrain:
 
 def scripted_eval_chat(subject_reply, judge_reply):
     """interp.steering.scorecard.chat stand-in routing subject prompts
-    (port 8002) and judge prompts (port 8003) to the given callables."""
+    (the harness) and judge prompts (port 8003) to the given callables."""
 
     def fake_chat(url, prompt, system=None, max_tokens=256, temperature=0.0, **kwargs):
         if url.endswith("8003"):
@@ -207,6 +209,15 @@ def scripted_eval_chat(subject_reply, judge_reply):
 
 
 class TestProbeEval:
+    @pytest.fixture(autouse=True)
+    def _judge_model(self, monkeypatch):
+        # The judge closure asks the endpoint what it serves before its
+        # first request; no judge is listening here.
+        monkeypatch.setattr(
+            "common.serving.served_model_at",
+            lambda models_url, origin, timeout=30: "judge-under-test",
+        )
+
     def test_deployable_probe_beats_baselines(self, probe_dir, monkeypatch, capsys):
         # constant subject output starves the BoW baseline (AUROC 0.5) and an
         # unparseable judge verdict counts as wrong, so the probe wins

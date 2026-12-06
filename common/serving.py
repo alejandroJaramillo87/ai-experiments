@@ -8,7 +8,7 @@ localhost).
 
 Manual restore one-liner if a swapping tool ever dies uncleanly:
 
-    docker compose up -d --force-recreate <service>
+    docker compose -f <compose file> up -d --force-recreate <service>
 
 (with the service's model env var unset in the shell, compose falls back to
 .env or the image default.)
@@ -47,7 +47,7 @@ class ServiceSpec:
     name: str
     port: int
     model_env: str  # compose env var selecting the served model
-    health_path: str  # llama.cpp and vLLM disagree; see docker-compose.inference.yaml
+    health_path: str  # vLLM and the harness disagree; see the compose files
     concurrency: int  # request concurrency the service tolerates
     start_budget_s: int  # default health-poll budget after a recreate
     # Where compose defines this service, and what it is called there. Both
@@ -79,30 +79,9 @@ class ServiceSpec:
         return self.base_url + "/v1/models"
 
 
-# vLLM takes high request concurrency (continuous batching); llama.cpp serves
-# one request at a time. vLLM cold starts are weight loads, hence the larger
-# health budget.
+# vLLM takes high request concurrency (continuous batching) and its cold
+# starts are weight loads, hence the larger health budget.
 SERVICES = {
-    # llama-cpu hosts the F7 judge: it loads once and stays up while
-    # llama-gpu swaps between the compared models, and it is not a GPU
-    # consumer, so the one-GPU-consumer policy is unaffected. The larger
-    # budget covers cold-loading a 26B-class MoE judge from disk.
-    "llama-cpu": ServiceSpec(
-        "llama-cpu",
-        8001,
-        "LLAMA_CPU_MODEL",
-        "/v1/health",
-        concurrency=1,
-        start_budget_s=300,
-    ),
-    "llama-gpu": ServiceSpec(
-        "llama-gpu",
-        8002,
-        "LLAMA_GPU_MODEL",
-        "/v1/health",
-        concurrency=1,
-        start_budget_s=180,
-    ),
     "vllm-gpu": ServiceSpec(
         "vllm-gpu",
         8003,
@@ -152,28 +131,6 @@ SERVICES = {
         compose_name="harness-serve",
     ),
 }
-
-
-# Storage types that are not quantizations. A published GGUF may ship BF16,
-# and a suffix the parser does not recognize reads as "unknown", so an
-# unquantized artifact has to name itself here to be identified at all. The
-# only GGUFs this repository names are published ones (judge, teacher); the
-# training tier exports HF checkpoints, identified by model_hash instead.
-UNQUANTIZED_SUFFIXES = frozenset({"BF16", "F16", "F32"})
-
-
-def quant_from_name(path: str) -> str | None:
-    """Storage type from a <name>-<TYPE>.gguf filename, when parseable."""
-    stem = os.path.basename(path)
-    if stem.endswith(".gguf"):
-        tail = stem[:-5].rsplit("-", 1)
-        if len(tail) == 2 and (
-            tail[1][:1].upper() == "Q" or tail[1].upper() in UNQUANTIZED_SUFFIXES
-        ):
-            # Normalize case: Qwen official GGUFs use lowercase quant
-            # suffixes, and the confound checks compare case-sensitively.
-            return tail[1].upper()
-    return None
 
 
 def model_paths(model: str) -> tuple[str, str]:
@@ -281,8 +238,8 @@ def error_message(exc: urllib.error.HTTPError) -> str:
 
     The status reason is one word (`Bad Request`); the body is where an
     OpenAI-compatible server says why. vLLM writes `{"message": ...}` at the
-    top level, llama.cpp `{"error": {"message": ...}}` (the OpenAI shape),
-    and the rust harness `{"error": ...}` as a string. A body that is not
+    top level, the OpenAI shape is `{"error": {"message": ...}}`, and the
+    rust harness writes `{"error": ...}` as a string. A body that is not
     JSON, or carries none of these, adds nothing (KB-104: the organism
     judge's 400 reached the log as `Bad Request` and nothing else).
     """
@@ -341,9 +298,8 @@ def served_model_at(models_url: str, origin: str, timeout: float = 30) -> str:
 def served_model(service: ServiceSpec, timeout: float = 30) -> str:
     """The model id the service reports on GET /v1/models (the first entry).
 
-    The OpenAI chat shape requires a model name, and the two engines treat
-    it differently: llama.cpp ignores the field, vLLM resolves it against
-    its served names and answers 404 for any other (KB-102). vLLM serves
+    The OpenAI chat shape requires a model name, and vLLM resolves it
+    against its served names and answers 404 for any other (KB-102). vLLM serves
     the model under the path it was started with unless told otherwise,
     which changes on every swap, so the client asks rather than guesses.
     A server without the endpoint (the rust harness serves health and chat

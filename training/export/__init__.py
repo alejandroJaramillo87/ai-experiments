@@ -7,8 +7,8 @@ checkpoint -> [merge adapter if present, else copy] -> hf.partial/ -> hf/
 
 That directory is what the rust harness serves and interp captures from, and
 model_hash is the identity every artifact fitted to it carries. The tier
-produces no other serving format: GGUF is llama.cpp's and appears in this
-repository only as published models the inference services serve.
+produces no other serving format, and nothing in this repository reads or
+serves a GGUF.
 
 One verb rather than a merge verb, because merging is one of the ways in:
 full fine-tunes arrive by

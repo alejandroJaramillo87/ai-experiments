@@ -207,6 +207,15 @@ class FakeController:
 
 
 class TestSteerScorecard:
+    @pytest.fixture(autouse=True)
+    def _judge_model(self, monkeypatch):
+        # The command leaves --judge-model unset, so the run asks the judge
+        # endpoint what it serves; no judge is listening here.
+        monkeypatch.setattr(
+            "interp.steering.scorecard.resolve_judge_model",
+            lambda judge_url: "judge-under-test",
+        )
+
     def _prompt_files(self, tmp_path):
         behavior = tmp_path / "behavior.jsonl"
         behavior.write_text(
@@ -275,7 +284,7 @@ class TestSteerScorecard:
         assert body["vector_manifest"]["model_hash"] == "h1"
         assert body["config"]["scales"] == [1.0]
         assert body["config"]["layer_range"] == [10, 16]
-        assert body["software"]["judge_thinking"] == "off"
+        assert body["software"]["judge_model"] == "judge-under-test"
         assert body["config"]["judge_verdict_schema"]["properties"]["score"] == {
             "type": "integer",
             "minimum": 0,

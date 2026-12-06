@@ -88,11 +88,10 @@ what the interpretability pipelines record. Because BF16 is the published storag
 Gemma 4 and the format the training tier emits, the widening to f32 is exact and the
 checkpoint's own values reach the forward pass unrounded.
 
-No GGUF reader remains in the runtime. `gguf.rs` and the `GGML_*` storage-type
-constants beside it were deleted at R10, along with the last artifact that needed them: the
-control vector, which is now a safetensors image
-([`schemas/control_vector_artifact.json`](../../schemas/control_vector_artifact.json)) as the
-probe already was. Every tensor the runtime reads — weights, probes, control vectors — arrives
+The runtime has no GGUF reader. The control vector
+([`schemas/control_vector_artifact.json`](../../schemas/control_vector_artifact.json)) and the
+probe ([`schemas/probe_artifact.json`](../../schemas/probe_artifact.json)) are safetensors
+images like the weights. Every tensor the runtime reads — weights, probes, control vectors — arrives
 as safetensors, widened through one decoder.
 
 **training.** `precision.dtype` in
@@ -220,9 +219,8 @@ The `HKV1` session snapshot records a dtype byte (0 = f32, 1 reserved for f16 pa
 [`rust-harness/runtime/src/session.rs`](../../rust-harness/runtime/src/session.rs), so
 narrowing the cache later does not need a format break. Nothing writes the reserved value.
 
-For the containerized engines, the KV cache dtype is the engine's own setting; see
-[`docs/inference/parameters/llama-cpp-parameters.md`](../inference/parameters/llama-cpp-parameters.md)
-and [`docs/inference/parameters/vllm-parameters.md`](../inference/parameters/vllm-parameters.md).
+For the containerized engine, `vllm-gpu`, the KV cache dtype is the engine's own setting, chosen in
+[`docker/vllm-gpu/entrypoint.sh`](../../docker/vllm-gpu/entrypoint.sh).
 
 ## Quantization
 
@@ -246,25 +244,15 @@ the model that answered the request and the model whose activations the probe wa
 are not the same model. Nothing errors; the numbers simply stop meaning what they appear to
 mean.
 
-**R10.5 removed the hazard from this path rather than mitigating it.** Probes are now scored
+**The write-back path avoids the hazard rather than mitigating it.** Probes are scored
 in the process that answers the request, by the tap seam in the rust harness, which loads
 bf16 safetensors and refuses a quantized checkpoint. The score comes from the weights that
 produced the text, so there is no second model to compare against and no fidelity claim to
-qualify.
+qualify. See [`docs/interp/writeback.md`](../interp/writeback.md).
 
-Two mitigations existed before that and are gone with it. `activation-capture.rs` once
-captured from a quantized serving path, so probes fitted on those rows described the model
-that would answer -- retired when the harness stopped reading quantized checkpoints. And an
-opt-in bf16 sibling of `llama-gpu` answered monitored traffic at the probes' precision so
-that an offline replay would at least match it -- deleted with the replay, since a
-precision-matched endpoint has nothing left to match. See
-[`docs/interp/writeback.md`](../interp/writeback.md).
-
-The hazard itself is undiminished — it is a property of the quantized llama.cpp and vLLM
-services, which are still what most traffic is answered by. What changed is that interp no
-longer observes those services at all: probe scoring happens only where the weights are
-bf16. That is a narrowing of what is monitored, not a resolution of the quantization
-question for the services themselves.
+The hazard itself remains for any quantized model `vllm-gpu` serves. Interp does not observe
+that service: probe scoring happens only where the weights are bf16. That is a narrowing of
+what is monitored, not a resolution of the quantization question for the service itself.
 
 The banner comment at the top of `activation-capture.rs` still describes the rows as
 "captured from the quantized serving path itself". That sentence is stale and this section

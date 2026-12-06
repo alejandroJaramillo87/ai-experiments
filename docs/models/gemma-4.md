@@ -748,8 +748,8 @@ like a hazard and each resolves differently:
   decoder layer module, and the multiply is that module's last operation, so the captured
   tensor is the post-scale output — the values the next layer actually receives. See
   [docs/interp/gemma-4-interp.md](../interp/gemma-4-interp.md).
-- **GGUF serving is unaffected.** The llama.cpp converter does not drop the tensor; it renames
-  it, and the pinned GGUF carries `blk.{n}.layer_output_scale.weight [1] F32` for every layer
+- **A GGUF conversion keeps it.** The llama.cpp converter does not drop the tensor; it renames
+  it, and the GGUF recorded in the transcript carries `blk.{n}.layer_output_scale.weight [1] F32` for every layer
   (`docs/models/gemma4-gguf.txt`).
 - **Fine-tuning is unaffected.** A buffer is absent from `named_parameters()`, which is what
   the freeze filters iterate, so no freeze pattern can expose it to an optimizer. See
@@ -930,7 +930,7 @@ architectural feature the two E-series variants declare is now implemented.
 | Tier | E2B | E4B | What decides it |
 |------|-----|-----|-----------------|
 | `rust-harness` CPU backend | Yes (unverified against real weights) | Yes (unverified against real weights) | Every declared feature implemented; correctness checked against synthetic fixtures only |
-| `rust-harness` GGUF metadata reader | Yes | Yes | Every value read by key; schedule decoded from the bool array, E2B stride 5 and E4B 6 |
+| `rust-harness` checkpoint loader | Yes | Yes | Every value read from `config.json` by key; the attention schedule decoded from `layer_types` (`runtime/src/checkpoint.rs`) |
 | `training` | Yes | Yes | `spec_from_hf_config` maps any config carrying the field names; reference recipes exist for both |
 | `interp` | Yes | Yes (no recipe) | No geometry constants at all; hook path and width resolve from the loaded config |
 

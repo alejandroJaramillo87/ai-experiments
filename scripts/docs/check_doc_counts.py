@@ -248,8 +248,8 @@ def main() -> int:
                 wrong.append((rel_doc, lineno, heading, claimed, actual, kind))
 
         # Only a document stating a tally is in scope for the status check. A line
-        # beginning `Status: ` is ordinary prose elsewhere in the tree -- see
-        # docs/inference/engines/vllm.md -- and the three-word vocabulary is a
+        # beginning `Status: ` may be ordinary prose elsewhere in the tree,
+        # and the three-word vocabulary is a
         # runbook convention, not a rule about markdown.
         tallies = find_tallies(text)
         if not tallies:

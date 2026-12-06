@@ -48,11 +48,8 @@ interp-dirs: ## Create the /mnt/ai-data/interp storage tree on the host
 # Mirrors interp/steering/wiring.py steering_env/container_vector_path:
 # a change to the env vars or path map must land on both sides.
 #
-# The subject is the rust harness, not llama-gpu. R10 retired llama.cpp
-# steering: the two entrypoints no longer read CONTROL_VECTOR, and the vector
-# is safetensors, which llama.cpp cannot load. The three variable names are
-# unchanged because steering_env emits them and the harness serve entrypoint
-# reads them.
+# The subject is the rust harness. steering_env emits the three variable
+# names and the harness serve entrypoint reads them.
 STEER_SERVICE ?= harness-serve
 VECTOR_CONTAINER = $(patsubst /mnt/ai-data/interp/vectors%,/app/vectors%,$(VECTOR))/vector.safetensors
 

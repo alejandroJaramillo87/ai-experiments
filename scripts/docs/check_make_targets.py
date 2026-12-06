@@ -50,7 +50,7 @@ PRUNE_DIRS = {
 # and three of whose names collide with root targets that do different things.
 # This gate checks existence, not which Makefile a reader should be standing in,
 # so the two sets are unioned rather than attributed.
-MAKEFILES = ("Makefile", "rust-harness/Makefile", "docker/llama-cpu/hugepages/Makefile")
+MAKEFILES = ("Makefile", "rust-harness/Makefile")
 MAKEFILE_GLOBS = ("make/*.mk",)
 
 # A rule head: a target name at the start of a line, followed by a colon. The
@@ -84,7 +84,6 @@ KNOWN_ABSENT = {
     # Assertions of absence, which is this gate's own conclusion written as prose:
     # each says in the same sentence that the target does not exist, and exists to
     # stop a reader looking for it.
-    (".claude/skills/benchmarking/SKILL.md", "benchmark"),
     (".claude/skills/verify-host/SKILL.md", "wrapper"),
     ("scripts/README.md", "wrapper"),
     # Not an invocation at all: RH.9c and RH.9d run prompts from the refusal
@@ -119,6 +118,10 @@ KNOWN_ABSENT = {
     ("docs/verification/archive/gemma-4-conformance_investigation.md", "train-distill"),
     ("docs/verification/archive/training-phase1.md", "train-distill"),
     ("docs/verification/archive/training-phase1.md", "distill-cache"),
+    # llama.cpp and its two services left on 2026-12-06, and the targets that
+    # started them with it. These frozen records describe the stack as it was.
+    ("docs/testing/investigations/test_coverage_investigation.md", "cpu-up"),
+    ("docs/verification/archive/training-phase1.md", "gpu-up"),
     # Scorecard promotion left with the F8 card plan on 2026-09-19.
     ("docs/verification/archive/training-phase1.md", "promote-scorecard"),
     (

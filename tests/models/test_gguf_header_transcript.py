@@ -18,8 +18,8 @@ after a copied set had drifted and reported 318 of 601 tensors in the E2B
 checkpoint as REFUSED. Those tests went with the verdicts at R10. Nothing in
 this repository reads GGUF any more -- P8b deleted the model path and R10 the
 last artifact reader -- so a loadability verdict had no referent left. What
-this suite still checks is the transcription itself, which is the part the
-llama.cpp services still depend on.
+this suite still checks is the transcription itself, which is what
+docs/models/gemma4-gguf.txt and the facts contract that cites it depend on.
 """
 
 import importlib.util

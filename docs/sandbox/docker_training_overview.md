@@ -36,8 +36,8 @@ no published port and no healthcheck. It is invoked per job through
 `docker compose -f docker-compose.training.yaml run --rm training <command>`, wrapped by the
 `train-*` Make targets.
 
-It builds on the CUDA 13.0.2 devel base (`nvidia/cuda:13.0.2-cudnn-devel-ubuntu24.04`), the same
-base family as the llama-gpu image. The devel toolchain is required to build flash-attn from
+It builds on the CUDA 13.0.2 devel base (`nvidia/cuda:13.0.2-cudnn-devel-ubuntu24.04`), the
+devel variant of the runtime base the vllm-gpu and interp images use. The devel toolchain is required to build flash-attn from
 source against the pinned torch.
 
 ## Dependency source of truth
@@ -46,8 +46,8 @@ The container installs the pinned environment from `uv.lock` (the core dependenc
 `training` dependency group), not from hand-pinned Dockerfile lines. uv manages the cu130 torch
 index through `[tool.uv.sources]` and builds the CUDA-compiled packages through
 `[tool.uv.extra-build-dependencies]`, whose `match-runtime = true` entries build them
-against the locked torch rather than the newest one on PyPI (see
-`docs/os/python/uv-dependencies.md`). The core
+against the locked torch rather than the newest one on PyPI (see the comments beside those
+tables in `pyproject.toml`). The core
 dependencies already provide torch, torchvision, transformers, datasets, accelerate, peft,
 bitsandbytes, sentencepiece, wandb, mlflow, and tensorboard; the `training` group adds
 only the libraries not already present: `trl`, `flash-attn`, `hydra-core`,
@@ -114,7 +114,7 @@ Volumes:
 
 | Mount | Mode | Purpose |
 |-------|------|---------|
-| `/mnt/ai-data/models/` | read-only | Base model weights, as the inference services mount them |
+| `/mnt/ai-data/models/` | read-only | Base model weights, as the inference service mounts them |
 | `/mnt/ai-data/models/trained` | read-write | Narrow window for exported checkpoints; the rest of `/app/models` stays read-only via the mount above |
 | `/mnt/ai-data/cache/huggingface/datasets` | read-write | The processed half of the HF cache, at `/app/cache/datasets`: lm-eval's task datasets, staged through `prepare` (KB-92) |
 | `/mnt/ai-data/training` | read-write | Datasets, checkpoints, and run outputs |
@@ -210,7 +210,7 @@ export code path forces `local_files_only`, so both the preflight and the merge 
 |-------|------|---------|
 | `/tmp` | tmpfs, 2G | Scratch |
 | `/app/cache` | tmpfs, 8G | `HF_HOME` for the merge's base-model reads |
-| `/mnt/ai-data/models/` | read-only | Base models, as the inference services mount them |
+| `/mnt/ai-data/models/` | read-only | Base models, as the inference service mounts them |
 | `/mnt/ai-data/models/trained` | read-write | The narrow window the exported checkpoint is written into |
 | `/mnt/ai-data/training` | read-write | Checkpoints to export and the on-disk staging area |
 | `/mnt/ai-data/logs` | read-write | Structured observability records, identity-mounted |

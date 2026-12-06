@@ -4,7 +4,7 @@ Explanation of the interpretability workbench image (`docker/interp/Dockerfile.i
 the `interp` service `docker-compose.interp.yaml` runs from it: PyTorch cu130 on sm_120 with
 the interp stack, JupyterLab as the default command, and the interp CLI for probes, steering,
 and model organisms. Unlike the training container it is a long-running service, and unlike
-the inference services it is a shell on the machine, so its port never leaves localhost.
+the inference service it is a shell on the machine, so its port never leaves localhost.
 
 > Note: This document explains the actual implementation in `docker/interp/Dockerfile.interp`,
 > `docker/interp/entrypoint.sh`, and `docker-compose.interp.yaml`. Those files are the source
@@ -32,7 +32,7 @@ One reproducible environment for every interpretability phase: the stack is impo
 CUDA-verified at build time through `python -m interp smoke --build`, so a dependency that
 would regress the sm_120 build fails the image build rather than a notebook. The service is
 started explicitly through `make interp-up` or `make interp-shell`, never by `make up` or on
-boot (`restart: "no"`), because an interp session and the GPU inference services must not run
+boot (`restart: "no"`), because an interp session and the GPU inference service must not run
 at once: one GPU consumer at a time, per `AGENTS.md`. The concurrency check itself is
 `scripts/interp/preflight.sh`, which the make targets run before anything starts; the compose
 file only documents the rule structurally by being separate.
@@ -125,7 +125,7 @@ the image builds and ungated work runs without secrets.
 |-------|------|---------|
 | `.` | read-write | `/workspace`: notebooks and code live in git |
 | `/mnt/ai-data/interp` | read-write | Heavy artifacts and `HF_HOME`; weights land on NVMe once, never in git |
-| `/mnt/ai-data/models` | read-only | `/app/models`, parity with the inference services |
+| `/mnt/ai-data/models` | read-only | `/app/models`, parity with the inference service |
 | `/mnt/ai-data/training` | read-write | The shared D9 run lock (written) and organism checkpoints (read) |
 | `/mnt/ai-data/logs` | read-write | Structured observability records, identity-mounted so `OBS_LOG_DIR` resolves to the same path inside and outside; without it the file handler in `common/obs/core.py` fails its mkdir against the read-only rootfs and silently drops every record |
 
@@ -161,8 +161,7 @@ some in this service through `docker compose run --rm interp` and some on the ho
 ## Concurrency policy
 
 One GPU consumer at a time. Stop the inference stack (`make down`) before `make interp-up`;
-the preflight refuses to start the workbench while an inference service holds the GPU.
-`llama-cpu` may stay up on its dedicated cores, and the preflight says so.
+the preflight refuses to start the workbench while `vllm-gpu` is running.
 
 ## Reference implementation
 

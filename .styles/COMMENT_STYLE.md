@@ -23,16 +23,17 @@ and give **maintenance guidance** — not "how" when the code already shows it.
 
 ## Universal Standards
 
-- Use accurate technical terminology: "Allocate 2MB huge pages for reduced TLB pressure", not
-  "Make our app super fast".
-- Provide measurable context when relevant: "Reduces TLB misses by 95% for large model inference".
+- Use accurate technical terminology: "Mount the Triton cache with exec so JIT-compiled
+  kernels can be loaded", not "Make our app super fast".
+- Provide measurable context when relevant: "60 s is sixteen times the 3.71 s warm-cache
+  model load".
 - Single line for simple explanations; multiple lines for complex concepts.
 
 ## Language-Specific Syntax
 
 ```bash
 # Shell/Dockerfile: hash with a space after #
-export CFLAGS="-march=znver5 -mtune=znver5 -O3"   # AMD Zen 5 optimization
+ENV CUDA_MODULE_LOADING=LAZY   # Defer CUDA module loading for faster startup
 ```
 
 ```python
@@ -40,16 +41,16 @@ export CFLAGS="-march=znver5 -mtune=znver5 -O3"   # AMD Zen 5 optimization
 torch.cuda.set_per_process_memory_fraction(0.95)  # GPU memory allocation strategy
 ```
 
-```cpp
-// C/C++: // for single line, /* */ for blocks
-static mmap_fn real_mmap = nullptr;   // pointer to original mmap
+```rust
+// Rust: // for single line, /* */ for file banners (see RUST_STYLE.md)
+let addr = "0.0.0.0:8005";   // container bind; the published port stays on loopback
 ```
 
 ```yaml
 # YAML: hash syntax, aligned with indentation
 services:
-  llama-gpu:            # GPU service for high-throughput inference
-    image: llama-gpu:latest
+  vllm-gpu:             # GPU service serving the teacher and the judge
+    container_name: vllm-gpu
 ```
 
 ## Comment Types
@@ -57,38 +58,31 @@ services:
 **Inline** — explain non-obvious decisions and magic numbers:
 
 ```bash
-ulimit -l unlimited  # Allow memory locking for model data
+SERVER_PORT=${SERVER_PORT:-8003}  # Must match the port compose publishes
 ```
-```cpp
-#define HUGE_PAGE_SIZE (2ULL << 20)  // 2MB standard huge page size
+```yaml
+- /app/.triton:size=2G,mode=1777,exec  # Triton JIT cache; exec so compiled kernels load
 ```
 
 **Block** — complex algorithms or lengthy explanations:
 
-```cpp
-/*
- * Huge page allocation strategy for large models
- *
- * 1. Check if file size exceeds 1GB threshold
- * 2. Allocate anonymous memory with MAP_HUGETLB flag
- * 3. Copy file contents to huge page memory via pread()
- *
- * Benefits: 95% reduction in TLB misses for 15GB+ models
- * Tradeoff: additional memory copy during model loading
- */
+```python
+# concurrency=1 because runtime `Model` is Send but not Sync and every
+# generation path takes &mut self, so the endpoint serializes generation
+# behind a mutex. Health stays responsive regardless; only chat queues.
+#
+# Tradeoff: a second caller waits for the first reply instead of failing.
 ```
 
 **Section headers** — simple text, no decoration. **File headers** — state purpose and key
 implementation details:
 
-```cpp
-/*
- * hugepage_mmap_wrapper.cpp
- *
- * LD_PRELOAD library for transparent huge page allocation.
- * Intercepts mmap() calls and substitutes huge page memory
- * for large file mappings to reduce TLB pressure.
- */
+```bash
+# Interpretability concurrency preflight
+#
+# Refuses to start the workbench while a GPU inference service is running:
+# one GPU consumer at a time. The check lives here, not in the container,
+# so refusal happens before anything starts.
 ```
 
 ## Status and TODO Comments
@@ -98,7 +92,7 @@ Use consistent prefixes, include priority and enough context to act:
 ```bash
 # TODO: Implement CUDA 13.0 support when available
 # FIXME(critical): Race condition in concurrent model loading
-# NOTE: Requires kernel 5.4+ for MAP_HUGE_1GB support
+# NOTE: Requires a driver that satisfies NVIDIA_REQUIRE_CUDA="cuda>=13.0"
 # WARNING: Clock locking reduces performance by 38%
 ```
 
@@ -112,10 +106,11 @@ Use consistent prefixes, include priority and enough context to act:
 
 Explain architectural decisions, include measurable impact, and document security implications:
 
-```cpp
-// Batch size optimization for AMD Zen 5 memory subsystem
-// Tested values: 1024 (baseline), 2048 (+15%), 4096 (-5%)
-const size_t OPTIMAL_BATCH_SIZE = 2048;
+```python
+# Health-poll budget from RH.14's re-run: `Model load: 3.71 s` for
+# gemma-4-E2B-it from a warm page cache. 60 s is sixteen times that,
+# which covers a cold cache and the larger E4B-it default.
+start_budget_s=60,
 ```
 ```yaml
 # Run as non-root user to prevent privilege escalation

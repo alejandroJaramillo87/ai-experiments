@@ -1,6 +1,6 @@
 # Test Output Style Guide
 
-Canonical output format for test programs and runners in llama-zen-turbo and related projects.
+Canonical output format for test programs and runners in this repository.
 Unix philosophy: simple, parseable output; exit codes are the primary success signal
 (0 = success). Status first, details next, summary last.
 
@@ -50,29 +50,20 @@ Default shows only essentials; `--verbose` shows progress and intermediate resul
 
 ```
 # default
-[RUN] test_memory_boundaries
-[OK] test_memory_boundaries completed (.001s)
+[RUN] test_health_budget
+[OK] test_health_budget completed (.001s)
 
 # --verbose
-[RUN] test_memory_boundaries
-[TEST] Memory allocation boundaries
-[INFO] Threshold: 1073741824 bytes (1.000 GB)
-[RUN] Testing: Exactly 1GB
-  Expected: Use hugepages
+[RUN] test_health_budget
+[TEST] Health poll budget for harness-serve
+[INFO] Budget: 60 s
+[RUN] Testing: health answered within budget
+  Expected: HTTP 200 from /v1/health
   Result: OK
-[OK] test_memory_boundaries completed (.001s)
+[OK] test_health_budget completed (.001s)
 ```
 
 ## Implementation
-
-```cpp
-// C++: use the common test_colors.h header
-#include "../include/test_colors.h"
-PRINT_TEST("Test description");
-PRINT_RUN("Running operation");
-if (success) { PRINT_OK("Operation succeeded"); return 0; }
-else         { PRINT_FAIL("Operation failed: %s", error); return 1; }
-```
 
 ```bash
 # Shell: printf for portability (not echo -e)
@@ -86,11 +77,11 @@ print_fail() { printf "${RED}[FAIL]${NC} %s\n" "$1"; }
 Show failure immediately with actionable detail and preserved context:
 
 ```
-[RUN] test_cpu
-[FAIL] CPU is not AMD Zen 5
-  Expected: Family 0x1A
-  Found: Family 0x19
-  This optimizer requires AMD Zen 5 processors
+[RUN] test_vllm_health
+[FAIL] vllm-gpu did not answer /health
+  Expected: HTTP 200 on 127.0.0.1:8003
+  Found: connection refused
+  Start the service with make vllm-up
 
 [WARN] valgrind not found, skipping memory leak check
 ```

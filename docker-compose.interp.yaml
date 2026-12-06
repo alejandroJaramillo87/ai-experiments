@@ -2,8 +2,7 @@
 #
 # Interpretability workbench (interp Phase 0 I1). Kept in a separate compose file so `make up`
 # never starts it: interactive interp sessions and the GPU inference services must not run
-# concurrently (one GPU consumer at a time, per AGENTS.md). llama-cpu may stay up on its
-# dedicated cores. The concurrency check itself lives in scripts/interp/preflight.sh, run by
+# concurrently (one GPU consumer at a time, per AGENTS.md). The concurrency check itself lives in scripts/interp/preflight.sh, run by
 # the make targets before anything starts.
 #
 # Unlike docker-compose.training.yaml this IS a long-running service: JupyterLab on

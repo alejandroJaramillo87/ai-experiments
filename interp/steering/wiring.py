@@ -58,8 +58,8 @@ def validate_vector_dir(vector_dir: str, served_model_hash: str | None = None) -
 def container_vector_path(host_vector_dir: str) -> str:
     """Map a host vector directory to the path the service sees.
 
-    The compose files mount HOST_VECTORS_ROOT read-only at
-    CONTAINER_VECTORS_ROOT in llama-gpu and llama-cpu.
+    docker-compose.rust-harness.yaml mounts HOST_VECTORS_ROOT read-only at
+    CONTAINER_VECTORS_ROOT in harness-serve.
     """
     host_vector_dir = os.path.abspath(host_vector_dir)
     root = HOST_VECTORS_ROOT.rstrip("/")

@@ -16,7 +16,7 @@ exploratory work and as host-driven CLI commands for batch jobs.
 | [notebooks/](notebooks/README.md) | Working notebooks for interpretability projects: exploratory analysis, direction pre-validation before a steering deployment (`interp/steering/`), and probe or capture inspection. |
 | [organisms/](organisms/README.md) | Model organisms (P4-D1): a corpus generated from a sealed ground truth, a fine-tune on it through the training tier, and a verification that the implanted behavior is present and local. |
 | [probes/](probes/README.md) | Linear probes (W2 to W4): capture labeled activations to a shard directory, train a per-layer logistic regression on them, evaluate it against mandatory black-box baselines, export the winner for the Rust harness, and aggregate the scores the serving process takes in-band. |
-| [steering/](steering/README.md) | Control-vector steering (W1): extract a direction from a labeled capture, export it as the safetensors image the Rust harness applies inside its forward pass, wire the harness to serve with it, and score the three arms (unsteered, steered, and a judge) against the live services. |
+| [steering/](steering/README.md) | Control-vector steering (W1): extract a direction from a labeled capture, export it as the safetensors image the Rust harness applies inside its forward pass, wire the harness to serve with it, and score the three arms (unsteered, tuned system prompt, steered) with an LLM judge on `vllm-gpu`. |
 
 <!-- inventory:dirs:end -->
 
@@ -52,7 +52,7 @@ from these parsers, so a new verb is documented by being registered.
 
 The GPU verbs run `scripts/interp/preflight.sh` first through their make targets
 (`probe-capture`, `steer-extract`, and the container targets `interp-up` and
-`interp-shell`), which refuses while `llama-gpu` or `vllm-gpu` is
+`interp-shell`), which refuses while `vllm-gpu`, the only GPU inference service, is
 running. `probe-export`, `probe-eval` and `probe-monitor` load no model and run beside
 inference.
 
@@ -78,7 +78,7 @@ lock is shared repository-wide, by design, and `steer-scorecard` refuses while i
 capture shard that `rust-harness/runtime/src/npz.rs` writes; `probes/export.py` writes the
 probe the harness scores with (safetensors plus a JSON sidecar) and `steering/export.py`
 the control vector it steers with (safetensors plus a sibling manifest, tensors named
-`block.<index>`). Neither is GGUF, and the contracts are in `schemas/`.
+`block.<index>`). The contracts are in `schemas/`.
 
 ## Entry points
 

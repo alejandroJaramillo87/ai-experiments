@@ -152,8 +152,8 @@ the skill directory but does not preload from frontmatter.
 ### Model policy
 
 **All roles pin the frontier model in both tools.** There is no low-cost or local tier: the
-bench-runner and doc-writer subagents exist for **context isolation** (keeping benchmark
-output and mechanical writing out of the primary's context), not to route work to a cheaper
+subagents exist for **context isolation** (keeping bulky output and mechanical writing out
+of the primary's context), not to route work to a cheaper
 model.
 
 Claude side uses `model: opus`. OpenCode `model:` is a commented placeholder to be filled in
@@ -196,7 +196,7 @@ Conventions for shared command files:
 - **`allowed-tools: Bash(...)`** on any command using `` !`cmd` `` injection — Claude Code
   requires it for the injection to run; OpenCode ignores it.
 - **`agent:`** routes the command to a subagent in OpenCode (e.g. `/audit-docs` →
-  `doc-auditor`, `/bench` → `bench-runner`). Claude Code ignores it, so the body also says
+  `doc-auditor`). Claude Code ignores it, so the body also says
   "delegate to the X subagent" and routing happens via delegation.
 - **Omit `model:`** — the two tools use incompatible model identifiers. Pin models in the
   per-tool agent definitions instead.
@@ -208,7 +208,7 @@ Divergent commands are forked deliberately: break the symlink and author a real 
 The shared commands are rendered from `.claude/commands/` in [README.md](README.md).
 `/audit-docs` is the one that routes to a subagent in OpenCode (`agent: doc-auditor`,
 `subtask: true`); every other shared command runs in the primary, either because it owns
-the human handshake (`/bench`, `/verify-host`), drives the ladder itself (`/task`,
+the human handshake (`/verify-host`), drives the ladder itself (`/task`,
 `/bugbash`), or is structured writing or a grep audit (`/postmortem`, `/pins`). `/cost` is
 the forked one and appears in no shared roster.
 

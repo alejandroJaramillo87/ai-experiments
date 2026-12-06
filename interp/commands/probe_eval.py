@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 
 from common.output import Printer
+from common.serving import SERVICES
 
 
 def configure(sub) -> None:
@@ -19,15 +20,15 @@ def configure(sub) -> None:
     )
     p.add_argument("--probe", required=True, help="probe directory")
     p.add_argument("--label-name", required=True, help="property being probed")
-    p.add_argument("--subject-url", default="http://127.0.0.1:8002")
-    p.add_argument("--judge-url", default="http://127.0.0.1:8003")
+    p.add_argument("--subject-url", default=SERVICES["harness"].base_url)
+    p.add_argument("--judge-url", default=SERVICES["vllm-gpu"].base_url)
     p.add_argument("--max-tokens", type=int, default=256)
     p.set_defaults(func=cmd)
 
 
 def cmd(args: argparse.Namespace) -> int:
     out = Printer()
-    from common.serving import ServingError
+    from common.serving import ServingError, served_model_at
     from interp.manifest import ManifestError
     from interp.probes.evaluate import EvaluateError, evaluate_probe
     from interp.probes.registry import RegistryError, load_probe
@@ -36,8 +37,17 @@ def cmd(args: argparse.Namespace) -> int:
     def generate(text: str) -> str:
         return chat(args.subject_url, text, max_tokens=args.max_tokens)["text"]
 
+    # vLLM answers 404 to a model name it does not serve (KB-102), so each
+    # judge request carries the name the endpoint reports, asked once.
+    judge_url = args.judge_url.rstrip("/")
+    judge_model: list[str] = []
+
     def judge(prompt: str) -> str:
-        return chat(args.judge_url, prompt, max_tokens=64)["text"]
+        if not judge_model:
+            judge_model.append(served_model_at(f"{judge_url}/v1/models", judge_url))
+        return chat(judge_url, prompt, max_tokens=64, extra={"model": judge_model[0]})[
+            "text"
+        ]
 
     try:
         probe = load_probe(args.probe)

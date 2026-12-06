@@ -81,9 +81,6 @@ EXEMPT_FILES = {
     # The published Gemma 4 architecture reference, citing the same upstream
     # transformers and llama.cpp sources for the same reason.
     "docs/models/gemma-4.md",
-    # Describes the layout of the /mnt/ai-data volume, whose directories are
-    # named relative to that mount rather than to the repository.
-    "docs/os/storage-configuration.md",
 }
 
 # Absolute paths that belong to the host or the container, not the repository.
@@ -195,7 +192,7 @@ HAS_EXTENSION = re.compile(r"\.[A-Za-z0-9]{1,6}$")
 
 # Bases a relative reference may be written against. Documents inside a
 # subproject routinely cite paths relative to that subproject's root.
-EXTRA_BASES = ("rust-harness", "docs", "scripts", "docker/llama-cpu/hugepages")
+EXTRA_BASES = ("rust-harness", "docs", "scripts")
 
 
 def is_exempt(rel_path: str) -> bool:

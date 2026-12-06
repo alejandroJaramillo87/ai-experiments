@@ -8,8 +8,8 @@ benchmarked against and E2B verified beside it, and gives the session direct own
 of the KV cache across turns.
 
 The harness is an instrumented inference substrate for the training and interpretability
-tiers. It does not compete with the llama.cpp and vLLM services on speed or model
-coverage; its value is the owned seams those services cannot offer (in-band activation
+tiers. It does not compete with the vLLM service on speed or model
+coverage; its value is the owned seams that service cannot offer (in-band activation
 capture, steering, probe monitoring, a flight recorder, deterministic KV restore), which
 make runs reproducible. This
 directory is a permanent part of the repository, not a staging area for extraction, so

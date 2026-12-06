@@ -2,7 +2,7 @@
 
 A model lab for reverse engineering language models, on one workstation: an RTX 5090 and
 an AMD Ryzen 9950X. The lab is built from four tiers. Inference serves models through
-llama.cpp for latency and vLLM for throughput. Training fine-tunes them.
+vLLM. Training fine-tunes them.
 Interpretability captures their activations, trains probes on them, and steers them. A Rust harness runs a Gemma 4 model in owned code so every one of
 those interventions can happen inside the forward pass rather than around it. Under all
 four, one observability layer records what every command did.
@@ -16,10 +16,10 @@ managed with uv.
 
 | Tier | What it does | Its README |
 |------|--------------|------------|
-| Inference | Serves published models through llama.cpp on CPU and GPU and through vLLM, with the settings that were measured | [docker/README.md](docker/README.md) and the compose files beside this file |
+| Inference | One vLLM service on the GPU, `vllm-gpu`, serving the teacher model for organism corpus generation and the judge for steering, organism, and probe evaluation | [docker/README.md](docker/README.md) and `docker-compose.inference.yaml` beside this file |
 | Training | Supervised fine-tuning of a Gemma 4 base, with export to the checkpoint the harness serves and evaluation against the base | [training/README.md](training/README.md) |
 | Interpretability | Probes, steering vectors and model organisms | [interp/README.md](interp/README.md) |
-| Rust harness | A single-binary coding harness with the inference runtime linked in, and the correctness ladder that holds it to `transformers` | [rust-harness/README.md](rust-harness/README.md) |
+| Rust harness | A single binary with the inference runtime linked in that serves the model under study, and the correctness ladder that holds it to `transformers` | [rust-harness/README.md](rust-harness/README.md) |
 | Observability | The run records, catalog and dashboard shared by every tier, in Python and in Rust | [common/obs/README.md](common/obs/README.md) |
 
 ## What is proven
@@ -55,7 +55,7 @@ entry points and its traps.
 | [make/](make/README.md) | The Makefile fragments, one per subject, that the root `Makefile` includes. |
 | [rust-harness/](rust-harness/README.md) | The Rust workspace: a single binary that answers a prompt, holds a chat or serves an OpenAI-shaped endpoint, with the Gemma 4 inference runtime linked in as a library crate, and the correctness ladder that holds that runtime to `transformers`. |
 | [schemas/](schemas/README.md) | The contracts the Rust harness (`/rust-harness/`) and the Python tiers (`/interp/`, `/common/`, `/training/`) agree on, one JSON file each, with the tests that enforce it named inside. |
-| [scripts/](scripts/README.md) | Host-side operational tooling: workstation provisioning and updates, the GPU preflight gates, benchmarking, agent-tooling checks, model header transcripts, the documentation gates and one browser check. |
+| [scripts/](scripts/README.md) | Host-side operational tooling: the GPU preflight gates, agent-tooling checks, model header transcripts, long-running verification entries, the documentation gates and one browser check. |
 | [tests/](tests/README.md) | The whole-repository pytest suite: unit and branch tests for the three Python packages, the shell scripts under `scripts/` driven as subprocesses, the agent tooling and Make targets, the documentation gates, the model header transcripts, and a hardware tier that runs only on the workstation. |
 | [training/](training/README.md) | The training tier: the Python package that fine-tunes a Gemma 4 base on this workstation, exports the result as the merged HF checkpoint the rust harness serves and the interp tier captures from, and evaluates it against its base. |
 

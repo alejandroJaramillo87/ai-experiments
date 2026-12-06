@@ -77,11 +77,9 @@ conversation to two different prompts.
 The interp exporters had no coverage in the direction that matters at all:
 the probe and control-vector readers had only ever parsed bytes written by
 `runtime::synth`, never bytes written by the Python exporters whose output
-they exist to read. Both artifacts were GGUF then, and neither is now: the
-probe moved to safetensors plus a sidecar at R7, the control vector followed
-at R10 once retiring llama.cpp steering left this repository the only reader,
-and each contract moved with its artifact rather than the seam being
-re-specified in prose.
+they exist to read. Both artifacts are safetensors images with a JSON file
+beside them, and each contract describes its artifact in the schema rather
+than in prose: `probe_artifact.json` and `control_vector_artifact.json`.
 
 ## The contracts
 

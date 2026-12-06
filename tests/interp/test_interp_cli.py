@@ -126,16 +126,17 @@ def test_defaults_preserved():
     args = cli.build_parser().parse_args(
         ["probe-eval", "--probe", "p", "--label-name", "l"]
     )
-    assert args.subject_url == "http://127.0.0.1:8002"
+    assert args.subject_url == "http://127.0.0.1:8005"
     assert args.judge_url == "http://127.0.0.1:8003"
     assert args.max_tokens == 256
-    # The scorecard's subject is the harness and its judge llama-cpu, both
-    # from common/serving.py; probe-eval above still names the GPU pair.
+    # The scorecard's subject is the harness and its judge vllm-gpu, both
+    # from common/serving.py, as probe-eval's are above.
     args = cli.build_parser().parse_args(
         ["steer-scorecard", "--vector", "v", "--attribute", "a"]
     )
     assert args.subject_url == "http://127.0.0.1:8005"
-    assert args.judge_url == "http://127.0.0.1:8001"
+    assert args.judge_url == "http://127.0.0.1:8003"
+    assert args.judge_model is None
     assert args.layer_range is None
     assert args.judge_max_tokens == 512
 
