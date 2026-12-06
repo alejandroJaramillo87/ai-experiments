@@ -80,9 +80,7 @@ no-subscriber test, and fixed by serializing them; see the campaign log.
 
 Scope: `runtime/src/checkpoint.rs`, `runtime/src/tensor.rs`,
 `runtime/src/tokenizer.rs`, `runtime/src/model/cpu.rs`,
-`runtime/src/synth.rs`, `fixtures/reference_logits.py`, and
-`gguf.rs` — which is no longer the model reader, only the parser
-for the probe and control-vector artifacts.
+`runtime/src/synth.rs`, and `fixtures/reference_logits.py`.
 
 Implementation: `rust-harness/runtime/src/tensor.rs`,
 `rust-harness/runtime/src/sampler.rs`,
@@ -92,7 +90,7 @@ Lenses:
 
 - Adversarial inputs: truncated, oversized, or hostile safetensors headers
   and `config.json` fields, which are the model-load attack surface;
-  malformed GGUF metadata in a probe or control-vector image; tokenizer
+  a malformed safetensors header or manifest in a probe or control-vector artifact; tokenizer
   byte-fallback over invalid UTF-8 and multi-byte boundaries.
 - Numerical edge cases: subnormals, NaN and infinity propagation, f16
   rounding, accumulation order assumptions.
@@ -150,7 +148,7 @@ Implementation: `rust-harness/obs/src/lib.rs`,
 
 Lenses:
 
-- Contract conformance: obs records, capture shards, and the probe GGUF
+- Contract conformance: obs records, capture shards, and the probe artifact
   match the Python-side contracts they claim (`common/obs`,
   `interp/probes`); cross-language checks run against the actual Python
   readers, not a re-implementation.
