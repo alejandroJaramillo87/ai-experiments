@@ -1,8 +1,9 @@
-# AI Infrastructure Base Repository
+# AI experiments laboratory
 
-AI infrastructure for an RTX 5090 + AMD Ryzen 9950X workstation: fine-tuning, a rust
-harness that runs the model and exposes its numerics, interpretability tooling, and one
-containerized vLLM service that serves the teacher and the judge.
+A lab for understanding the internals of language models on an RTX 5090 + AMD Ryzen 9950X
+workstation: fine-tuning changes the model, a rust harness runs it and captures its
+numerics, interpretability tooling evaluates and inspects what the harness captured, and
+one containerized vLLM service serves the teacher and the judge.
 
 **This file is a directory, not a reference.** It carries policy — what you may not do, and
 how work is done here — plus pointers to the document that owns each topic. Any sentence

@@ -3,9 +3,9 @@
 # bump one group at a time per the pin-then-fix-then-update rule (AGENTS.md).
 
 [project]
-name = "ai-toolkit"
+name = "ai-experiments"
 version = "0.1.0"
-description = "Base Python project for AI engineering on RTX 5090"
+description = "A lab for understanding the internals of language models: fine-tuning, a harness that captures numerics, and interpretability"
 authors = [{ name = "Alejandro", email = "alejandroj1234@proton.me" }]
 license = { text = "MIT" }
 readme = "README.md"

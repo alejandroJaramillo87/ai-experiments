@@ -1,5 +1,5 @@
-# AI Infrastructure Base Repository Makefile
-# RTX 5090 + 16-core Ryzen 9950X AI workstation management commands
+# AI experiments laboratory Makefile
+# Commands for the lab on the RTX 5090 + 16-core Ryzen 9950X workstation
 #
 # Targets live in make/*.mk, one file per domain; this file holds only the
 # settings they share and the include list. Each domain file declares its own
@@ -20,9 +20,9 @@ RED := \033[31m
 RESET := \033[0m
 
 # Cap parallel source compilation during `make install` and the training image
-# builds (train-build/export-build pass these through as build args). Several pinned deps
-# (flash-attn, deepspeed, liger-kernel, torchao) build CUDA kernels from source
-# and default to one nvcc/cc1plus job per core, each needing several GB of RAM.
+# builds (train-build/export-build pass these through as build args). flash-attn
+# builds CUDA kernels from source and defaults to one nvcc/cc1plus job per
+# core, each needing several GB of RAM.
 # Unbounded, that spikes past host RAM and OOM-kills other processes (e.g. the
 # editor). Override for a bigger/smaller box: `make install MAX_JOBS=8`.
 MAX_JOBS ?= 4
