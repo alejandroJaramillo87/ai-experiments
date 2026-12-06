@@ -3,7 +3,7 @@
 # Containment image for coding agents (OpenCode + Claude Code). Unlike the
 # inference services, an agent is a general-purpose mutator: it edits a repo,
 # runs compilers, and installs packages. The security model is therefore
-# OS-level isolation (see docs/sandbox/agent-sandbox.md), not the permission
+# OS-level isolation, not the permission
 # rules the CLIs enforce internally.
 #
 # Both CLIs are pinned to exact versions (pin, then bump deliberately). The

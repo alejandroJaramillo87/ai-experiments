@@ -39,7 +39,6 @@ cannot write are kept that way on purpose ([roles.md](roles.md)).
 
 | Role | Tools | Does |
 |------|-------|------|
-| `bench-runner` | Read, Grep, Glob, Bash | Runs the repo's performance benchmarks and reports reproducible, controlled numbers. |
 | `bug-hunter` | Read, Grep, Glob, Bash | Defect finder. |
 | `doc-auditor` | Read, Grep, Glob, Bash | Documentation drift detector. |
 | `doc-writer` | Read, Grep, Glob, Edit, Write, Bash | Writes and updates documentation following the .styles guides. |
@@ -61,7 +60,6 @@ Rendered from `.claude/commands/`, which `.opencode/commands/` mirrors by symlin
 | Command | Does |
 |---------|------|
 | `/audit-docs` | Sweep a docs subtree against the Dockerfile/compose truth and return a drift list. |
-| `/bench` | Check preconditions, run the benchmark suite for a service, and return the results table. |
 | `/bugbash` | Run a bounded quality campaign over a scope — discover, verify, triage, remediate in batches, and push each batch. |
 | `/pins` | Audit docker/ and every compose file for unpinned image tags and clones (:latest, :main, floating refs). |
 | `/postmortem` | Record a research-sprint postmortem (tried / learned / continue-or-pivot) and append it to the research log. |
@@ -79,7 +77,6 @@ Rendered from `.claude/skills/`, the one location both tools read.
 | Skill | Does |
 |-------|------|
 | `agent-swarm` | Mechanics contract for running a multi-agent workflow that survives to completion - the durable-ledger rule, the fan-in partition rule, the output-budget rule, and the recovery procedure for a run that dies mid-flight. |
-| `benchmarking` | The reproducible benchmark protocol for this workstation — which entry points to run, warm-up policy, how results are recorded and compared, and what counts as a regression. |
 | `bug-bash` | The method contract for a quality campaign — the phase ladder, the standing dimension list, the severity rubric, what counts as a confirmed finding, and the batch-and-push cadence. |
 | `docker-debug` | Container debugging runbook for this inference stack — per-service healthcheck endpoints, common CUDA/driver failure signatures, log locations, and the safe restart procedure. |
 | `training-runs` | How to launch, resume, export, and serve supervised fine-tuning runs on this stack — validating and preflighting a recipe, stepping it on the GPU, checkpoint layout, and the train-and-serve round trip. |
@@ -115,6 +112,5 @@ invokes is not free, it still has to be kept true.
 ## Related documentation
 
 - [../../AGENTS.md](../../AGENTS.md) — the operating rules an agent works under, and the router to the rest
-- [../sandbox/agent-sandbox.md](../sandbox/agent-sandbox.md) — the container image, its mounts and the egress allowlist
 - [../../scripts/agents/README.md](../../scripts/agents/README.md) — the hooks and checks as scripts
 - [../../tests/agents/README.md](../../tests/agents/README.md) — the deterministic tests and the role acceptance tests

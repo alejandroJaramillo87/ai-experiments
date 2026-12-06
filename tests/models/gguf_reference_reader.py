@@ -10,7 +10,7 @@ shares an author with another.
 This lived in rust-harness/fixtures/reference_logits.py while the Rust runtime
 loaded models from GGUF. It no longer does: the runtime reads config.json and
 model.safetensors, and its numpy reference reads the same. The reader is kept
-here because the bash script still serves llama.cpp GGUFs, which stay.
+here because the bash script it checks still writes docs/models/gemma4-gguf.txt.
 """
 
 import math

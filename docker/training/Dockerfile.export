@@ -6,8 +6,8 @@
 # CUDA base: merging is CPU-bound and must not compete with a serving swap for VRAM.
 #
 # The export writes an HF checkpoint directory (config.json plus one model.safetensors)
-# that the rust harness serves and interp captures from. It produces no GGUF: that is
-# llama.cpp's format and appears in this repository only as published models.
+# that the rust harness serves and interp captures from. It produces no GGUF, and
+# nothing in this repository reads or serves one.
 
 ARG UV_VERSION=0.11.28
 

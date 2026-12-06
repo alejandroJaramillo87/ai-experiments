@@ -39,7 +39,7 @@ still need the workstation, so say which parts your run did not exercise.
    that changes the design, stop and ask rather than picking an interpretation silently.
 2. **Read the governing style guide before writing anything.** `.styles/RUST_STYLE.md` for the
    `rust-harness` workspace, `.styles/PYTHON_OUTPUT_STYLE.md` for Python CLI output,
-   `.styles/CPP_STYLE.md`, `.styles/BASH_OUTPUT_STYLE.md`, `.styles/COMMENT_STYLE.md`, and
+   `.styles/BASH_OUTPUT_STYLE.md`, `.styles/COMMENT_STYLE.md`, and
    `.styles/TEST_OUTPUT_STYLE.md` for tests. These encode decisions the linters cannot check;
    code that ignores them is rework, not a draft.
 3. Search for what already exists. Reuse the established helper, error type, or test fixture

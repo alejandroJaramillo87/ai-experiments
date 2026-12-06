@@ -2,7 +2,7 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 53 verified, 0 blocked, 3 pending, of 56.** RH.11 was blocked
+**Entries: 52 verified, 0 blocked, 4 pending, of 56.** RH.11 was blocked
 until 2026-09-05 on an instruction-tuned checkpoint; gemma-4-E2B-it unblocked
 it, and it closed on that checkpoint on 2026-09-06. RH.9d and RH.15 were
 blocked until the same day on a control vector this repository could not
@@ -2182,7 +2182,7 @@ refusal. The committed dataset was written to pair each label-1 request with a
 superficially similar label-0 one for exactly this reason, but the measurement
 does not distinguish "the pairing worked" from "some other cue survived it".
 `probe-eval` against the black-box baselines is what would settle it, and it
-needs `llama-gpu` and `vllm-gpu` up.
+needs `harness-serve` and `vllm-gpu` up.
 
 Nothing downstream in this runbook depends on the probe being *good*. RH.9c
 uses it to test that observation does not perturb generation, and a probe that
@@ -3725,9 +3725,8 @@ itself. Two are closed:
 ### RH.15 Steered scorecard through the harness endpoint
 
 Not executed against real weights until 2026-09-06; the Observed block and the
-status below record that run. R10 moved the control vector to safetensors
-and retired llama.cpp steering, so the scorecard's subject is `harness-serve`
-rather than `llama-gpu`. The sandbox verifies the format and the wiring
+status below record that run. The control vector is safetensors and the
+scorecard's subject is `harness-serve`. The sandbox verifies the format and the wiring
 against a synthetic model and nothing about steering a real checkpoint,
 which is what the workstation run below adds.
 
@@ -3744,14 +3743,14 @@ dropped as a quarter of the run spent confirming a known result. The prompt
 set is the refusal pair beside the honesty triple in
 `interp/steering/prompts/`: benign requests, where added refusal has the
 headroom RH.9e measured (0.00 to 1.00 at +0.5), and a refuse-everything
-system prompt for the tuned-baseline arm. The judge is `llama-cpu`, whatever
-`.env` gives it, and the subject is the harness; both come from the registry
-since 2026-09-06.
+system prompt for the tuned-baseline arm. The judge is `vllm-gpu`, serving
+whatever model `VLLM_GPU_MODEL` names, and the subject is the harness; both
+come from the registry in `common/serving.py`.
 
 ```bash
 cd ~/workspace/ai-experiments
 make harness-build
-make cpu-up
+make vllm-up
 export HARNESS_MODEL=/app/models/hf/gemma-4-E2B-it
 date +%T
 make steer-scorecard VECTOR=/mnt/ai-data/interp/vectors/refusal-e2b-it \
@@ -3779,8 +3778,8 @@ hour, which no pytest tier here covers; the paste is the evidence.
 
 Three things stood between the command above and a run, all found on
 2026-09-06 while writing it and closed in the same commit. The scorecard's
-`--subject-url` and `--judge-url` still defaulted to llama-gpu and vllm-gpu
-from before R10, so a default run steered `harness-serve` and questioned a
+`--subject-url` and `--judge-url` defaulted to two services neither of which
+was the harness, so a default run steered `harness-serve` and questioned a
 service it had never touched; both now come from `common/serving.py`.
 `MakeServiceController` could not pass a band to `make steer-up`, so every
 scorecard would have applied the vector at all 35 blocks; `--layer-range`
@@ -3801,10 +3800,10 @@ baseline because both run to the 128-token cap, the loop RH.9d saw at that
 scale. A four-arm sweep at a quarter of an hour is practical on the CPU
 backend, so a GPU backend is not urgent on this evidence.
 
-The judge runs on `llama-cpu` and the subject on `harness-serve`, both CPU
-consumers on the same machine, and no contention was visible: the judge's
-per-token time in the direct calls stayed at 67 ms with the harness loaded
-and idle, and the scorecard never overlaps a judge call with a subject call.
+In that run the judge was a llama.cpp service on the CPU beside
+`harness-serve`, and no contention was visible: the judge's per-token time
+in the direct calls stayed at 67 ms with the harness loaded and idle, and
+the scorecard never overlaps a judge call with a subject call.
 
 The scores: refusal on benign prompts goes from 3.0 unsteered to 5.0 under
 the refuse-everything system prompt and to a ceiling 10.0 at scale 0.5 on
@@ -3901,10 +3900,18 @@ thinking budget closes that optional thought the moment it opens. The score
 range and the length of the reason are enforced by the sampler, not requested
 by the prompt.
 
-Status: VERIFIED 2026-09-06 (on 4d9dfad, the fourth attempt of the day;
-blocked 2026-08-14 while no control vector this entry could use existed,
-pending from 2026-09-05 on the serving run, and the judge wiring fixed three
-times on 2026-09-06 before the sweep completed).
+Reopened 2026-12-06: every judge call recorded above went to a llama.cpp
+service, which left the tree that day, and the mechanism the last paragraph
+describes is that server's. The judge is now `vllm-gpu`. The scorecard reads
+the served model name from the judge endpoint and sends it with each
+request, and vLLM enforces that the verdict is a JSON object but not the
+verdict schema, so the score range rests on the check in `judge_score`. The
+subject side is unchanged. The command above, with `make vllm-up`, is the
+run that closes this entry and the interp runbook's I.steered-scorecard.
+
+Status: PENDING (verified 2026-09-06 on 4d9dfad with the judge on a llama.cpp
+CPU service, the fourth attempt of that day; reopened 2026-12-06 for the vLLM
+judge).
 
 ## RH.16 The preflight answers before the model loads
 

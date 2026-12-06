@@ -13,11 +13,9 @@ wrong.
 |-----------|-------|
 | [agents/](agents/README.md) | The build context for the contained agent session: the agent image, its egress proxy, and the OpenCode configuration the image copies in. |
 | [interp/](interp/README.md) | The build context for the interpretability workbench: the image with the interp stack on PyTorch cu130, and the entrypoint that bootstraps the storage tree before JupyterLab or the interp CLI runs. |
-| [llama-cpu/](llama-cpu/README.md) | The build context for `llama-cpu`, the low-latency CPU inference service: the Dockerfile, the entrypoint it runs, and the huge-page interceptor library it compiles in. |
-| [llama-gpu/](llama-gpu/README.md) | The build context for `llama-gpu`, the GPU llama.cpp inference service: the multi-stage Dockerfile that compiles llama.cpp with CUDA for the RTX 5090, and the entrypoint that starts `llama-server` from the environment. |
 | [rust-harness/](rust-harness/README.md) | The build context for the rust harness image: a reproducible build of the `harness` binary from the pinned toolchain and the locked dependency graph, and the entrypoint the serving service uses to assemble its arguments from the environment. |
 | [training/](training/README.md) | The build context for the training tier: the GPU image the tier trains in, the CPU-only image that merges an adapter into the HF checkpoint the harness serves, and the entrypoint the training image runs. |
-| [vllm-gpu/](vllm-gpu/README.md) | The build context for `vllm-gpu`, the high-throughput batch serving service: the Dockerfile that installs the official vLLM cu130 wheel into a hardened CUDA runtime image, and the entrypoint that starts the server from the environment. |
+| [vllm-gpu/](vllm-gpu/README.md) | The build context for `vllm-gpu`, the inference service that serves the teacher and the judge: the Dockerfile that installs the official vLLM cu130 wheel into a hardened CUDA runtime image, and the entrypoint that starts the server from the environment. |
 
 <!-- inventory:dirs:end -->
 
@@ -31,8 +29,8 @@ compose files and are deliberately excluded — they are interactive tools, not 
 `make clean` is scoped and leaves the agent sandbox alone; `make prune` is host-wide and
 destructive.
 
-**Only one GPU consumer runs at a time.** `llama-gpu` and `vllm-gpu` contend for the same
-card, and the training and interp stacks each carry their own compose file so they cannot
+**Only one GPU consumer runs at a time.** `vllm-gpu`, training, and interp contend for the
+same card. The training and interp stacks each carry their own compose file so they cannot
 be started alongside inference by accident.
 
 **The agent sandbox image is coupled to the Rust workspace.** See
@@ -41,7 +39,7 @@ be started alongside inference by accident.
 ## Entry points
 
 ```bash
-make up                  # the inference services
+make up                  # the inference service, vllm-gpu
 make train-build         # training image
 make interp-up           # interpretability workbench
 make agent-sandbox-build # rebuild the agent sandbox
@@ -49,6 +47,5 @@ make agent-sandbox-build # rebuild the agent sandbox
 
 ## Where the real docs live
 
-[../docs/sandbox/](../docs/sandbox/) documents the compose topology and one overview per
-service, including [../docs/sandbox/agent-sandbox.md](../docs/sandbox/agent-sandbox.md) for
-the contained agent environment.
+The compose files and Dockerfiles are the source of truth, and each directory's README
+says what its files do and what consumes them.

@@ -8,7 +8,7 @@
 # hand-pinned lines here: uv already manages the cu130 torch index and the CUDA-compiled
 # packages (see pyproject.toml [tool.uv.sources] / [tool.uv.extra-build-dependencies]).
 #
-# Base is the CUDA 13.0.2 devel image (matches docker/llama-gpu/Dockerfile.llama-gpu): the devel
+# Base is the CUDA 13.0.2 devel image: the devel
 # toolchain is required to build flash-attn from source against the pinned torch.
 
 # Build arguments

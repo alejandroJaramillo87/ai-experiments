@@ -72,7 +72,7 @@
     "per_request_seed": "seed selects the sampler's stream for that request alone. Two requests carrying the same seed sample alike however many requests ran between them, which a server holding one long-lived sampler could not promise. Absent, it falls back to the --seed the process was started with.",
     "usage_is_real": "prompt_tokens counts the encoded prompt and completion_tokens the tokens returned, which excludes the EOS that ended the turn. Callers record these into eval and scorecard artifacts, so zeros would be a silent falsehood rather than a missing field.",
     "concurrency": "One generation at a time: runtime Model is Send but not Sync and every generation path takes &mut self. Chat requests serialize behind a mutex the health handler never takes, so a health probe answers during a reply that may run for minutes. The registry entry records concurrency=1.",
-    "not_a_compose_service": "Unlike the llama.cpp and vLLM entries, this one is a binary the human starts. swap_model refuses it by name (common/serving.py NON_COMPOSE_SERVICES) rather than running docker compose against a service that does not exist.",
+    "compose_service": "The endpoint runs as the compose service harness-serve in docker-compose.rust-harness.yaml, started by make harness-serve or make steer-up and never by make up. Its common/serving.py entry carries that compose file and service name, so swap_model recreates it with HARNESS_MODEL overridden the way it recreates vllm-gpu with VLLM_GPU_MODEL.",
     "http_subset": "HTTP/1.1 with a Content-Length body only. No keep-alive -- every response closes the connection -- and a chunked request body is refused rather than mis-parsed. urllib, which is what every caller uses, sends neither."
   }
 }

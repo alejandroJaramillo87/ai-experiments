@@ -240,7 +240,7 @@ else
 	     printf '  Command: make quality-full HW=full\n'; \
 	     exit 1;; \
 	esac
-	@printf '[INFO] GPU/benchmark work stays serialized across all worktrees (see AGENTS.md)\n'
+	@printf '[INFO] GPU work stays serialized across all worktrees (see AGENTS.md)\n'
 	@$(RUN_PY) python -c 'import torch' 2>/dev/null || { \
 	  printf '[ERROR] quality-full: torch is not importable, so the suite would skip its way to green\n'; \
 	  printf '  Found: the environment is the torch-free sandbox tier; the run would report [TIER] sandbox\n'; \
@@ -301,7 +301,7 @@ else
 	     printf '  Command: make hardware-tests HW=full SUITE=training\n'; \
 	     exit 1;; \
 	esac
-	@printf '[INFO] GPU/benchmark work stays serialized across all worktrees (see AGENTS.md)\n'
+	@printf '[INFO] GPU work stays serialized across all worktrees (see AGENTS.md)\n'
 	@$(RUN_PY) python -c 'import torch' 2>/dev/null || { \
 	  printf '[ERROR] hardware-tests: torch is not importable, so the suite would skip its way to green\n'; \
 	  printf '  Found: the environment is the torch-free sandbox tier; the run would report [TIER] sandbox\n'; \

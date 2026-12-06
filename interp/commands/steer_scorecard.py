@@ -32,9 +32,8 @@ def configure(sub) -> None:
         help="tuned system-prompt JSON with recorded iterations",
     )
     # Both defaults come from the registry: the subject is the harness the
-    # make steer targets recreate, and the judge is llama-cpu, which loads
-    # once and stays up. Until 2026-09-06 these named llama-gpu and vllm-gpu,
-    # so a default run steered one service and questioned another.
+    # make steer targets recreate, and the judge is vllm-gpu, which is
+    # started once with `make vllm-up` and stays up across the arms.
     p.add_argument(
         "--subject-url",
         default=SERVICES["harness"].base_url,
@@ -42,10 +41,15 @@ def configure(sub) -> None:
     )
     p.add_argument(
         "--judge-url",
-        default=SERVICES["llama-cpu"].base_url,
-        help="the judge service (default: llama-cpu in common/serving.py)",
+        default=SERVICES["vllm-gpu"].base_url,
+        help="the judge service (default: vllm-gpu in common/serving.py)",
     )
-    p.add_argument("--judge-model", default="default")
+    p.add_argument(
+        "--judge-model",
+        default=None,
+        help="model name sent with each judge request "
+        "(default: whatever the judge endpoint reports it serves)",
+    )
     p.add_argument(
         "--scales", default="0.5,1,2", help="comma-separated steering scales"
     )
@@ -54,7 +58,7 @@ def configure(sub) -> None:
         "--judge-max-tokens",
         type=int,
         default=512,
-        help="judge budget for the JSON verdict; the judge runs with thinking off",
+        help="judge budget for the JSON verdict",
     )
     p.add_argument(
         "--layer-range",
@@ -66,8 +70,7 @@ def configure(sub) -> None:
     p.add_argument(
         "--perplexity-cmd",
         default=None,
-        help="optional command run per arm, recorded verbatim "
-        "(e.g. scripts/benchmark/test_perplexity.sh)",
+        help="optional command run per arm, recorded verbatim",
     )
     p.set_defaults(func=cmd)
 
@@ -111,7 +114,7 @@ def cmd(args: argparse.Namespace) -> int:
         neutral_prompts=args.neutral_prompts,
         system_prompt_file=args.system_prompt,
         subject_url=args.subject_url,
-        judge_url=args.judge_url,
+        judge_url=args.judge_url.rstrip("/"),
         judge_model=args.judge_model,
         scales=scales,
         max_tokens=args.max_tokens,

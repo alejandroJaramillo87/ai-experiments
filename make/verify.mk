@@ -37,7 +37,7 @@ else
 	@test -f "$(VERIFY_SCRIPTS)/$(ENTRY).sh" || { printf '[ERROR] verify: no script for %s\n' "$(ENTRY)"; \
 	  printf '  Found: %s\n' "$$(ls $(VERIFY_SCRIPTS)/*.sh | xargs -n1 basename | sed 's/\.sh$$//' | tr '\n' ' ')"; \
 	  printf '  Solution: name a script under %s without its .sh\n' "$(VERIFY_SCRIPTS)"; exit 2; }
-	@printf '[INFO] GPU/benchmark work stays serialized across all worktrees (see AGENTS.md)\n'
+	@printf '[INFO] GPU work stays serialized across all worktrees (see AGENTS.md)\n'
 	@mkdir -p "$(VERIFY_LOG_DIR)"
 	@log="$(VERIFY_LOG_DIR)/$(ENTRY)_$$(date -u +%Y%m%d_%H%M%S).log"; \
 	printf '[INFO] Log: %s\n' "$$log"; \

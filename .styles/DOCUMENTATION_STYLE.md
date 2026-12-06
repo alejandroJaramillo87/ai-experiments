@@ -152,7 +152,7 @@ Unordered lists use `-`; ordered lists use `1. 2. 3.`.
 
 - Metrics always include units and precision: `286.85 tokens/second`, `15.3GB VRAM`, `45ms`.
 - Version numbers use full form: `580.65.06`, `CUDA 13.0.88`.
-- File paths are absolute from repo root: `/docker/llama-gpu/entrypoint.sh`.
+- File paths are absolute from repo root: `/docker/vllm-gpu/entrypoint.sh`.
 - Document full commands with flag explanations.
 
 ## Language Conventions
@@ -168,8 +168,8 @@ Unordered lists use `-`; ordered lists use `1. 2. 3.`.
 Internal links use relative paths; external links provide context:
 
 ```markdown
-See [GPU optimization guide](../optimizations/gpu/gpu-optimizations.md)
-Uses [llama.cpp](https://github.com/ggerganov/llama.cpp) for inference
+See [vLLM image](../docker/vllm-gpu/README.md)
+Uses [vLLM](https://github.com/vllm-project/vllm) for inference
 ```
 
 ## Prohibited

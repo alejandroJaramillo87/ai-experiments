@@ -4,8 +4,8 @@ description: Container debugging runbook for this inference stack — per-servic
 ---
 # Docker debugging runbook
 
-For the llama.cpp / vLLM / open-webui stack defined in `docker-compose.inference.yaml`,
-including the opt-in `interp` profile services.
+For the inference stack defined in `docker-compose.inference.yaml`: one service,
+`vllm-gpu`, which serves the teacher and the judge.
 
 > Sandboxed execution: agents cannot reach the host Docker daemon, the services, or the
 > GPU. Every diagnostic and restart command in this runbook is executed by the human on
@@ -19,12 +19,9 @@ published port equals the in-container port for every service.
 
 | Service | Port | Healthcheck |
 |---------|------|-------------|
-| llama-cpu | 8001 | `curl -f http://localhost:8001/v1/health` |
-| llama-gpu | 8002 | `curl -f http://localhost:8002/v1/health` |
 | vllm-gpu | 8003 | `curl -f http://localhost:8003/health` |
-| open-webui | 3000 | container `:main`, no explicit healthcheck |
 
-Every service above starts with a plain `make up`. The interp write-back path is served by
+`make up` and `make vllm-up` both start it. The interp write-back path is served by
 `harness-serve` on 8005, which lives in `docker-compose.rust-harness.yaml` and is started
 by `make harness-serve`.
 
@@ -44,9 +41,8 @@ detailed per-service check.
 
 ## Log locations
 
-- Follow logs: `make logs`, or per-service `make logs-gpu` / `make logs-cpu` /
-  `make logs-vllm` / `make logs-ui`.
-- Raw: `docker logs <container>` (`llama-cpu`, `llama-gpu`, `vllm-gpu`, `open-webui`).
+- Follow logs: `make logs`, or `make logs-vllm`.
+- Raw: `docker logs vllm-gpu`; the served harness is `docker logs rust-harness-serve`.
 - Compose `*.log` files are git-ignored.
 
 ## Safe restart procedure

@@ -6,8 +6,7 @@ one: a rule that is slightly too eager reports hundreds of false positives, and
 a gate nobody believes is a gate nobody runs. So the classification rules carry
 the tests here, each naming the real-world token that motivated it.
 
-The module is loaded by path, matching tests/utils/test_check_py_deps.py --
-scripts/ is not an importable package.
+The module is loaded by path: scripts/ is not an importable package.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ class TestLooksLikePath:
         "token",
         [
             "runtime/src/pyenv.rs",
-            "/docker/llama-cpu/Dockerfile.cpu",  # leading slash means repo root
+            "/docker/vllm-gpu/entrypoint.sh",  # leading slash means repo root
             "docs/rust-harness/",  # multi-segment directory
             "./scripts/agents/guard.sh",
         ],
@@ -86,8 +85,8 @@ class TestExtractLinks:
         ]
 
     def test_strips_a_fragment_from_a_file_link(self, mod):
-        got = mod.extract_links("[x](../os/storage-configuration.md#layout)")
-        assert [t for _, t in got] == ["../os/storage-configuration.md"]
+        got = mod.extract_links("[x](../models/gemma-4.md#layout)")
+        assert [t for _, t in got] == ["../models/gemma-4.md"]
 
 
 class TestResolves:
@@ -107,9 +106,7 @@ class TestResolves:
 
     def test_a_path_that_exists_nowhere_does_not_resolve(self, mod, repo_root):
         doc = repo_root / "AGENTS.md"
-        assert not mod.resolves(
-            "docker/llama-cpu/hugepage_mmap_wrapper.cpp", doc, repo_root
-        )
+        assert not mod.resolves("docker/vllm-gpu/no_such_wrapper.cpp", doc, repo_root)
 
 
 class TestIsExempt:

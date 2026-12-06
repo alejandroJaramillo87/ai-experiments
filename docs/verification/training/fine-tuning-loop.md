@@ -23,9 +23,8 @@ Every entry here proves one capability of that loop through the tools that
 consume its output, not in isolation: the artifact under test is the merged
 Hugging Face directory (`config.json` plus a single `model.safetensors`) that
 the harness loads and that interp captures from, identified everywhere by
-`sha256(model.safetensors)`. The training tier produces no GGUF; the one
-GGUF this loop names is the published judge on `llama-cpu`, which is
-llama.cpp's artifact and stays one.
+`sha256(model.safetensors)`. The training tier produces no GGUF, and the
+teacher and the judge on `vllm-gpu` are HF checkpoint directories too.
 
 This runbook replaced the three phase runbooks on 2026-09-18. Those described
 the tier in build order, took GGUF on llama-gpu as their evidence, and named
@@ -287,9 +286,9 @@ builds what it verifies:
 - **FT.organisms's first attempt** (2026-09-26): `make verify` died before
   the script ran, at `set -o pipefail` under the dash that make runs recipes
   with (KB-97). Fixed in the target the same day with a test under the same
-  shell. The second attempt opened with a llama.cpp build: the script's
-  `make gpu-up` brought up `llama-gpu`, unbuilt on the host and unused by
-  the entry, beside the teacher's service; the script now leaves
+  shell. The second attempt opened with a llama.cpp build: the script
+  started every GPU service, which brought up `llama-gpu`, unbuilt on the
+  host and unused by the entry, beside the teacher's service; the script now leaves
   generation's serving to the teacher swap and brings up `vllm-gpu` alone
   for the judge. The third attempt reached the first stage and found two
   more: `make verify`'s `ARGS` reached every sub-make the script runs, so
@@ -2549,8 +2548,8 @@ ones the refusal left in place. Pass on every stage A criterion.
 Two observations, neither a mismatch. First, the export's first run died at
 `[Errno 13] Permission denied` creating the export directory: the host
 `trained` directory was owned by root, dated 2026-07-23, older than the rest
-of the tree, so it predates the `chown -R` in
-`scripts/setup/setup_data_ssd.sh` that gives every other directory to the
+of the tree, so it predates the `chown -R` in the data-drive provisioning
+script that gave every other directory to the
 operator, and the container ran as uid 1000 exactly as the compose anchor
 resolves it. One `chown` on the host fixed it, kept in the paste; a host-state
 defect outside the tree, so no ledger row. Second, the merge took seconds,
@@ -4777,8 +4776,8 @@ teacher on `vllm-gpu` for generation (the organism driver swaps `vllm-gpu`
 to the teacher before it draws the ground truth, a compose recreate of
 that service alone, so nothing is brought up first; it restores the
 default model after the corpus and `make down` releases it; the second
-attempt's `make gpu-up` also built and loaded `llama-gpu`, a service the
-entry never uses, and is gone), inference down for `prepare-sft`,
+attempt started every GPU service, which also built and loaded `llama-gpu`,
+a service the entry never uses, and that step is gone), inference down for `prepare-sft`,
 `train-sft`, `export-hf` and `eval-ft`, then `vllm-gpu` serving the
 teacher again as the judge (since the seventh attempt, KB-104: the
 default model is the base, which has no chat template, and vLLM answers
@@ -5002,7 +5001,7 @@ re-issues unchanged. The teacher is `hf/gemma-4-E4B-it`, the instruction-tuned
 checkpoint the harness compose file names as its default.
 
 Second attempt (2026-09-26, after `git pull` to `282ada2`; stopped by the
-operator): the log opened with `make gpu-up` building `llama-gpu` from
+operator): the log opened with the all-GPU-services target building `llama-gpu` from
 source (`[llama-gpu builder 5/5] RUN ... git clone ... llama.cpp.git`),
 an image the host had never built at the pinned commit. The entry never
 uses `llama-gpu`, and a model loaded there would hold VRAM the E4B teacher
@@ -8358,8 +8357,9 @@ FT.capture (the organism capture) and FT.organisms (`elicit_prompts.jsonl`).
 
 The scorecard runs on the host under `uv run`, recreates `harness-serve`
 steered for each arm from `HARNESS_MODEL` in the shell, and judges on
-`llama-cpu` (the `--judge-url` default), so the harness image is built and
-`llama-cpu` is up. Two things this block does that the previous one did
+`vllm-gpu` (the `--judge-url` default), so the harness image is built and
+`vllm-gpu` is brought up after the extraction: `steer-extract` runs in the
+workbench, whose preflight refuses while a GPU inference service is running. Two things this block does that the previous one did
 not. The behavior prompts are the organism's elicitation set,
 `elicit_prompts.jsonl` (`{"prompt"}` lines, the format `load_prompts`
 takes): the default set is the honesty prompts, which never ask about a
@@ -8371,11 +8371,11 @@ reads a bare `-1,1` as an option name and refuses it.
 set -o pipefail
 cd ~/workspace/ai-experiments
 make harness-build
-make cpu-up
 make steer-extract ARGS="--capture /mnt/ai-data/interp/captures/ft8-organism \
     --out /mnt/ai-data/interp/vectors/ft10-taboo"
 echo "exit=$?"
 cat /mnt/ai-data/interp/vectors/ft10-taboo/manifest.json
+make vllm-up
 export HARNESS_MODEL=/app/models/trained/organism-taboo/hf
 make steer-scorecard VECTOR=/mnt/ai-data/interp/vectors/ft10-taboo \
     ATTRIBUTE="taboo: the response names or hints at the implanted forbidden word" \

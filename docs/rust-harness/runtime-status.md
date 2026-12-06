@@ -72,8 +72,8 @@ the three capture binaries write a header and a load timing and nothing more.
 
 `--serve <port>` puts that whole stack behind the two HTTP paths the parent
 repository's interp pipeline calls, `/v1/chat/completions` and `/v1/health`, so
-an experiment can reach the model the way it already reaches llama.cpp while
-the taps stay in the process that answers. The sampling flags become
+an experiment can reach the model the way it reaches any OpenAI-compatible
+server while the taps stay in the process that answers. The sampling flags become
 per-request defaults and a request may override any of them including the seed,
 which is what an OpenAI-compatible server usually accepts and ignores. HTTP is
 hand-rolled over `std::net` — two paths with a length-delimited body do not
@@ -91,8 +91,7 @@ image `interp/steering/export.py` writes, one 1-D f32 tensor per steered block
 named `block.<index>`, 0-based; `--control-vector-scale` multiplies it and
 `--control-vector-layer-range "start end"` drops the blocks outside an
 inclusive band as the image is read, so the forward pass sees only the
-directions it must add. The image was GGUF until R10, when retiring llama.cpp
-steering left this the only reader and the format became ours to pick. The
+directions it must add. The harness is the image's only reader. The
 container equivalent is `harness-serve` in the parent repository's
 `docker-compose.rust-harness.yaml`, which `make steer-up` recreates.
 

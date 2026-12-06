@@ -79,7 +79,7 @@ regenerated.
 | `test_recipes_tracking_branches.py` | 16 | Branch coverage for recipe validation and tracking-sink construction. |
 | `test_report.py` | 17 | Unit tests for the snapshot dashboard and report subcommand (OBS-11). |
 | `test_report_schema.py` | 5 | Report-envelope conformance (WI-12): the shared validator and header helper in common/reports.py. |
-| `test_serving.py` | 26 | Shared serving module: service registry, model path mapping, training-idle preflight, and swap env construction. |
+| `test_serving.py` | 25 | Shared serving module: service registry, model path mapping, training-idle preflight, and swap env construction. |
 | `test_sft.py` | 24 | SFT data preparation tests (Phase 1 F1): golden mask boundaries per registered family, round-trip detokenization, deterministic artifacts and holdout membership, manifest/tokenizer refusal, and the unknown-family error. |
 | `test_sft_entry.py` | 31 | F3 SFT entry point tests: schema/validation, SFTConfig mapping, packing with mask preservation, checkpoint meta/retention/latest helpers, and the preflight sequence. |
 | `test_smoke_cmd.py` | 5 | training/commands/smoke_test.py: the D1 smoke command, in-process. |

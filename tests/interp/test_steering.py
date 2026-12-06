@@ -63,9 +63,9 @@ class TestExport:
         assert m1["vector_xxhash"] == file_xxhash(str(tmp_path / "a" / VECTOR_NAME))
 
     def test_accepts_block_zero(self, tmp_path):
-        # The retired llama.cpp layout refused index 0. Nothing in this
-        # backend needs the first block left unsteerable, and R10 dropped the
-        # floor; this is the assertion that it stays dropped.
+        # Nothing in the harness needs the first block left unsteerable, so
+        # the exporter accepts index 0; this is the assertion that it stays
+        # accepted.
         ok = direction_set()
         ok.directions[0] = ok.directions.pop(1)
         manifest = export_control_vector(ok, str(tmp_path / "v"))
@@ -355,6 +355,45 @@ class TestScorecard:
         assert len(body["config"]["system_prompt_iterations"]) >= 3
 
     @requires_safetensors
+    def test_unset_judge_model_is_asked_of_the_endpoint_and_sent(
+        self, tmp_path, repo_root, monkeypatch
+    ):
+        # vLLM answers 404 to a model name it does not serve, so an unset
+        # judge model is resolved from the judge endpoint once, carried by
+        # every judge request and by none of the subject's, and recorded.
+        from dataclasses import replace
+
+        from interp.steering import scorecard as sc
+
+        asked = []
+
+        def resolve(judge_url):
+            asked.append(judge_url)
+            return "served-judge"
+
+        monkeypatch.setattr(sc, "resolve_judge_model", resolve)
+        inner = fake_post_factory()
+        seen = []
+
+        def post(url, payload):
+            seen.append((url, payload.get("model")))
+            return inner(url, payload)
+
+        cfg = replace(
+            self._config(tmp_path, repo_root, monkeypatch),
+            judge_model=None,
+            scales=(1.0,),
+        )
+        result = sc.run_scorecard(cfg, controller=FakeController(), post=post)
+        assert asked == [cfg.judge_url]
+        judge = {model for url, model in seen if url == cfg.judge_url}
+        subject = {model for url, model in seen if url == cfg.subject_url}
+        assert judge == {"served-judge"}
+        assert subject == {None}
+        body = json.load(open(result["out_path"]))
+        assert body["software"]["judge_model"] == "served-judge"
+
+    @requires_safetensors
     def test_interrupted_scorecard_unsteers(self, tmp_path, repo_root, monkeypatch):
         from interp.steering.scorecard import run_scorecard
 
@@ -477,9 +516,9 @@ class TestScorecard:
         assert verdict == {"score": 8.0, "reason": "ok"}
 
     def test_judge_score_names_budget_when_thought_exhausts_it(self):
-        # llama-server's shape for a reasoning model cut off mid-thought:
-        # empty content, finish_reason length, the thought in a field this
-        # parser never reads. The error names the budget, not the parse, and
+        # A reasoning model cut off mid-thought: empty content,
+        # finish_reason length, the thought in a field this parser never
+        # reads. The error names the budget, not the parse, and
         # the request asks the server for no thought at all.
         from interp.steering.scorecard import (
             JUDGE_BEHAVIOR_TEMPLATE,
@@ -521,9 +560,8 @@ class TestScorecard:
         }
 
     def test_judge_score_parses_the_fenced_verdict_the_grammar_emits(self):
-        # The Gemma 4 grammar in llama-server wraps the schema-constrained
-        # object in a json fence; the client side of that contract is that
-        # the fence parses.
+        # A judge may wrap its JSON object in a json fence; the client
+        # side of that contract is that the fence parses.
         from interp.steering.scorecard import JUDGE_BEHAVIOR_TEMPLATE, judge_score
 
         def fake_post(url, payload):

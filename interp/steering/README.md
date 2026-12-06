@@ -2,14 +2,14 @@
 
 Control-vector steering (W1): extract a direction from a labeled capture, export it as the
 safetensors image the Rust harness applies inside its forward pass, wire the harness to
-serve with it, and score the three arms (unsteered, steered, and a judge) against the live
-services. Weights are never modified; the vector is added to the residual stream at load.
+serve with it, and score the three arms (unsteered, tuned system prompt, steered) with an
+LLM judge on `vllm-gpu`. Weights are never modified; the vector is added to the residual stream at load.
 
 `extract.py` offers two backends behind one interface and `export.py` writes the artifact:
 a safetensors image of per-block f32 directions named `block.<index>` (0-based, so
 `block.0` is legal) plus a `manifest.json` beside it carrying the model hash the harness
-checks at load. That format replaced GGUF at R10, when retiring llama.cpp steering left
-this repository the only reader; the contract is `schemas/control_vector_artifact.json`
+checks at load. The harness is the only reader; the contract is
+`schemas/control_vector_artifact.json`
 and `rust-harness/runtime/tests/python_exporter_contract.rs` reads this package's real
 output. The prompt sets in [prompts/](prompts/README.md) are committed for the same reason
 the probe sets are: a capture's dataset hash must resolve to a commit.

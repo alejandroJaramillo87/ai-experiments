@@ -55,8 +55,8 @@ a different code path.
 
 Judged purely as a local assistant, the harness does not add value, and
 this document does not defend it on those grounds. The repository's
-llama.cpp and vLLM services (ports 8001-8003) plus any mature frontend are
-faster, cover more models, and are maintained externally. The runtime
+vLLM service (`vllm-gpu`, port 8003) plus any mature frontend is
+faster, covers more models, and is maintained externally. The runtime
 design records this as the "not a serving-stack replacement" non-goal; the
 conclusion here is stronger: the inference use case is not merely a
 non-goal, it is dominated, and no future harness work should be justified

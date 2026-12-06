@@ -9,8 +9,7 @@
 # the tensor directory. On a 15GB file that is a few megabytes at the front, so
 # the run costs seconds and needs no GPU.
 #
-# Written to answer what a GGUF a llama.cpp service is about to serve actually
-# contains:
+# Written to answer what a published GGUF actually contains:
 #
 #   1. Which metadata value types appear, and which keys are array-valued.
 #   2. Which special tokens and chat template the tokenizer block carries.
@@ -26,8 +25,9 @@
 # GGUF at all now: P8b deleted the GGUF model path, and R10 deleted gguf.rs
 # with the last artifact that used it. A loadability verdict against a reader
 # that does not exist is worse than a drifted one, so the verdicts are gone and
-# what remains is the inventory. GGUF is llama.cpp's format here, produced by
-# training/export/ and served by the llama services.
+# what remains is the inventory. Nothing in this repository reads or serves a
+# GGUF; the transcript in docs/models/gemma4-gguf.txt is this script's output,
+# and tests/models cites it by line.
 #
 # Host-side only: /mnt/ai-data is not reachable from an agent sandbox.
 

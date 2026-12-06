@@ -227,7 +227,7 @@ class TestGate:
         assert "runbook.md:6: `Status: FAILED` is none of" in result.stderr
 
     def test_a_status_line_outside_a_runbook_is_not_judged(self, tmp_path):
-        """docs/inference/engines/vllm.md opens a line `Status: vLLM <version> ...`.
+        """A page that is not a runbook may open a line `Status: <prose> ...`.
 
         Scope is the document that states a tally. The kind vocabulary is a
         runbook convention, not a rule about markdown.

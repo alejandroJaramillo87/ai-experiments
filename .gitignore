@@ -21,10 +21,6 @@ venv/
 .env.training
 
 
-# Benchmark results
-benchmark_results_*.json
-test_with_responses.json
-*.benchmark.json
 
 # IDE
 .vscode/

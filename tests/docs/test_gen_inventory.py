@@ -395,8 +395,8 @@ class TestFragments:
         ]
 
     def test_a_fragment_without_a_section_line_is_named(self, mod, fragments):
-        (fragments / "quickstart.mk").write_text(MK_NO_SECTION, encoding="utf-8")
-        with pytest.raises(ValueError, match="quickstart.mk: no ##@ section line"):
+        (fragments / "sectionless.mk").write_text(MK_NO_SECTION, encoding="utf-8")
+        with pytest.raises(ValueError, match="sectionless.mk: no ##@ section line"):
             mod.rows_fragments(fragments, fragments)
 
 

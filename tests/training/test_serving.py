@@ -14,21 +14,6 @@ from training import serving
 from training.serving import SERVICES, ServingError, ServingTransientError, model_paths
 
 
-def test_quant_from_name():
-    assert common_serving.quant_from_name("model-Q8_0.gguf") == "Q8_0"
-    # Some published GGUF names use lowercase suffixes; the confound check
-    # compares case-sensitively, so parsing normalizes to uppercase.
-    assert common_serving.quant_from_name("gemma-4-E2B-q8_0.gguf") == "Q8_0"
-    assert common_serving.quant_from_name("model.gguf") is None
-    assert common_serving.quant_from_name("model.bin") is None
-    # A published GGUF may ship unquantized; the storage types name
-    # themselves so the identity is recorded rather than read as unknown.
-    assert common_serving.quant_from_name("tuned-BF16.gguf") == "BF16"
-    assert common_serving.quant_from_name("tuned-bf16.gguf") == "BF16"
-    assert common_serving.quant_from_name("model-F16.gguf") == "F16"
-    assert common_serving.quant_from_name("model-F32.gguf") == "F32"
-
-
 class _FakeHTTPResponse:
     """urlopen() stand-in: a context manager exposing .status and a read()
     that json.load can consume. Serves both the chat client (reads a body)
@@ -81,8 +66,8 @@ def test_registry_matches_compose_definitions():
         assert str(spec.port) in published, name
         env = "\n".join(service.get("environment", []))
         assert f"${{{spec.model_env}" in env, name
-        # The port spelling differs by probe: llama and vLLM curl a URL with
-        # `:8001`, the harness opens /dev/tcp/127.0.0.1/8005. Both name the
+        # The port spelling differs by probe: vLLM curls a URL with `:8003`,
+        # the harness opens /dev/tcp/127.0.0.1/8005. Both name the
         # port and the path, which is what must not drift from the registry.
         health_cmd = " ".join(service["healthcheck"]["test"])
         assert str(spec.port) in health_cmd, name
@@ -212,9 +197,7 @@ def _served_model_known():
     are about the chat request, so the lookup is pre-seeded; the served-model
     tests clear it themselves."""
     common_serving._SERVED_MODELS.clear()
-    common_serving._SERVED_MODELS[SERVICES["llama-gpu"].name] = (
-        "/app/models/gguf/x.gguf"
-    )
+    common_serving._SERVED_MODELS[SERVICES["vllm-gpu"].name] = "/app/models/gguf/x.gguf"
     yield
     common_serving._SERVED_MODELS.clear()
 
@@ -238,7 +221,7 @@ CHAT_BODY = {"choices": [{"message": {"content": "hi"}}], "usage": {}}
 
 def test_chat_completion_names_the_served_model(monkeypatch):
     # vLLM answers 404 to any model name it does not serve, and serves the
-    # model under the path it was started with; llama.cpp ignores the field.
+    # model under the path it was started with.
     common_serving._SERVED_MODELS.clear()
     seen = []
     _dispatch(
@@ -279,8 +262,8 @@ def test_served_model_without_an_id_is_non_transient(monkeypatch):
 
 
 def test_served_model_falls_back_when_the_endpoint_is_absent(monkeypatch):
-    # The rust harness serves health and chat only and ignores the field, as
-    # llama.cpp does; its own contract test drives this client against it.
+    # The rust harness serves health and chat only and ignores the field;
+    # its own contract test drives this client against it.
     common_serving._SERVED_MODELS.clear()
     seen = []
 
@@ -323,7 +306,7 @@ def test_chat_completion_success(monkeypatch):
         lambda *a, **k: _FakeHTTPResponse(body),
     )
     out = serving.chat_completion(
-        SERVICES["llama-gpu"], [{"role": "user", "content": "q"}]
+        SERVICES["vllm-gpu"], [{"role": "user", "content": "q"}]
     )
     assert out["content"] == "hi"
     assert out["usage"] == body["usage"]
@@ -332,7 +315,7 @@ def test_chat_completion_success(monkeypatch):
 
 def test_chat_completion_5xx_is_transient(monkeypatch):
     err = urllib.error.HTTPError(
-        SERVICES["llama-gpu"].chat_url, 503, "Service Unavailable", {}, None
+        SERVICES["vllm-gpu"].chat_url, 503, "Service Unavailable", {}, None
     )
 
     def boom(*a, **k):
@@ -341,13 +324,13 @@ def test_chat_completion_5xx_is_transient(monkeypatch):
     monkeypatch.setattr(common_serving.urllib.request, "urlopen", boom)
     with pytest.raises(ServingTransientError, match="HTTP 503"):
         serving.chat_completion(
-            SERVICES["llama-gpu"], [{"role": "user", "content": "q"}]
+            SERVICES["vllm-gpu"], [{"role": "user", "content": "q"}]
         )
 
 
 def test_chat_completion_4xx_is_non_transient(monkeypatch):
     err = urllib.error.HTTPError(
-        SERVICES["llama-gpu"].chat_url, 400, "Bad Request", {}, None
+        SERVICES["vllm-gpu"].chat_url, 400, "Bad Request", {}, None
     )
 
     def boom(*a, **k):
@@ -356,7 +339,7 @@ def test_chat_completion_4xx_is_non_transient(monkeypatch):
     monkeypatch.setattr(common_serving.urllib.request, "urlopen", boom)
     with pytest.raises(ServingError) as exc:
         serving.chat_completion(
-            SERVICES["llama-gpu"], [{"role": "user", "content": "q"}]
+            SERVICES["vllm-gpu"], [{"role": "user", "content": "q"}]
         )
     # A 4xx is a client error a retry cannot fix; taxonomy must not mark it transient.
     assert not isinstance(exc.value, ServingTransientError)
@@ -368,7 +351,7 @@ def test_chat_completion_4xx_carries_the_server_message(monkeypatch):
     # (KB-104: a judge's 400 reached the log as `Bad Request` alone).
     body = {"message": "default chat template is no longer allowed", "code": 400}
     err = urllib.error.HTTPError(
-        SERVICES["llama-gpu"].chat_url,
+        SERVICES["vllm-gpu"].chat_url,
         400,
         "Bad Request",
         {},
@@ -381,7 +364,7 @@ def test_chat_completion_4xx_carries_the_server_message(monkeypatch):
     monkeypatch.setattr(common_serving.urllib.request, "urlopen", boom)
     with pytest.raises(ServingError, match="Bad Request \\(default chat template"):
         serving.chat_completion(
-            SERVICES["llama-gpu"], [{"role": "user", "content": "q"}]
+            SERVICES["vllm-gpu"], [{"role": "user", "content": "q"}]
         )
 
 
@@ -393,8 +376,8 @@ def test_error_message_reads_every_shape():
 
     assert common_serving.error_message(err({"message": "vllm says"})) == "vllm says"
     assert (
-        common_serving.error_message(err({"error": {"message": "llama says"}}))
-        == "llama says"
+        common_serving.error_message(err({"error": {"message": "openai says"}}))
+        == "openai says"
     )
     assert (
         common_serving.error_message(err({"error": "harness says"})) == "harness says"
@@ -429,7 +412,7 @@ def test_chat_completion_urlerror_is_transient(monkeypatch):
     monkeypatch.setattr(common_serving.urllib.request, "urlopen", boom)
     with pytest.raises(ServingTransientError, match="failed"):
         serving.chat_completion(
-            SERVICES["llama-gpu"], [{"role": "user", "content": "q"}]
+            SERVICES["vllm-gpu"], [{"role": "user", "content": "q"}]
         )
 
 
@@ -441,7 +424,7 @@ def test_chat_completion_empty_body_is_non_transient(monkeypatch):
     )
     with pytest.raises(ServingError) as exc:
         serving.chat_completion(
-            SERVICES["llama-gpu"], [{"role": "user", "content": "q"}]
+            SERVICES["vllm-gpu"], [{"role": "user", "content": "q"}]
         )
     assert not isinstance(exc.value, ServingTransientError)
     assert "Non-JSON" in str(exc.value)
@@ -456,7 +439,7 @@ def test_chat_completion_missing_choices_is_malformed(monkeypatch):
     )
     with pytest.raises(ServingError) as exc:
         serving.chat_completion(
-            SERVICES["llama-gpu"], [{"role": "user", "content": "q"}]
+            SERVICES["vllm-gpu"], [{"role": "user", "content": "q"}]
         )
     assert not isinstance(exc.value, ServingTransientError)
     assert "Malformed" in str(exc.value)
@@ -472,7 +455,7 @@ def test_wait_healthy_times_out(monkeypatch):
 
     monkeypatch.setattr(common_serving.urllib.request, "urlopen", never)
     with pytest.raises(ServingError, match="did not become healthy"):
-        serving.wait_healthy(SERVICES["llama-gpu"], budget_s=5)
+        serving.wait_healthy(SERVICES["vllm-gpu"], budget_s=5)
     # Polled repeatedly before giving up, not a single probe-and-fail.
     assert clock.calls > 1
 

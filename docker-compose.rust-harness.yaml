@@ -86,8 +86,8 @@ services:
     ports:
       - "127.0.0.1:8005:8005"
     environment:
-      # Container-side checkpoint directory. Unlike the llama services this is
-      # not a file: --model takes a directory holding config.json and
+      # Container-side checkpoint directory, not a file: --model takes a
+      # directory holding config.json and
       # model.safetensors.
       - HARNESS_MODEL=${HARNESS_MODEL:-/app/models/hf/gemma-4-E4B-it}
       - HARNESS_PORT=8005
@@ -106,8 +106,7 @@ services:
       - HARNESS_PROBE=${HARNESS_PROBE:-}
       - HARNESS_INTERP_LOG=${HARNESS_INTERP_LOG:-/app/interp-logs}
       # Steering, set by `make steer-up` and empty otherwise. The same three
-      # names interp/steering/wiring.py emits, so a vector wired for the
-      # retired llama.cpp path needs no translation beyond its format.
+      # names interp/steering/wiring.py emits.
       - CONTROL_VECTOR=${CONTROL_VECTOR:-}
       - CONTROL_VECTOR_SCALE=${CONTROL_VECTOR_SCALE:-}
       - CONTROL_VECTOR_LAYER_RANGE=${CONTROL_VECTOR_LAYER_RANGE:-}

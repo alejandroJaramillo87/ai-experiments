@@ -21,17 +21,11 @@ and `AGENTS.md` says which to read for what.
 | Directory | Holds |
 |-----------|-------|
 | [agents/](agents/README.md) | How agents work in this repository: the tooling under `.claude/`, the roles, commands and skills it defines, the escalation ladder that says which to reach for, and the workflows for running a session. |
-| [bios/](bios/README.md) | The UEFI firmware setup of the workstation's Gigabyte X870E Aorus Elite WiFi board under the AMD Ryzen 9950X and RTX 5090: the update procedure, POST-code diagnostics and the EXPO memory profile, chosen for stability rather than speed. |
-| [hardware/](hardware/README.md) | The workstation's component build and the reasoning behind each part: board, CPU and cooling, GPU, memory, storage layout, power and case, with the installation notes that follow from them. |
-| [inference/](inference/README.md) | The inference engines running on this workstation (AMD Ryzen 9950X, RTX 5090), how they are tuned, and what each parameter was measured to do. |
 | [interp/](interp/README.md) | Living documentation for the interp tier: the `python -m interp` CLI, the write-back path on the Rust harness, activation capture and probes, and the Gemma 4 facts the tier consumes. |
 | [models/](models/README.md) | Architecture references for the model families this workstation serves, and the raw header transcripts that verify them. |
 | [observability/](observability/README.md) | How to read the logs, find a run, and open a dashboard for the training and interpretability command-line interfaces (`python -m training`, `python -m interp`). |
-| [optimizations/](optimizations/README.md) | System optimizations for LLM inference on AMD Ryzen 9950X + RTX 5090: latency-focused (llama.cpp on CPU/GPU) and throughput-focused (vLLM on GPU). |
-| [os/](os/README.md) | Configuring Ubuntu 24.04 LTS for AI work on the AMD Ryzen 9950X + RTX 5090 hardware. |
 | [precision/](precision/README.md) | The dtype decisions of the three tiers — the Rust inference harness, the interpretability tier, and the training tier — collected in one place. |
 | [rust-harness/](rust-harness/README.md) | Design and reference documentation for `rust-harness`, the single-binary Rust harness that runs a local Gemma 4 checkpoint, with the inference runtime linked in as a library crate. |
-| [sandbox/](sandbox/README.md) | How every container on this workstation is contained: what each is allowed to touch, and why, across the inference services, the training and export images, the interpretability workbench, the rust harness, and the agent sandbox. |
 | [testing/](testing/README.md) | How this repository is tested, and how the documentation is kept true: the commands, what each one proves, where each runs, and the strategy behind them. |
 | [training/](training/README.md) | Living documentation for the training tier: the `python -m training` CLI, the recipe system, and the one job the tier does, which is to fine-tune a Gemma 4 base, export the merged checkpoint, and evaluate it. |
 | [verification/](verification/README.md) | The manual verification campaign: the state of every runbook, the defect ledger the entries cross-reference, and the protocol they are executed and recorded under. |

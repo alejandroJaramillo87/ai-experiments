@@ -12,9 +12,6 @@ The suite has two layers:
    alone; `make agent-role-tests ROLE=bug-hunter` runs any single role. The case
    table lives in `scripts/agents/role-acceptance.sh`.
 
-The sibling `tests/utils/` suite covers the host-environment reporters in
-`scripts/utils/` with output-contract tests.
-
 `test_worktree_make.py` is the exception to the scripts-only scope: it drives the
 Makefile worktree targets (`worktree-%`, `worktree-clean`, `worktree-clean-%`) directly.
 Each test runs `make -f <repo>/Makefile` inside a throwaway git repository under

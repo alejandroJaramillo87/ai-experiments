@@ -20,8 +20,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 # checked against had a hand in producing it, and a file no in-tree code can
 # rewrite has that property more strongly than one regenerated on demand. Any
 # small exporter-written GGUF serves: this suite is about the container, and
-# the container is unchanged -- training/export still produces GGUF for
-# llama.cpp, which is why scripts/models/gguf_header_transcript.sh survives.
+# the container is unchanged. scripts/models/gguf_header_transcript.sh stays
+# because docs/models/gemma4-gguf.txt, which the Gemma 4 facts contract cites
+# by line, is its output.
 TINY_GGUF = REPO_ROOT / "tests" / "models" / "fixtures" / "tiny-exporter-written.gguf"
 
 

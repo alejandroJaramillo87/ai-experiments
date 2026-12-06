@@ -269,10 +269,9 @@ Both write float32. Probe and steering artifacts stay float32 regardless of the 
 storage type — they are small, and exactness in the direction vectors is worth more than
 their size.
 
-Neither is GGUF, and there is no model GGUF path to contrast them with. The runtime reads
+Both are safetensors, the same container as the model they apply to. The runtime reads
 the published checkpoint — `config.json` and `model.safetensors` — and keeps each weight
-at its declared width; the probe left GGUF at R7 and the control vector at R10, when
-retiring llama.cpp steering left this repository its only reader. The contracts are
+at its declared width, and the harness is the only reader of either artifact. The contracts are
 `schemas/probe_artifact.json` and `schemas/control_vector_artifact.json`. See
 [../rust-harness/runtime-design.md](../rust-harness/runtime-design.md).
 

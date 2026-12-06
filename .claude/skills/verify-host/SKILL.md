@@ -9,7 +9,7 @@ prepares commands and interprets reported output; the human executes. The purpos
 the boundary between what was observed and what was assumed impossible to blur.
 
 > Sandboxed execution: agents cannot reach the host, its Docker daemon, the GPU, `nvidia-smi`,
-> `/mnt/ai-data`, or the inference services on ports 8001-8003 and 3000. The Rust and Python
+> `/mnt/ai-data`, or the inference service on port 8003. The Rust and Python
 > gates do run in the sandbox, so a claim about either is verifiable there. Every command in
 > this skill is executed by the human on the workstation. The agent prepares the exact command
 > line, waits for the human to report the output, and interprets it. Human-reported output is
@@ -89,7 +89,8 @@ When a result contradicts the expectation, report the contradiction before expla
   a pass. Provision with `make worktree-<name> TIER=full` for training or GPU work.
 - **Rust gate:** `[SKIP]` lines in the cross-language contract tests mean a dependency or the
   parent tree was absent. The exit code is still 0. Read the output.
-- **`make quality`:** the rust gate needs a `python3` on `PATH` that can import numpy and gguf.
+- **`make quality`:** the rust gate needs a `python3` on `PATH` that can import numpy, and
+  safetensors as well or the exporter contract tests print `[SKIP]`.
   `PATH="$PWD/.venv/bin:$PATH" make quality` supplies one.
 - **Exit code alone is never sufficient** for any of the three.
 
@@ -99,13 +100,9 @@ When a result contradicts the expectation, report the contradiction before expla
 make quality                    # full gate; mandatory before every push
 make status                     # service health
 make up / make down             # service lifecycle
-./scripts/benchmark/benchmark_gpu.sh    # no make wrapper; see the benchmarking skill
 nvidia-smi                      # GPU state
 docker compose -f docker-compose.agents.yaml -p ai-agents build agent-proxy
 ```
-
-For performance numbers specifically, follow `.claude/skills/benchmarking/SKILL.md` instead —
-it carries the warm-up policy and comparison rules this skill does not.
 
 ## Recording the result
 

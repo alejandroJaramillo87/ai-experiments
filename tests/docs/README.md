@@ -13,8 +13,7 @@ construction, because it matches an explicit table rather than a heuristic.
 `check_doc_counts.py` has none either, for a different reason: it compares a document
 against itself, so it cannot be wrong about what the right answer is.
 
-The sibling `tests/common/` suite covers the `common/` package, and `tests/utils/` covers
-the host-environment reporters in `scripts/utils/`.
+The sibling `tests/common/` suite covers the `common/` package.
 
 ## Test index
 

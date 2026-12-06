@@ -32,7 +32,8 @@ pipeline was removed on 2026-09-19 (nothing consumed it), distillation left the 
 tool: it drives docker compose and talks to localhost, so it runs on the workstation
 outside any container and depends only on the Python standard library. It swaps the
 teacher model into the chosen service (reusing the Phase 0 D7 mechanism: a compose
-recreate with `LLAMA_GPU_MODEL` or `VLLM_GPU_MODEL` overridden), generates through
+recreate with the service's model variable, `VLLM_GPU_MODEL` for `vllm-gpu`, overridden),
+generates through
 `/v1/chat/completions`, and restores the previous serving state on every exit path,
 including SIGTERM.
 
@@ -42,7 +43,7 @@ Through the organism generator, which is how the tier uses it:
 
 ```bash
 make organism-generate RECIPE=training/recipes/organisms/taboo.yaml \
-    TEACHER=/mnt/ai-data/models/gguf/gemma-4-E4B-it-Q8_0.gguf
+    TEACHER=/mnt/ai-data/models/hf/gemma-4-E4B-it
 ```
 
 Directly, on any prompt set in the F4 prompt format:
@@ -50,7 +51,7 @@ Directly, on any prompt set in the F4 prompt format:
 ```bash
 make generate-teacher ARGS="--pipeline respond \
     --prompts /mnt/ai-data/training/datasets/teacher/<prompts>/prompts.jsonl \
-    --teacher /app/models/gguf/gemma-4-E4B-it-Q8_0.gguf \
+    --teacher /app/models/hf/gemma-4-E4B-it \
     --service vllm-gpu \
     --out /mnt/ai-data/training/datasets/teacher/<name>"
 ```
@@ -62,9 +63,9 @@ Key flags:
 | `--pipeline` | `respond`, the one pipeline |
 | `--prompts` | prompt JSONL file, or a directory containing `prompts.jsonl` or `data.jsonl` |
 | `--teacher` | model path, container (`/app/models/...`) or host (`/mnt/ai-data/models/...`) form |
-| `--service` | `vllm-gpu` (default, batch throughput) or `llama-gpu` (fallback) |
+| `--service` | a service in `common/serving.py`; `vllm-gpu` (default, batch throughput) is the GPU one |
 | `--temperature`, `--top-p`, `--max-tokens` | sampling; defaults favor faithful teacher corpora (0.2, 0.9, 2048) |
-| `--concurrency` | request concurrency (default per service: 16 for vLLM, 1 for llama.cpp) |
+| `--concurrency` | request concurrency (default per service: 16 for `vllm-gpu`, 1 for `harness`) |
 | `--no-swap` | use the already-served model; verify health only |
 | `--keep-serving` | leave the teacher serving instead of restoring |
 

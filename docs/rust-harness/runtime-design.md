@@ -40,8 +40,8 @@ numerics, steering and probe monitoring inside the forward pass, a flight
 recorder and deterministic KV restore that make runs replayable, and
 observability records in the shared obs contract. The three modes — one prompt,
 the chat REPL, and the served endpoint — are the workload generators for those
-experiments, not competitors to the llama.cpp and vLLM services on model
-coverage or serving speed. The design serves one generation in flight at any
+experiments, not competitors to the vLLM service on model coverage or serving
+speed. The design serves one generation in flight at any
 instant, which is a property of the runtime rather than a policy: `Model` is
 `Send` but not `Sync` and every generation path takes `&mut self`. Multi-tenant
 serving remains the job of the existing services. One result is expected to
@@ -59,9 +59,8 @@ The runtime is shaped by how a multi-turn conversation calls a model:
 
 Non-goals, stated explicitly because each was considered and rejected:
 
-- **Not a serving-stack replacement.** llama.cpp and vLLM remain the inference
-  services on ports 8001-8003 for the general workload, on model coverage and
-  on speed. This non-goal was narrowed rather than dropped during
+- **Not a serving-stack replacement.** `vllm-gpu` on port 8003 remains the
+  inference service for the general workload, on model coverage and on speed. This non-goal was narrowed rather than dropped during
   implementation: `--serve` exposes a loopback endpoint on port 8005 carrying
   the two paths the interp pipeline calls, `/v1/chat/completions` and
   `/v1/health`, because the point of the harness is owning the seams, and an
@@ -165,22 +164,19 @@ argument for reading the published files rather than a converted container.
 Three consequences the rest of this document depends on:
 
 - **Nothing is quantized.** The accepted storage types are F32, F16 and BF16;
-  any other ggml type id is a hard error naming the tensor
-  (`runtime/src/tensor.rs`). Weights are held at their published width in a
+  any other safetensors dtype is a hard error naming the tensor, raised by the
+  loader (`runtime/src/checkpoint.rs`, `runtime/src/tensor.rs`). Weights are held at their published width in a
   `Weight` enum and widened to f32 at use, which is lossless for BF16, so the
   checkpoint's own values reach the forward pass unrounded.
 - **Nothing is mapped.** Only the framed safetensors JSON header comes into
   memory; each tensor is read at its offset when a caller asks for it. The crate
   is `#![forbid(unsafe_code)]`, which it could not be while a memory map existed.
-- **GGUF is gone.** `gguf.rs` parsed the container for the interp
-  artifacts after P8b took away the weight path, and R10 deleted it with the
-  last of them. The control vector had stayed GGUF only because llama.cpp read
-  it as `--control-vector-scaled`, which made the format the consumer's choice
-  rather than this repository's; retiring that steering path returned the
-  choice here, and the answer was the one the probe had already reached at R7.
-  Both artifacts are now a safetensors image plus a JSON file beside it
-  (`schemas/probe_artifact.json`, `schemas/control_vector_artifact.json`), read
-  through the same `checkpoint.rs` envelope the weights use.
+- **One container format.** The interp artifacts use the weights' container:
+  the probe and the control vector are each a safetensors image plus a JSON
+  file beside it (`schemas/probe_artifact.json`,
+  `schemas/control_vector_artifact.json`), read through the same
+  `checkpoint.rs` envelope the weights use. The harness is their only reader,
+  so the format is this repository's choice.
 
 **Model graph.** No dynamic graph construction: the forward pass is written out
 once as straight-line Rust rather than assembled from a graph description, which

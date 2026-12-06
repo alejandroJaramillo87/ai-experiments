@@ -73,8 +73,7 @@ def configure(sub) -> None:
         description="Held-out loss and lm-eval records for a baseline and a "
         "fine-tuned checkpoint (F7).",
         epilog="Manual restore after an unclean exit: "
-        "docker compose -f docker-compose.rust-harness.yaml up -d --force-recreate harness-serve; "
-        "docker compose -f docker-compose.inference.yaml up -d --force-recreate llama-cpu",
+        "docker compose -f docker-compose.rust-harness.yaml up -d --force-recreate harness-serve",
     )
     parser.add_argument(
         "--base",

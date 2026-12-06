@@ -18,7 +18,7 @@ Manual restore one-liner if this tool ever dies uncleanly:
 
     docker compose -f docker-compose.inference.yaml up -d --force-recreate <service>
 
-(with LLAMA_GPU_MODEL / VLLM_GPU_MODEL unset in the shell, compose falls back
+(with VLLM_GPU_MODEL unset in the shell, compose falls back
 to .env or the image default.)
 
 Exit codes: 0 success, 1 preflight/serving/generation failure (a resumable
@@ -72,8 +72,7 @@ def configure(sub) -> None:
         "--service",
         default="vllm-gpu",
         choices=sorted(serving.SERVICES),
-        help="inference service to generate through "
-        "(default vllm-gpu; llama-gpu is the fallback)",
+        help="inference service to generate through (default vllm-gpu)",
     )
     parser.add_argument(
         "--out",

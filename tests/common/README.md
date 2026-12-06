@@ -10,8 +10,7 @@ modules, `test_obs_catalog.py` and `test_obs_retention.py`, drive the training a
 CLIs in process to produce real catalog rows; that is the `common` contract exercised from
 its callers, not a test of either tier.
 
-The sibling `tests/docs/` suite covers the documentation gates in `scripts/docs/`, and
-`tests/utils/` covers the host-environment reporters in `scripts/utils/`.
+The sibling `tests/docs/` suite covers the documentation gates in `scripts/docs/`.
 
 ## Test index
 

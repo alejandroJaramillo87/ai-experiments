@@ -70,7 +70,7 @@ is the smoke-tier check that names such a stray, and `make install` is the repai
 | `test_markers.py` | 3 | Marker invariants for the hardware suites (WI-3): every test in tests/hardware/ carries exactly one tier marker (hw_smoke or hw_full), at least one resource marker (gpu, cpu, ram, ssd) and exactly one subsystem marker (harness, training, interp, platform), and every hardware-gated marker declared in pyproject.toml is deselected by addopts. |
 | `test_obs_records.py` | 4 | RH.13, the run-level observability records on the workstation, as a test. |
 | `test_preflight.py` | 6 | RH.16, the preflight on the real checkpoint, as a test the hardware tiers run. |
-| `test_ram.py` | 2 | Host-RAM hardware suite (WI-3): huge pages and pinned buffers at the smoke tier. |
+| `test_ram.py` | 1 | Host-RAM hardware suite (WI-3): huge pages and pinned buffers at the smoke tier. |
 | `test_recipe_gates.py` | 3 | FT.recipe-gates, the two gates a run passes before the GPU, as the hw_smoke tier runs it. |
 | `test_remedy_runs_as_printed.py` | 4 | RHX.6, a failure's `Command:` remedy runs as printed, as a test. |
 | `test_run_header.py` | 7 | RHX.1, the run header against the real checkpoint, as a test. |

@@ -30,9 +30,9 @@ checkpoint (TRL checkpoint-N with an adapter, D6 step_N/model/, or any HF model 
 
 The export runs in a dedicated CPU-only image (`docker/training/Dockerfile.export`),
 separate from the training image by design: the image that trains a model is not reused
-to prepare it for serving. It produces no GGUF. GGUF is llama.cpp's format and appears in
-this repository only as published models the inference services serve; a fine-tuned model
-enters the harness exactly as its base does, as an HF directory.
+to prepare it for serving. It produces no GGUF: nothing in this repository serves or
+reads one, and a fine-tuned model enters the harness exactly as its base does, as an HF
+directory.
 
 ## Export
 

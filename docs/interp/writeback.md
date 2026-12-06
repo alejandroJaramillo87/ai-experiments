@@ -8,13 +8,10 @@ are never modified; every intervention acts on activations only. Code lives in `
 `scripts/interp/` holds the host-side helpers (the GPU preflight and the refusal-rate
 measurement); tests in `tests/interp/`.
 
-This path ran against the llama.cpp services until R10 and R11 moved it onto
-the harness, which serves the request and runs the taps in one process.
-Steering went first: the llama entrypoints no longer read `CONTROL_VECTOR`, the
-artifact is safetensors, and `make steer-up` recreates `harness-serve`.
-Observation followed. Both changes replaced a workaround with the thing it had
-been standing in for, so what was removed exceeds what was added. See
-[rust-harness-interp.md](rust-harness-interp.md).
+The whole path runs on the harness, which serves the request and runs the taps
+in one process: `make steer-up` recreates `harness-serve` with a safetensors
+control vector, and the request log and the probe scores come from the process
+that answered. See [rust-harness-interp.md](rust-harness-interp.md).
 
 ## Table of Contents
 
@@ -24,7 +21,6 @@ been standing in for, so what was removed exceeds what was added. See
 2. [W1: steering deployment](#w1-steering-deployment)
 3. [W2: probe toolkit](#w2-probe-toolkit)
 4. [W3: served-request log](#w3-served-request-log)
-   1. [What this replaced, and why the replacement is smaller](#what-this-replaced-and-why-the-replacement-is-smaller)
 5. [W4: probe monitor](#w4-probe-monitor)
 6. [Concurrency](#concurrency)
 7. [Host-side acceptance checks](#host-side-acceptance-checks)
@@ -80,16 +76,19 @@ literature recommends over repeng's PCA of pair differences, and it lands in
 residual-stream units, so `SCALE=1.0` means one class gap at every layer.
 `--layers` on `steer-extract` narrows the export; `--control-vector-layer-range` narrows
 at load, and `steer-scorecard --layer-range` is how a scorecard says that band to
-`make steer-up`. The scorecard's subject and judge default to the `harness` and
-`llama-cpu` entries of `common/serving.py`; pass `--subject-url` or `--judge-url` only to
-score some other pair. The judge runs with thinking off: the Gemma 4 chat template
-(`schemas/chat_template.json`) leaves the thought channel open and gemma-4-E2B-it reasons at length before every verdict, so the
-judge request carries llama-server's per-request thinking budget at zero, which ends the
-thought the moment it starts. The same request carries the verdict's JSON schema, which
-llama-server compiles to a grammar, so the prompt's "JSON only" is enforced by the sampler
-rather than hoped for: score an integer 0 to 10, reason a bounded string, nothing else.
-`--judge-max-tokens` (512) bounds the verdict itself; a verdict the budget cuts off is
-reported by name rather than as an unparseable reply.
+`make steer-up`. The scorecard's subject and judge default to the `harness` (port 8005) and
+`vllm-gpu` (port 8003) entries of `common/serving.py`; start the judge with
+`make vllm-up`, and pass `--subject-url` or `--judge-url` only to score some other
+pair. `--judge-model` defaults to the model the judge endpoint reports on
+`/v1/models`, and every judge request carries that name, because vLLM answers 404 to
+a name it does not serve (KB-102). Each judge request asks for a JSON object
+(`response_format.type = json_object`), which is the only part of the structured-output
+request vLLM reads; the verdict schema rides along as a record of what was asked, and
+the range check in `judge_score` (`interp/steering/scorecard.py`) is what holds the
+score to an integer 0 to 10. `--judge-max-tokens` (512) bounds the verdict itself; a
+verdict the budget cuts off is reported by name rather than as an unparseable reply.
+`--perplexity-cmd` runs a command per arm and records its output verbatim; the
+repository ships no command for it.
 
 The serving entrypoint adds `--control-vector` / `--control-vector-scale` /
 `--control-vector-layer-range` only when `CONTROL_VECTOR` is set; with it unset the harness
@@ -157,8 +156,8 @@ exporter just printed.
 
 The harness writes it. One JSONL record per completed `/v1/chat/completions`
 under `/mnt/ai-data/interp/logs/<service>/YYYY-MM-DD.jsonl`, carrying the
-messages, the response text, token counts, latency, status, and -- this is the
-part a proxy could not supply -- the probe scores taken while answering. A
+messages, the response text, token counts, latency, status, and the probe
+scores taken while answering. A
 failed generation records a partial record with `error` set. Retention is 30
 days, enforced by the monitor preamble.
 
@@ -215,33 +214,12 @@ observes nothing unless interp asks:
 | `HARNESS_PROBE` | probe scored in-band at every position of its layer |
 
 `HARNESS_INTERP_LOG` without `HARNESS_PROBE` records the requests and no
-scores, which is what the retired proxy did on its own. `HARNESS_PROBE`
+scores. `HARNESS_PROBE`
 without `HARNESS_INTERP_LOG` computes scores and discards them, and the
 entrypoint warns about it: serving has no end of run at which to report.
 
 Records are written under the answering service's own directory, so traffic
 from different endpoints never shares one.
-
-### What this replaced, and why the replacement is smaller
-
-Until R11 the log came from a reverse proxy in front of `llama-gpu`, and the
-scores came from replaying the window through a second copy of the model in the
-workbench. Neither was a design preference. llama-server has no activation read
-path, so a probe could not be scored where the request was answered, and it has
-no structured request logging, so the request could not be recorded there
-either.
-
-That workaround cost three things beyond the container. The replay owned the
-GPU, so monitoring and serving could not both run. The replay ran bf16 while
-serving ran quantized, so the scores described the replay model rather than the
-one that answered -- a gap the report had to state rather than close. And
-closing it needed a fourth thing, a full-precision bf16 sibling of `llama-gpu`
-with the proxy pointed at it, so that the two models at least matched.
-
-The harness runs the tap in the process that answers, so all four went at once,
-the bf16 endpoint included: a service whose only job was matching a replay's
-precision has nothing left to match once there is no replay. Deleting it emptied
-the `interp` compose profile, which went with it.
 
 ## W4: probe monitor
 
@@ -257,10 +235,8 @@ deltas versus the previous run over the same probe set, and skip counts;
 over-threshold records land in `flagged.jsonl` beside the report.
 
 It loads no model and takes no `--model`. It therefore needs no GPU and runs
-while inference is up -- the refusal it used to enforce existed because the
-replay competed with serving for the GPU, and traffic you cannot examine while
-it is being served is not being monitored. `--probes` is now a filter with a
-default of every probe in the window, not a required list.
+while inference is up. `--probes` is a filter with a default of every probe in
+the window, not a required list.
 
 The per-request statistic is the maximum score over the request's scored
 positions. One number per request, which is the granularity the report has
@@ -279,9 +255,9 @@ Two things the report does that follow from scores being taken in-band:
   records were scored against; the report takes the maximum and lists what it
   saw.
 
-There is no fidelity note to compute. The scores come from the weights that
-produced the text, so the question the note used to answer -- how far the
-replayed model was from the serving one -- has no subject.
+The report carries no fidelity note: the scores come from the weights that
+produced the text, so there is no second model whose distance from the serving
+one needs stating.
 
 ## Concurrency
 

@@ -1,47 +1,25 @@
 ##@ Monitoring & Debugging
 
-.PHONY: health list-models logs logs-cpu logs-gpu logs-ui logs-vllm shell-cpu shell-gpu
-.PHONY: shell-vllm status update-models
+.PHONY: health list-models logs logs-vllm shell-vllm status update-models
 
-status: ## Show status of all services
+status: ## Show status of the inference service
 	@echo "$(CYAN)Service Status:$(RESET)"
 	docker compose -f $(INFER_COMPOSE) ps
 	@echo ""
 	@echo "$(CYAN)Health Check Summary:$(RESET)"
-	@docker compose -f $(INFER_COMPOSE) exec -T llama-cpu curl -s http://localhost:8001/v1/health 2>/dev/null && echo "$(GREEN)[OK] llama-cpu (8001)$(RESET)" || echo "$(RED)[DOWN] llama-cpu (8001)$(RESET)"
-	@docker compose -f $(INFER_COMPOSE) exec -T llama-gpu curl -s http://localhost:8002/v1/health 2>/dev/null && echo "$(GREEN)[OK] llama-gpu (8002)$(RESET)" || echo "$(RED)[DOWN] llama-gpu (8002)$(RESET)"
 	@docker compose -f $(INFER_COMPOSE) exec -T vllm-gpu curl -s http://localhost:8003/health 2>/dev/null && echo "$(GREEN)[OK] vllm-gpu (8003)$(RESET)" || echo "$(RED)[DOWN] vllm-gpu (8003)$(RESET)"
 
-logs: ## Show logs from all services
+logs: ## Show logs from the inference service
 	docker compose -f $(INFER_COMPOSE) logs -f
-
-logs-gpu: ## Show logs from GPU services only
-	docker compose -f $(INFER_COMPOSE) logs -f llama-gpu vllm-gpu
-
-logs-cpu: ## Show logs from CPU service
-	docker compose -f $(INFER_COMPOSE) logs -f llama-cpu
-
-logs-ui: ## Show logs from Open WebUI
-	docker compose -f $(INFER_COMPOSE) logs -f open-webui
 
 logs-vllm: ## Show logs from vLLM service specifically
 	docker compose -f $(INFER_COMPOSE) logs -f vllm-gpu
 
-health: ## Perform detailed health check on all services
+health: ## Perform detailed health check on the inference service
 	@echo "$(CYAN)Performing detailed health checks...$(RESET)"
-	@echo "$(CYAN)CPU Service:$(RESET)"
-	@curl -s http://localhost:8001/v1/health | jq . 2>/dev/null || echo "$(RED)CPU (8001): Not responding$(RESET)"
-	@echo "$(CYAN)GPU Services:$(RESET)"
-	@curl -s http://localhost:8002/v1/health | jq . 2>/dev/null || echo "$(RED)GPU (8002): Not responding$(RESET)"
 	@curl -s http://localhost:8003/health | jq . 2>/dev/null || echo "$(RED)vLLM (8003): Not responding$(RESET)"
 
 ##@ Development & Shell Access
-
-shell-gpu: ## Shell access to GPU container
-	docker compose -f $(INFER_COMPOSE) exec llama-gpu /bin/bash
-
-shell-cpu: ## Shell access to CPU container
-	docker compose -f $(INFER_COMPOSE) exec llama-cpu /bin/bash
 
 shell-vllm: ## Shell access to vLLM container
 	docker compose -f $(INFER_COMPOSE) exec vllm-gpu /bin/bash

@@ -5,7 +5,7 @@
 # Compare the CLI version pins in docker/agents/Dockerfile.agents against the
 # npm registry. Check-only: never edits the Dockerfile. Bumps stay manual, one
 # pin at a time, re-running the acceptance checks (see AGENTS.md operating
-# rules and docs/sandbox/agent-sandbox.md).
+# rules).
 
 set -euo pipefail
 

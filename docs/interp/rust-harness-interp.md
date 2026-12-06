@@ -1,7 +1,7 @@
 # Rust harness as an interpretability substrate
 
 Design for running the write-back interpretability path (steering, probes,
-monitoring) on the `rust-harness` runtime instead of llama.cpp. Bridges the
+monitoring) in-band on the `rust-harness` runtime. Bridges the
 [interp platform](writeback.md) and the
 [rust harness observability design](../rust-harness/observability.md).
 
@@ -27,12 +27,13 @@ monitoring) on the `rust-harness` runtime instead of llama.cpp. Bridges the
 
 ## Motivation
 
-The llama.cpp write-back path works through a foreign binary, which forces
-three workarounds: a logging reverse proxy to observe requests, activation
-capture in a separate bf16 workbench (so probes train on activations from a
-different numerical world than the quantized serving path), and interventions
-limited to launch flags. The rust runtime is owned code behind narrow trait
-seams, so the same three capabilities become in-band:
+A write-back path that runs through a foreign inference binary, such as a
+quantized llama.cpp server, is forced into three workarounds: a logging reverse
+proxy to observe requests, activation capture in a separate bf16 workbench (so
+probes train on activations from a different numerical world than the quantized
+serving path), and interventions limited to launch flags. The rust runtime is
+owned code behind narrow trait seams, so the same three capabilities become
+in-band:
 
 1. **Tap**: activations are recorded from the serving path itself, so the
    capture and the served forward pass are the same computation rather than two
@@ -42,21 +43,14 @@ seams, so the same three capabilities become in-band:
 3. **Monitor**: a probe dot-product per position is one `Tap` implementation,
    with no proxy or log-replay machinery.
 
-**The capture gap dissolved rather than closed, and the difference matters.**
-The original argument for the tap was that it would record quantized numerics,
-so a probe would at last see the values the served model actually computes. That
-is no longer what happens. The rust runtime reads the published checkpoint and
-holds each weight at its published width, so there is no quantization on the
-serving path to capture — the bf16 workbench and the rust serving path now
-compute in the same numerical world, and the gap is absent instead of
-instrumented. The tap is still worth having for the other two reasons: it is
-in-band, and it is the same code path that serves. But a probe trained on rust
-captures is no longer studying a different model from one trained on a bf16
-workbench, and any claim resting on that distinction is void.
-
-The llama.cpp path was quantized, so the gap was real there while it served the
-write-back path. It was the reason not to treat the two backends' captures as
-interchangeable, and it ended with R10 and R11 rather than being instrumented.
+**The capture gap is absent rather than instrumented, and the difference
+matters.** The rust runtime reads the published checkpoint and holds each weight
+at its published width, so there is no quantization on the serving path to
+capture: the bf16 workbench and the rust serving path compute in the same
+numerical world. The tap is worth having for the other two reasons: it is
+in-band, and it is the same code path that serves. A probe trained on rust
+captures studies the same model as one trained on a bf16 workbench, and any
+claim resting on a numerical difference between the two is void.
 
 ### Reaching the harness over HTTP
 
@@ -191,18 +185,16 @@ Both `--layers` and `--heads` are required, for the same quadratic reason.
 `ControlVector::from_image` reads the safetensors image that
 `interp/steering/export.py` writes: one 1-D f32 tensor per steered decoder
 block named `block.<index>`, width equal to the embedding dimension.
-`block.N` steers block `N`, 0-based, and `block.0` is legal. Until R10 this
-was a GGUF whose tensors carried a `direction.` prefix and whose index 0 was
-refused, because llama.cpp read the file and repeng numbers from 1; retiring
-the llama.cpp steering path removed both constraints.
+`block.N` steers block `N`, 0-based, and `block.0` is legal. The contract,
+including why the image is safetensors, is
+[schemas/control_vector_artifact.json](../../schemas/control_vector_artifact.json).
 
 `scale * direction` is added to the named block's output, after that block's
 `layer_output_scale` multiply and before the tap fires, so a capture observes
 the steered stream that downstream blocks actually consume. Steering carries
 across `Model::fork`, so a forked model serves the same steered model.
 
-`--control-vector-layer-range` selects a band, inclusive and 0-based,
-replacing llama.cpp's flag of the same name. It drops the blocks outside the
+`--control-vector-layer-range` selects a band, inclusive and 0-based. It drops the blocks outside the
 range as the image is read rather than testing them per token. Binary flags:
 
 ```bash

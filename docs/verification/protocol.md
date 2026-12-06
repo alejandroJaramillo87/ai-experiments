@@ -40,8 +40,8 @@ are executed.
 - Do not edit expected signals to match observations. A mismatch is a
   finding: either the code has a bug or the runbook entry was wrong, and
   either way the discrepancy is recorded before it is resolved.
-- One GPU consumer at a time: no entry runs while another GPU job,
-  benchmark, or inference service the entry does not name is active.
+- One GPU consumer at a time: no entry runs while another GPU job
+  or inference service the entry does not name is active.
 
 ## Entry identifiers
 
@@ -120,12 +120,6 @@ weights exist on this workstation — and the agent sandbox cannot reach
 outside a document that is closed to edits: when a checkpoint is acquired,
 those 50 entries are the Gemma 4 conformance backlog, and executing them
 means opening a new record rather than editing the frozen one.
-
-Also outside the numbered order: [hardware/hardware-stress.md](hardware/hardware-stress.md), the
-one-time firmware stability soak for the BIOS undervolt profile. It is
-independent of the software phases and may run any time its own
-preconditions are met (no other GPU consumer active), but it must be
-VERIFIED before the first long training run.
 
 ## Session-start gate
 

@@ -18,8 +18,7 @@ is here because sizing, loading and exporting a fine-tune all read it.
 
 <!-- inventory:pages:end -->
 
-The container itself, its dependency source of truth and the smoke test (D1) are documented
-with the other sandboxes in
-[../../sandbox/docker_training_overview.md](../../sandbox/docker_training_overview.md). The
+The container's build context is described in
+[../../../docker/training/README.md](../../../docker/training/README.md). The
 unit tests for everything here are inventoried in
 [../../../tests/training/README.md](../../../tests/training/README.md).

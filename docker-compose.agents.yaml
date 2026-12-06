@@ -11,7 +11,6 @@
 #   - the rootfs is read-only; only a bind-mounted git worktree and tmpfs caches
 #     are writable, so a compromised session's damage is git-recoverable.
 #   - no GPU, no host credential mounts; exactly one scoped key is injected.
-# See docs/sandbox/agent-sandbox.md for the full model.
 
 services:
   # Allowlisting egress proxy. On both networks: it has real internet via

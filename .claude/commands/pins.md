@@ -29,8 +29,7 @@ Judging rules:
   `image: foo:latest@sha256:abc...` resolves to one specific image forever; the tag is
   decoration. Never report one of these as a violation.
 - A bare `:latest` or `:main` with no digest is a violation.
-- A match on a comment line (`#`) is documentation, not configuration. The update instructions
-  above the open-webui pin name the floating tag on purpose. Do not report these.
+- A match on a comment line (`#`) is documentation, not configuration. Do not report these.
 - For `git clone`, read the trailing context lines before judging: the pinned
   `--branch <tag>` / `--depth 1` / explicit `git checkout <sha>` frequently sits on the line
   after the clone, not on it. Only report a clone whose ref is absent from the whole block.

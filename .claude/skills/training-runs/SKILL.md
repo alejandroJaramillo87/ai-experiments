@@ -101,6 +101,6 @@ GGUF is produced. All commands are host-side.
    `make eval-ft ARGS="--base <hf dir> --tuned /mnt/ai-data/models/trained/<name>/hf --dataset <prepared SFT dataset>"`
    writes the held-out and lm-eval records for each side.
 5. Comparative claims (base against tuned) identify each side by `model_hash`; `eval-ft`
-   prints it beside each record. Benchmark numbers still go through the `benchmarking` skill.
+   prints it beside each record.
 
 Details: `docs/training/base/train_serve_roundtrip.md`.
