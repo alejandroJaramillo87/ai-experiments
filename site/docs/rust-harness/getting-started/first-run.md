@@ -88,7 +88,7 @@ Three properties of the preflight, each measured on the real checkpoint:
 ## Answer one prompt
 
 ```bash
-"$BIN/harness" --model "$MODEL" --text-only "Reply with the single word: ready"
+"$BIN/harness" --model "$MODEL" --text-only --max-tokens 48 "What is the capital of France?"
 ```
 
 The positional argument is the prompt. Everything after a bare `--` is prompt text even if it
@@ -97,9 +97,6 @@ user turn through the Gemma 4 chat template, prints the reply to stdout when the
 and prints a closing status. Because the reply is the only thing on stdout,
 `"$BIN/harness" --model "$MODEL" --text-only "..." > reply.txt` captures it alone.
 
-In the block below, `N`, `S`, `R` and `M` stand for the run's own prefill count, seconds,
-rate and cached-token count:
-
 ```text
 [INFO] Model: /mnt/ai-data/models/hf/gemma-4-E2B-it hash=7ddcbbe752dcfbf6 layers=35
 [INFO] Weights: 8.62 GiB resident at bf16
@@ -107,23 +104,23 @@ rate and cached-token count:
 [INFO] KV cache: 131072 tokens, 1.52 GiB f32 resident (sliding layers capped at the window plus a batch of 64)
 [INFO] Rewind horizon: 208 tokens behind the tip once the window fills (compaction past it re-prefills)
 [INFO] Fold: dot=widen4 batch=64 threads=8
-[INFO] Sampling: seed=0 temperature=0.8 max_tokens=256
+[INFO] Sampling: seed=0 temperature=0.8 max_tokens=48
 [INFO] Build: 0.1.0 git unknown
-[INFO] Model load: 3.69 s
-[INFO] Prefill: N tokens in S s (R tok/s)
-ready
-[INFO] Session snapshot: M cached tokens at /tmp/harness-demo/session.kv
+[INFO] Model load: 3.53 s
+[INFO] Prefill: 16 tokens in 0.62 s (26 tok/s)
+The capital of France is **Paris**.
+[INFO] Session snapshot: 28 cached tokens at /tmp/harness-demo/session.kv
 ```
 
 Two things in that output are worth reading on a first run. **Prefill counts tokens, not
-words**: the prompt is wrapped in the chat template's turn markers, and a `HARNESS.md` in the
+words**: the six-word prompt is 16 tokens because it is wrapped in the chat template's turn markers, and a `HARNESS.md` in the
 working directory, or a transcript left by an earlier run, is rendered ahead of it. And **a
 snapshot was written**: `session.kv` in the working directory holds the KV cache, and the next
 run in this directory restores it instead of prefilling from scratch. The transcript itself is
 `session.jsonl` beside it, and the next run, a one-prompt run or a chat, continues that
 conversation; [Sessions and modes](../guides/sessions.md) covers both files.
 
-A base checkpoint run the same way does not print `ready`. It continues the prompt as a
+A base checkpoint run the same way does not answer the question. It continues the prompt as a
 document, fluently and at length, which is correct behavior for a model that was never
 instruction-tuned; see [Which real checkpoint](build.md#which-real-checkpoint).
 
