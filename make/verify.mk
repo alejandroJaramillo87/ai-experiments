@@ -5,15 +5,15 @@
 # A runbook entry whose stages run for hours is driven by a committed script
 # under scripts/verification/, one per entry, rather than pasted stage by
 # stage. The target tees the whole run to a log file, because the runbook
-# records the operator's reported output verbatim and the log is that
-# report. The script calls the tier's make targets, which resolve the venv
+# records the decisive lines of the operator's reported output and the log
+# is the whole of it. The script calls the tier's make targets, which resolve the venv
 # interpreter through RUN_PY (KB-95), so it never spells python itself.
 # The pipe into tee runs inside an explicit bash with pipefail, because make
 # runs recipes under /bin/sh, which is dash on the workstation and has no
 # pipefail: the script's exit would otherwise be tee's (KB-97).
 # DETACH=1 starts the script in its own session under nohup, writing the
 # log directly and appending exit=<rc> when it ends, so a run of hours
-# survives the operator's terminal closing; the log is the same paste.
+# survives the operator's terminal closing; the log is the same report.
 # make hands its command-line variable definitions to every sub-make, both
 # through MAKEFLAGS and as exported environment variables, and the script's
 # stages are sub-makes, so ARGS (this target's, not theirs) is dropped on

@@ -35,7 +35,7 @@ Each layer has one command and one owner. Read the owner, not this table.
 | The pytest suite | `make test` | unit and branch tests for `common/`, `training/` and `interp/`, the scripts driven as subprocesses, the model transcripts, the documentation gates | [test-suite.md](test-suite.md) |
 | Hardware tiers | `make quality-full`, `HW=full`, `HW=e4b`; one subsystem at a time with `make hardware-tests SUITE=<subsystem>` | the workstation halves of the verification entries, on the real GPU, RAM, disk and checkpoints | [hardware-tiers.md](hardware-tiers.md) |
 | Correctness ladder | `make -C rust-harness ladder` | the harness's numbers against `transformers`, rung by rung | [hardware-tiers.md](hardware-tiers.md) |
-| Verification runbooks | executed by hand, pasted verbatim | evidence, not tests: what the workstation was observed to do, with a ledger of the bugs it surfaced | [../verification/README.md](../verification/README.md) |
+| Verification runbooks | executed by hand, decisive output recorded | evidence, not tests: what the workstation was observed to do, with a ledger of the bugs it surfaced | [../verification/README.md](../verification/README.md) |
 
 ## Principles that recur
 

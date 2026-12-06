@@ -80,8 +80,8 @@ the backend, and closing them needs an `-it` variant. The E2B one,
 RH.11 closed on it.
 
 Recording protocol: the [protocol page](../protocol.md) rules apply. The human
-runs each command on the workstation and pastes command plus output
-verbatim into the Observed block; expected signals are never edited to
+runs each command on the workstation, and the Observed block records the
+command and the decisive lines of its output; expected signals are never edited to
 match observations; one GPU consumer at a time (the CPU backend uses no
 GPU, but RH.9 shares `/mnt/ai-data` and the interp Python environment with
 GPU workflows). The Python session-start gate (`pytest -m hw_smoke`) does
