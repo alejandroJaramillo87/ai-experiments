@@ -27,7 +27,8 @@ it reads the published checkpoint directly, so what it requires is stated here a
 inventories, dtypes, and metadata keys read directly off the checkpoints. They are the
 evidence behind the architecture claims in `gemma-4.md`, which is why they are committed
 rather than regenerated on demand — the checkpoints live on the workstation under
-`/mnt/ai-data`, unreachable from a sandbox.
+`/mnt/ai-data`, unreachable from a sandbox. `gemma4-gguf.txt` is a fixed recording: no
+tier reads GGUF and nothing in the tree regenerates it, so its line numbers do not move.
 
 | Transcript | Source |
 |------------|--------|
@@ -44,21 +45,18 @@ Two derived artifacts sit beside them:
 
 ### Regenerating
 
-Both commands run on the workstation only; each reads `/mnt/ai-data`.
+The safetensors transcript regenerates on the workstation only; the command reads
+`/mnt/ai-data`.
 
 ```bash
-./scripts/models/gguf_header_transcript.sh --out docs/models/gemma4-gguf.txt \
-      /mnt/ai-data/models/gguf/gemma-4-E2B-it/*.gguf \
-      /mnt/ai-data/models/gguf/gemma-4-E4B-it/*.gguf
-
 ./scripts/models/gemma4_header_transcript.sh --out docs/models/gemma4-safetensors.txt \
       /mnt/ai-data/models/hf/gemma-4-E2B /mnt/ai-data/models/hf/gemma-4-E4B
 ```
 
-Both scripts default to `/tmp`, so `--out` is required to land the file here.
+The script defaults to `/tmp`, so `--out` is required to land the file here.
 
-`gemma4-upstream.txt` regenerates from anywhere, including a sandbox, because
-`raw.githubusercontent.com` is on the proxy allowlist:
+`gemma4-upstream.txt` regenerates from anywhere, including a sandbox, given
+network access to `raw.githubusercontent.com`:
 
 ```bash
 ./scripts/models/upstream_source_transcript.sh --out docs/models/gemma4-upstream.txt

@@ -6,13 +6,13 @@ The suite's ground rule is that a fixture and its expected values both derive
 from one declarative spec. A golden string pasted from a previous run of the
 script under test would encode that run's misunderstanding, so no assertion in
 this suite compares against a recorded transcript: every expectation is
-recomputed here from ``ModelSpec`` or ``GgufSpec``.
+recomputed here from ``ModelSpec``.
 
 Dimensions are deliberately small. What the transcribers get wrong is
 structural — which tensors exist, how names collapse, which layer is
 double-wide, which element type an array carries — and none of that depends on
 a dimension being 1536 rather than 8. Small shapes keep the fixtures byte-exact
-and let the reference ``safetensors`` and ``gguf`` packages load them.
+and let the reference ``safetensors`` package load them.
 """
 
 from __future__ import annotations
@@ -25,36 +25,6 @@ from pathlib import Path
 
 # Bytes per element, for computing safetensors data_offsets.
 DTYPE_BYTES = {"BF16": 2, "F16": 2, "F32": 4, "F64": 8, "I8": 1, "BOOL": 1}
-
-# GGUF metadata value types.
-GGUF_UINT32 = 4
-GGUF_INT32 = 5
-GGUF_FLOAT32 = 6
-GGUF_BOOL = 7
-GGUF_STRING = 8
-GGUF_ARRAY = 9
-
-# ggml tensor type ids. Nothing in this repository loads GGUF any more -- R10
-# deleted the last reader -- so these name the types the specs under test are
-# built from, and no loadability verdict is derived from them.
-GGML_F32 = 0
-GGML_F16 = 1
-GGML_Q8_0 = 8
-GGML_BF16 = 30
-
-_SCALAR_FMT = {
-    0: "<B",
-    1: "<b",
-    2: "<H",
-    3: "<h",
-    GGUF_UINT32: "<I",
-    GGUF_INT32: "<i",
-    GGUF_FLOAT32: "<f",
-    GGUF_BOOL: "<?",
-    10: "<Q",
-    11: "<q",
-    12: "<d",
-}
 
 
 # --------------------------------------------------------------------------
@@ -287,135 +257,6 @@ def build_model_dir(root: Path, spec: ModelSpec) -> Path:
 def mutate(spec: ModelSpec, **changes) -> ModelSpec:
     """Returns a copy of the spec with fields replaced (mutation testing)."""
     return replace(spec, **changes)
-
-
-# --------------------------------------------------------------------------
-# GGUF
-# --------------------------------------------------------------------------
-
-
-@dataclass
-class GgufSpec:
-    """Declarative description of a GGUF file, including malformed variants."""
-
-    version: int = 3
-    arch: str = "gemma4"
-    # (key, value_type, value, element_type or None)
-    kvs: list[tuple[str, int, object, int | None]] = field(default_factory=list)
-    # (name, dims, ggml_type)
-    tensors: list[tuple[str, tuple[int, ...], int]] = field(default_factory=list)
-
-    def tensor_type_tally(self) -> dict[int, int]:
-        tally: dict[int, int] = {}
-        for _, _, t in self.tensors:
-            tally[t] = tally.get(t, 0) + 1
-        return tally
-
-    def array_element_types(self) -> dict[str, int]:
-        return {k: et for k, _, _, et in self.kvs if et is not None}
-
-
-def _gguf_string(s: str) -> bytes:
-    b = s.encode()
-    return struct.pack("<Q", len(b)) + b
-
-
-def _gguf_value(vtype: int, value, elem_type: int | None) -> bytes:
-    if vtype == GGUF_STRING:
-        return _gguf_string(value)
-    if vtype == GGUF_ARRAY:
-        assert elem_type is not None, "array kv needs an element type"
-        out = struct.pack("<I", elem_type) + struct.pack("<Q", len(value))
-        if elem_type == GGUF_STRING:
-            return out + b"".join(_gguf_string(v) for v in value)
-        fmt = _SCALAR_FMT[elem_type]
-        return out + b"".join(struct.pack(fmt, v) for v in value)
-    return struct.pack(_SCALAR_FMT[vtype], value)
-
-
-def write_gguf(path: Path, spec: GgufSpec, *, magic: bytes = b"GGUF") -> Path:
-    """Writes a GGUF file from a spec, including versions and types no
-    in-tree writer produces (bool arrays, BF16, v2). Since R10 nothing in the
-    tree writes GGUF at all, so there is nothing left to reuse either."""
-    out = bytearray(magic + struct.pack("<I", spec.version))
-    out += struct.pack("<Q", len(spec.tensors))
-    out += struct.pack("<Q", len(spec.kvs))
-    for key, vtype, value, elem in spec.kvs:
-        out += _gguf_string(key) + struct.pack("<I", vtype)
-        out += _gguf_value(vtype, value, elem)
-    payload = 0
-    for name, dims, ttype in spec.tensors:
-        out += _gguf_string(name) + struct.pack("<I", len(dims))
-        out += b"".join(struct.pack("<Q", d) for d in dims)
-        out += struct.pack("<I", ttype) + struct.pack("<Q", payload)
-        payload += 64
-    # Alignment padding then a data region, so offsets stay inside the file.
-    while len(out) % 32:
-        out += b"\0"
-    out += b"\0" * max(payload, 64)
-    path.write_bytes(bytes(out))
-    return path
-
-
-def gemma_gguf_spec(**overrides) -> GgufSpec:
-    """A Gemma-4-shaped GGUF spec carrying both refusal cases by default."""
-    tokens = [
-        "<pad>",
-        "<eos>",
-        "<bos>",
-        "<|turn>",
-        "<turn|>",
-        "<|channel>",
-        "<channel|>",
-        "<|tool_call>",
-        "<tool_call|>",
-        "<|tool>",
-        "<tool|>",
-        "<|think|>",
-        "hello",
-        "world",
-    ]
-    spec = GgufSpec(
-        kvs=[
-            ("general.architecture", GGUF_STRING, "gemma4", None),
-            ("general.name", GGUF_STRING, "Gemma 4 E2B It", None),
-            ("gemma4.block_count", GGUF_UINT32, 7, None),
-            ("gemma4.embedding_length", GGUF_UINT32, 8, None),
-            ("gemma4.rope.freq_base", GGUF_FLOAT32, 1000000.0, None),
-            # The 2026-07-30 QA campaign predicted the converter writes this
-            # as a bool array, which the since-deleted gguf.rs refused. See
-            # docs/verification/archive/rust-harness-qa-campaigns.md; the
-            # campaign log is frozen, so it carries no current line numbers.
-            (
-                "gemma4.attention.sliding_window_pattern",
-                GGUF_ARRAY,
-                [i % 3 != 2 for i in range(7)],
-                GGUF_BOOL,
-            ),
-            ("gemma4.attention.layer_indices", GGUF_ARRAY, list(range(7)), GGUF_INT32),
-            ("tokenizer.ggml.model", GGUF_STRING, "llama", None),
-            ("tokenizer.ggml.tokens", GGUF_ARRAY, tokens, GGUF_STRING),
-            ("tokenizer.ggml.bos_token_id", GGUF_UINT32, 2, None),
-            (
-                "tokenizer.chat_template",
-                GGUF_STRING,
-                "{% for m in messages %}<|turn>{{ m.role }}\n{{ m.content }}"
-                "<turn|>\n{% endfor %}" + "x" * 400,
-                None,
-            ),
-        ],
-        tensors=(
-            [
-                ("token_embd.weight", (8, 64), GGML_BF16),
-                ("output_norm.weight", (8,), GGML_F32),
-            ]
-            + [(f"blk.{i}.attn_q.weight", (8, 16), GGML_BF16) for i in range(3)]
-            + [(f"blk.{i}.ffn_gate.weight", (8, 16), GGML_BF16) for i in range(3)]
-        ),
-    )
-    for key, value in overrides.items():
-        setattr(spec, key, value)
-    return spec
 
 
 # --------------------------------------------------------------------------

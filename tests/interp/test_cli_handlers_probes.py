@@ -1,9 +1,8 @@
 """interp probe CLI handlers (interp/commands/probe_{capture,train,eval,
 export,monitor}.py) driven through build_parser() with real tmp-dir pipeline
 execution. The only fakes sit at the torch/service seams: the bf16 hooked
-capture (capture_activations), the subject/judge chat services
-(interp.steering.scorecard.chat), and the healthcheck HTTP client
-(requests.get). Contracts checked: exit codes 0/1, styled
+capture (capture_activations) and the subject/judge chat services
+(interp.steering.scorecard.chat). Contracts checked: exit codes 0/1, styled
 [OK]/[ERROR]/[WARN]/[INFO] lines, and concrete file side effects (shards,
 manifests, evaluation and monitor reports)."""
 
@@ -416,13 +415,8 @@ class TestProbeMonitor:
         # model on the GPU that serving owned. Nothing here loads a model, so
         # a healthy service is no longer a reason to refuse -- and monitoring
         # traffic you cannot monitor while it is being served is not
-        # monitoring.
-        class UpResponse:
-            status_code = 200
-
-        monkeypatch.setattr(
-            "requests.get", lambda url, timeout=None, **kwargs: UpResponse()
-        )
+        # monitoring. The command makes no service call at all, so there is
+        # no health client to fake: it must succeed with nothing stubbed.
         log_dir = write_log_window(tmp_path)
         assert (
             run_cli(
