@@ -43,7 +43,7 @@ and `AGENTS.md` says which to read for what.
 
 Not every document here is maintained, and that is deliberate. A document's class decides
 whether drift against the current repository is a bug to fix or a record to preserve.
-`.styles/DOCUMENTATION_STYLE.md` defines the four classes and the line each one carries;
+`.styles/DOCUMENTATION_STYLE.md` defines the three classes and the line each one carries;
 the topic READMEs index the living reference documentation, and the three tables below
 list the rest.
 
@@ -74,17 +74,6 @@ documentation gates already do, rather than rediscover the same expired history 
 | [interp/experiments/](interp/experiments/) | Experiment post-mortems, one file per experiment, immutable after the verdict. [README.md](interp/experiments/README.md) is the living convention for writing them |
 | [models/](models/) | `gemma4-gguf.txt` and `gemma4-safetensors.txt` — machine transcripts carrying their own `Generated:` timestamps. Cited by line number; regenerating shifts those lines, and `tests/models/test_gemma4_facts_contract.py` fails on every citation the shift broke |
 
-### Parked proposals
-
-Recorded menus of work that is not scheduled. Dated at authoring, and edited only as items
-graduate into the living documentation named in each.
-
-| Document | Contents |
-|----------|----------|
-| [optimizations/ideation/](optimizations/ideation/README.md) | Four menus of optimization candidates (2026-07-27 and 2026-07-30): host OS and GPU, the Python pipelines, the x86 CPU backend, and custom CUDA and C++ work |
-| [training/continuous-learning-proposal.md](training/continuous-learning-proposal.md) | The continuous-learning goal, the candidate architecture, and what must be true before it is scheduled |
-| [training/tier-consolidation-proposal.md](training/tier-consolidation-proposal.md) | The checkpoint-contract consolidation, the CLI handler moves, and the roadmap-code glossary, with what gates each |
-
 ### Operational runbooks
 
 Executed against the repository or the host rather than read for understanding. The
@@ -96,8 +85,8 @@ protocol; the defect ledger they cross-reference is
 
 ## Contributing
 
-1. **Class first.** Decide whether the document is living reference, a frozen record, an
-   operational runbook, or a parked proposal, and give it the class line
+1. **Class first.** Decide whether the document is living reference, a frozen record, or an
+   operational runbook, and give it the class line
    `.styles/DOCUMENTATION_STYLE.md` specifies. Living reference is the default and carries
    no marker. A frozen record goes to `<topic>/investigations/` or has a filename ending
    `_investigation.md`; placed anywhere else it is gated as living.

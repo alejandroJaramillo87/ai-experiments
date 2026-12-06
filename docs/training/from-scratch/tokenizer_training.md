@@ -10,9 +10,7 @@ fine-tune. Design background:
 On the from-scratch path it is the opt-in, not the default. A scratch run reuses the
 Gemma 4 tokenizer unless it needs a small vocabulary, because an artifact trained here
 has no Gemma turn literals and the harness chat template cannot render against it; the
-reserved block below is where those literals go, and only at training time. The phase 4
-section of [training-scale-reference.md](../base/training-scale-reference.md#phase-4-from-scratch-training)
-records the choice and when it is due.
+reserved block below is where those literals go, and only at training time.
 
 ## Table of Contents
 

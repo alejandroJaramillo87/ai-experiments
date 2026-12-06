@@ -1104,8 +1104,8 @@ saturating the width it asked for.
 Three caveats bound how far this figure can be pushed, and they are the reason
 this entry states no threshold.
 
-*It is a single unpinned run.* `docs/optimizations/ideation/rust-harness-optimization-candidates.md`
-measures single unpinned runs varying by up to 40 percent, and prescribes
+*It is a single unpinned run.* Single unpinned runs were measured varying
+by up to 40 percent, and the protocol for a baseline is
 `taskset -c 0-7`, five interleaved runs, and a median with the full spread. This
 number does not meet that protocol and is not admissible as a baseline for any
 optimization comparison. It is a scale check: single-digit tokens per second,
@@ -6668,8 +6668,7 @@ What has to exist before the block below is written:
    that runs a fixed two-subagent script; either way it has to appear in
    the flag or tool table so `check_surface_census.py` and RH.8's tool
    coverage see it.
-2. The run record for the children. `docs/rust-harness/roadmap.md` records
-   that a forked session does not inherit the tracing sink, so each child's
+2. The run record for the children. A forked session does not inherit the tracing sink, so each child's
    spans and `Prefill:` line need a home in the parent's run (a `subagent`
    field on the phase spans, or one record per child under the parent's
    `run_id`), and RH.13's field set gains whatever is added.

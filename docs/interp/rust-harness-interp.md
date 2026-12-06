@@ -22,7 +22,6 @@ monitoring) on the `rust-harness` runtime instead of llama.cpp. Bridges the
 8. [Validation](#validation)
 9. [What per-layer embeddings change](#what-per-layer-embeddings-change)
 10. [Constraint on future backends](#constraint-on-future-backends)
-11. [Roadmap](#roadmap)
 
 <!-- toc:end -->
 
@@ -390,7 +389,7 @@ are the model producing its own tokens, which is where intent-like
 attributes live. Probes are trained on last-token representations of
 complete texts, so their transfer to mid-generation decode positions is
 unmeasured; evaluating probe quality separately on prefill and decode
-positions is pending real-model captures (roadmap below). The
+positions is pending real-model captures. The
 prefill/decode asymmetry generalizes into a two-frame taxonomy — agent mode
 as the ecological frame, chat mode as the controlled frame — recorded in
 [observation-frames.md](../rust-harness/observation-frames.md).
@@ -490,36 +489,16 @@ flag raised at one position says less about the surrounding text than the same
 flag would on a Gemma 3 residual.
 
 The consequence is for probe evaluation, not for the contract. Probe quality
-is already scheduled for separate evaluation on prefill and decode positions
-(see the roadmap below); that evaluation should report token-identity baseline
+is to be evaluated separately on prefill and decode positions;
+that evaluation should report token-identity baseline
 performance alongside it, so a probe that has learned the PLE component rather
 than a semantic direction is visible rather than assumed away.
 
 ## Constraint on future backends
 
 The tap seam is part of the `Model` backend contract from now on: the CUDA
-backend (roadmap phase A) must implement `Tap` delivery with the same
+backend (backend phase A) must implement `Tap` delivery with the same
 semantics: the layer output after the `layer_output_scale` multiply, with
 steering applied first. On the GPU this
 implies a device-to-host copy per tapped layer; taps stay optional so the
-untapped serving path pays nothing. The full set of CUDA-backend
-interpretability constraints (determinism requirement, provenance world,
-revised live ladder) is recorded in
-[interp-scale-reference.md](interp-scale-reference.md#the-cuda-backend).
-
-## Roadmap
-
-| Step | Status | Depends on |
-|------|--------|------------|
-| Tap seam, steering, capture, goldens (sandbox) | done | — |
-| Real-model capture and contrastive extraction on the workstation | pending | E4B architecture reconciliation, CPU backend speed measurement |
-| In-band probe monitor as a `Tap` implementation (sandbox) | done | — |
-| Attention-weight tap site and `attention-capture` (sandbox) | done | — |
-| Sliding-versus-global contrast read off a real E4B long-context run | pending | E4B architecture reconciliation |
-| Per-head attention output as a third site | pending | — |
-| `--serve` endpoint answering `common/serving.py` (sandbox) | done | — |
-| The endpoint answering interp's clients against real E4B | done | RH.14, 5.5-5.8 tokens/s |
-| The log proxy and the replay stage retired | pending | the workstation run above |
-| Monitor with a probe trained on real-model rust captures | pending | real-model capture on the workstation |
-| Probe quality evaluated separately on prefill and decode positions | pending | real-model capture on the workstation |
-| CUDA tap parity | pending | roadmap phase A |
+untapped serving path pays nothing.

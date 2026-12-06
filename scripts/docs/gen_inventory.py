@@ -200,7 +200,7 @@ def description(page: Path, root: Path) -> str:
     """The first sentence of the description paragraph under a page's title.
 
     The style guide puts one H1 first, then an optional bold class line for a
-    frozen record, an operational runbook or a parked proposal, then the
+    frozen record or an operational runbook, then the
     paragraph that says what the document is. That paragraph is the source; a
     heading, a table, a list or a fenced block in its place means the page has
     no description, and that is an error rather than a guess.

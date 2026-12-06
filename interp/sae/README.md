@@ -27,5 +27,4 @@ Gemma 4 rows do not depend on it.
 ## Where the real docs live
 
 - [../../docs/interp/harvest-precision-and-resume.md](../../docs/interp/harvest-precision-and-resume.md) — the capture's storage precision, which bounds what an SAE can learn from it
-- [../../docs/interp/interp-scale-reference.md](../../docs/interp/interp-scale-reference.md) — SAE sizes and harvest budgets on this workstation
 - [../../docs/interp/investigations/p4_d3_sae_training_investigation.md](../../docs/interp/investigations/p4_d3_sae_training_investigation.md) — the frozen design decisions

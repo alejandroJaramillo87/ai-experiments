@@ -25,11 +25,10 @@ directory of owners rather than a reference. A count, a port, a path or a versio
 in the file that owns it and nowhere else, because a fact stated in two places is a fact
 that will disagree with itself. Every other page links the owner.
 
-**Four document classes, declared, not inferred.** A living reference describes the tree
+**Three document classes, declared, not inferred.** A living reference describes the tree
 as it is now and is corrected when the tree moves. A frozen record says what was decided or
 measured on a day and is never edited; drift is expected and correct. An operational
-runbook is executed, not read, and its commands must stay runnable. A parked proposal is a
-dated menu of unscheduled work. The class is stated in a bold line under the title
+runbook is executed, not read, and its commands must stay runnable. The class is stated in a bold line under the title
 (`.styles/DOCUMENTATION_STYLE.md`), and a frozen record is also findable by path: under an
 `investigations/` or `archive/` directory, or named `*_investigation.md`. The gates exempt
 exactly those paths, so a frozen record named anything else is gated as though it were

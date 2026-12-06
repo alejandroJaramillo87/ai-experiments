@@ -300,6 +300,30 @@ RETIRED: dict[str, tuple[str, str]] = {
         "and the CLI are all `interp`. Keyed on the path prefix, not the bare "
         "word, which stays correct English throughout the prose",
     ),
+    "tier-consolidation-proposal.md": (
+        "nothing; parked proposals and ideation pages left the tree on 2026-12-06, and the document class with them",
+        "the training tier's parked refactors",
+    ),
+    "continuous-learning-proposal.md": (
+        "nothing; parked proposals and ideation pages left the tree on 2026-12-06, and the document class with them",
+        "the parked continuous-learning goal",
+    ),
+    "optimizations/ideation": (
+        "nothing; parked proposals and ideation pages left the tree on 2026-12-06, and the document class with them",
+        "the four menus of optimization candidates",
+    ),
+    "docs/rust-harness/roadmap.md": (
+        "nothing; parked proposals and ideation pages left the tree on 2026-12-06, and the document class with them",
+        "the harness's parked work items",
+    ),
+    "training-scale-reference.md": (
+        "nothing; pages of unscheduled work left the tree on 2026-12-06",
+        "which training modes fit the workstation, for rungs that were never scheduled",
+    ),
+    "interp-scale-reference.md": (
+        "nothing; pages of unscheduled work left the tree on 2026-12-06",
+        "how those conclusions shaped an interpretability program that was never scheduled",
+    ),
     "docs/observability/roadmap.md": (
         "docs/observability/design-and-roadmap.md",
         "the operator-facing specification graduated into "
@@ -818,10 +842,6 @@ RETIRED: dict[str, tuple[str, str]] = {
         "docs/training/base/gemma-4-training.md",
         "docs/training gained one directory per rung on 2026-09-20; the page moved under base/",
     ),
-    "docs/training/training-scale-reference.md": (
-        "docs/training/base/training-scale-reference.md",
-        "docs/training gained one directory per rung on 2026-09-20; the page moved under base/",
-    ),
     "docs/training/sft_entry_point.md": (
         "docs/training/fine-tuning/sft_entry_point.md",
         "docs/training gained one directory per rung on 2026-09-20; the page moved under fine-tuning/",
@@ -855,39 +875,39 @@ RETIRED: dict[str, tuple[str, str]] = {
         "the Qwen3 twin of the stage-2 logit distillation card",
     ),
     "training/tune/distill.py": (
-        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover (docs/training/continuous-learning-proposal.md states the training tier's progression)",
+        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover",
         "the logit-tier KL trainer and the response-tier provenance",
     ),
     "training/data/distill.py": (
-        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover (docs/training/continuous-learning-proposal.md states the training tier's progression)",
+        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover",
         "the teacher top-K logprob cache reader and writer",
     ),
     "distill-e2b.yaml": (
-        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover (docs/training/continuous-learning-proposal.md states the training tier's progression)",
+        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover",
         "the online logit distillation reference recipe",
     ),
     "distill-logit-gemma-e2b.yaml": (
-        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover (docs/training/continuous-learning-proposal.md states the training tier's progression)",
+        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover",
         "the stage-2 logit distillation card",
     ),
     "distill-response-gemma-e2b.yaml": (
-        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover (docs/training/continuous-learning-proposal.md states the training tier's progression)",
+        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover",
         "the stage-1 response distillation card",
     ),
     "train-distill": (
-        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover (docs/training/continuous-learning-proposal.md states the training tier's progression)",
+        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover",
         "the make target and CLI verb that ran a distillation",
     ),
     "distill-cache": (
-        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover (docs/training/continuous-learning-proposal.md states the training tier's progression)",
+        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover",
         "the make target and CLI verb that built the logprob cache",
     ),
     "docs/training/distillation.md": (
-        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover (docs/training/continuous-learning-proposal.md states the training tier's progression)",
+        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover",
         "the living document for the F5 harness",
     ),
     "docs/verification/training/distillation-loop.md": (
-        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover (docs/training/continuous-learning-proposal.md states the training tier's progression)",
+        "nothing; distillation left the tree on 2026-09-18 because it produces no artifact with a known change for interp to recover",
         "the DL.0 to DL.5 runbook, retired the day it was written",
     ),
     "training/commands/promote_scorecard.py": (

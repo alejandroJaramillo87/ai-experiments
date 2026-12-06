@@ -78,8 +78,7 @@ expansion: 28.15 GiB peak on the workstation afterwards, with the ladder table i
 every digit. The residual is the map itself, still counted while its pages are resident.
 
 Halving the bytes read per token did *not* halve the time — 5%, at the same thread width —
-and the reason is recorded in
-[`rust-harness-optimization-candidates.md`](../optimizations/ideation/rust-harness-optimization-candidates.md):
+and the reason is that
 the engine sat at both its bandwidth ceiling and a scalar-compute floor at once, and this
 change moved only the first. That is a performance finding and not a precision one. Nothing
 above depends on it.
@@ -105,9 +104,7 @@ This is also a fidelity statement and not only a memory one. Interpretability ru
 substrate that stores what it studies is describing the same object its experiments are about.
 
 What remains resident beyond the weights themselves — the mapping they were copied out of —
-is a residency question rather than a dtype one, and is tracked in
-[`docs/optimizations/ideation/rust-harness-optimization-candidates.md`](../optimizations/ideation/rust-harness-optimization-candidates.md).
-Neither that nor anything else on that list changes the compute dtype.
+is a residency question rather than a dtype one, and does not change the compute dtype.
 
 **What would change this decision:** the harness acquiring a throughput obligation, or a CUDA
 backend whose numerics need diffing against a bf16 CPU path rather than an f32 one. Neither is

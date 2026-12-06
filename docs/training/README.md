@@ -34,18 +34,6 @@ Each directory's README is its index, and this table is generated from them.
 
 <!-- inventory:dirs:end -->
 
-Two parked proposals sit at this level: the rung after the three, and the refactors the
-three-rung trimming left for later.
-
-<!-- inventory:pages:start -->
-
-| Document | Covers |
-|----------|--------|
-| [continuous-learning-proposal.md](continuous-learning-proposal.md) | The long-term goal of this repository's training tier is a model that learns over time: weights that move as the model reads, at more than one rate, rather than static weights updated by a separate training run. |
-| [tier-consolidation-proposal.md](tier-consolidation-proposal.md) | When the tier was trimmed to its three rungs (SFT, continual pretraining, training from scratch; see [README.md](README.md)), the survey that guided the trimming also found duplication that a removal cannot fix, because both copies are load-bearing. |
-
-<!-- inventory:pages:end -->
-
 ## Progression
 
 The tier exists to produce artifacts with a known change that the rust harness serves
@@ -57,17 +45,14 @@ from scratch (the reference loop on the `pretrain-150m` and `pretrain-1b` recipe
 Phase 0 acceptance checks on the loop closed in
 [../verification/archive/from-scratch-loop.md](../verification/archive/from-scratch-loop.md)
 and are kept verified by `tests/hardware/test_from_scratch_loop.py`). Distillation and
-human-feedback training are out, for the reason the continuous-learning proposal states:
+human-feedback training are out:
 neither makes a claim about mechanism that the interp tier can test.
 
 The substrate the rungs share was built as Phase 0 (D1 through D10) and audited on
 2026-09-19; the fine-tuning harness was built as Phase 1 (F1 through F8) and audited on
 2026-09-20, which retired what no rung called. Both audits are in the records below. D8,
 FP8 enablement and the training benchmark harness, was never built: `precision.dtype`
-admits `bf16` only, and FP8 is deferred to a later rung as one measured change
-([base/training-scale-reference.md](base/training-scale-reference.md)). A benchmark
-harness, when it lands, adopts the shared report envelope in
-[../observability/report_schema.md](../observability/report_schema.md).
+admits `bf16` only.
 
 ## Design records
 
@@ -110,11 +95,9 @@ so read the record itself:
 | [phase0_completeness_audit_investigation.md](investigations/phase0_completeness_audit_investigation.md) | The 2026-09-19 audit of D1 through D10 against the design, the docs, the code, the tests, the runbooks, and the later tiers |
 | [phase1_completeness_audit_investigation.md](investigations/phase1_completeness_audit_investigation.md) | The 2026-09-20 audit of F1 through F8 against the design, the docs, the code, the tests, the runbook and the consumers in the later tiers, with the fifth question: is it still needed |
 
-Living documents with no design record: [base/gemma-4-training.md](base/gemma-4-training.md)
-and [base/training-scale-reference.md](base/training-scale-reference.md). Both are reference
-tables about the model and the hardware rather than accounts of an implementation, so neither
-had an investigation to produce it. The two proposals above are parked proposals, not living
-documents, and are edited only as their items graduate.
+Living document with no design record: [base/gemma-4-training.md](base/gemma-4-training.md).
+It is a reference table about the model rather than an account of an implementation, so it
+had no investigation to produce it.
 
 ## Related documentation
 

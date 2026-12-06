@@ -62,8 +62,8 @@ lists the container targets (`harness-build`, `harness-run`, `harness-serve`).
 
 ## Where the real docs live
 
-- [../docs/rust-harness/README.md](../docs/rust-harness/README.md) — the design, the
-  roadmap, and every page below
+- [../docs/rust-harness/README.md](../docs/rust-harness/README.md) — the design and
+  every page below
 - [../docs/rust-harness/testing.md](../docs/rust-harness/testing.md) — how the workspace
   is tested: the tiers, the gate, the contracts
 - [../docs/rust-harness/correctness-ladder.md](../docs/rust-harness/correctness-ladder.md) —

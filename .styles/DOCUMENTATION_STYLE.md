@@ -28,7 +28,7 @@ pipelines, no production/distributed-systems framing.
 
 ## Document class
 
-Every document belongs to one of four classes. The class decides whether drift against the
+Every document belongs to one of three classes. The class decides whether drift against the
 current repository is a bug to fix or a record to preserve, so it is stated in the document
 rather than inferred by whoever reads it next.
 
@@ -37,9 +37,8 @@ rather than inferred by whoever reads it next.
 | Living reference | Describes the tree as it is now | Correct it when the tree moves |
 | Frozen record | What was decided or measured on a day | Never edit the body; drift is expected and correct |
 | Operational | A runbook executed against the repository or the host | Keep the commands runnable; it has no reader to please. Entry ids follow `docs/verification/protocol.md` |
-| Parked proposal | A recorded menu of work that is not scheduled | Dated at authoring; edited only as items graduate out |
 
-Living reference is the default and carries no marker. The other three declare themselves in
+Living reference is the default and carries no marker. The other two declare themselves in
 a single bold line directly under the H1, before the description paragraph:
 
 ```markdown

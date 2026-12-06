@@ -180,8 +180,7 @@ stderr, a skip is by definition a pass, and without it a gate that had silently
 stopped exercising the Python side would look identical to one that exercised it.
 Tier 3 tests still require the workstation.
 
-The contracts themselves are in `schemas/` at the repository root. The roadmap
-and the design documents live in `docs/rust-harness/` there.
+The contracts themselves are in `schemas/` at the repository root. The design documents live in `docs/rust-harness/` there.
 
 ## What the pytest suite adds
 

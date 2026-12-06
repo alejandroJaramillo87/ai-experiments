@@ -21,7 +21,6 @@ user documentation (building, every flag, the artifact formats) is the site unde
 | [live-events.md](live-events.md) | Design for live visibility into a harness run in progress: the harness emits run-state events as JSONL through the existing observability contract, and the parent repository's observability tooling gains a small serve mode plus an HTML view that polls the event file. |
 | [observability.md](observability.md) | Design for building observability and debuggability into the `rust-harness` runtime as first-class code, rather than attaching external debuggers after the fact. |
 | [observation-frames.md](observation-frames.md) | A reference for what the harness's two interaction modes — the agent loop and chat mode — contribute to the training and interpretability programs, and for the feature bar that follows. |
-| [roadmap.md](roadmap.md) | The scheduled work for the rust harness and its interpretability seam, in five phases plus a parallel track. |
 | [runtime-design.md](runtime-design.md) | Design for a single-binary local coding harness written in Rust, with the LLM inference runtime linked in as a library crate rather than accessed over HTTP. |
 | [runtime-status.md](runtime-status.md) | The implemented surface of the workspace, layer by layer: the agent loop and everything above the forward pass, the hand-rolled f32 CPU backend and the Gemma 4 features it implements, the observability and context layers around it, the served endpoint and steering, and what the workstation runbook still holds open. |
 | [testing.md](testing.md) | How the workspace under `rust-harness/` is tested, tier by tier: the unit tests inside each source file, the integration tests that spawn the binaries, the correctness ladder that holds the engine to `transformers`, the conformance invariants every backend owes, the cross-language contract tests that hand written artifacts to the real Python readers, and the gate that runs the offline part of all of it on every push. |
@@ -35,20 +34,12 @@ this way, then [runtime-status.md](runtime-status.md) for what is implemented an
 workstation has verified, then [testing.md](testing.md) for how any of that is known: it
 routes to the ladder, the fixtures and the contracts. [command-line.md](command-line.md)
 is the behaviour behind the flags; [observability.md](observability.md) and
-[live-events.md](live-events.md) are the observability designs; [roadmap.md](roadmap.md)
-is the parked work.
-
-## Forward looking
-
-| Document | Description |
-|----------|-------------|
-| [rust-harness-optimization-candidates.md](../optimizations/ideation/rust-harness-optimization-candidates.md) | Recorded menu of x86 CPU backend optimizations, each blocked on host verification and a measured baseline |
+[live-events.md](live-events.md) are the observability designs.
 
 ## Backend phases
 
 The backend bring-up phases from the design, with where the workstation runbook stands on
-each. These lettered phases are not the R-numbered work items in [roadmap.md](roadmap.md);
-the two intersect only where a work item names a phase as a dependency. The entries cited
+each. The entries cited
 are in [../verification/rust-harness/rust-harness.md](../verification/rust-harness/rust-harness.md).
 
 | Phase | Deliverable | Acceptance check | State |

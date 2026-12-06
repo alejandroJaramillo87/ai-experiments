@@ -12,6 +12,15 @@ in [../../schemas/README.md](../../schemas/README.md). The two share no keys.
 The only point of contact is the metrics file, whose first record is built with
 `report_header("run_metrics")` and so must satisfy the envelope below.
 
+## Table of Contents
+
+<!-- toc:start -->
+
+1. [Envelope](#envelope)
+2. [Current emitters](#current-emitters)
+
+<!-- toc:end -->
+
 ## Envelope
 
 Every report is a JSON object whose header carries:
@@ -46,10 +55,3 @@ retired with no reader.
 Artifact manifests written through `interp/manifest.py` and the shard/dataset
 manifests share the `artifact`/`created` vocabulary but are directory
 contracts validated by their own consumers, not reports.
-
-## Future emitters
-
-The D8 train-bench harness (not implemented) and any JSON-emitting inference
-benchmark must adopt this envelope. Start from
-`common.reports.report_header(<report type>)` and validate the assembled
-report with `common.reports.validate_report` in the emitter's tests.

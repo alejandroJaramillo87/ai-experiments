@@ -4998,14 +4998,6 @@ Auditors receive the public manifest only`. The tamper arm's refusal is
 followed by the script's `[OK] tamper arm: check-seal refused the tampered
 copy (exit 1)`.
 
-**After this entry closes, implement the checkpoint-contract consolidation.**
-[docs/training/tier-consolidation-proposal.md](../../training/tier-consolidation-proposal.md)
-carries the plan and was gated, on 2026-09-19, on FT.train-resume, FT.export-merged and this entry
-having recorded output: those three Observed blocks are what the refactor
-must reproduce, and its acceptance check re-runs FT.train-resume and FT.export-merged against them.
-Do it before FT.capture, since the entries from here on read the export this entry
-and FT.heldout-eval produced and would otherwise be verified twice.
-
 Observed:
 
 First attempt (2026-09-26, after `git pull` to `c72c8da`; superseded,

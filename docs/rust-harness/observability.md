@@ -4,7 +4,7 @@ Design for building observability and debuggability into the `rust-harness`
 runtime as first-class code, rather than attaching external debuggers after the
 fact. Companion to the [runtime design](runtime-design.md); this
 document defines three implementation phases that precede the CUDA backend
-(roadmap phase A) and give it a debuggable reference to be validated against.
+(backend phase A) and give it a debuggable reference to be validated against.
 
 ## Table of Contents
 
@@ -31,8 +31,6 @@ document defines three implementation phases that precede the CUDA backend
 6. [Run-level records (obs contract)](#run-level-records-obs-contract)
 7. [Browsing harness runs](#browsing-harness-runs)
    1. [The dashboard](#the-dashboard)
-8. [Parked: CPU-served subagents](#parked-cpu-served-subagents)
-9. [Relation to the existing roadmap](#relation-to-the-existing-roadmap)
 
 <!-- toc:end -->
 
@@ -538,30 +536,3 @@ deliberately not charted: they are different quantities in different units, and
 a line drawn through them at consecutive rung indices would mean nothing. They
 are there to be read with `jq` and diffed between two runs. The table on stdout
 remains the ladder's answer.
-
-## Parked: CPU-served subagents
-
-Recorded for later, deliberately out of scope until phase 3 exists and its
-performance is measured.
-
-The idea: the main agent runs a large model on the GPU while subagents run a
-smaller model (E4B class) on the CPU. Subagents receive their task as text and
-encode it with their own tokenizer, so no cross-device KV transfer is needed —
-forking a GPU-resident KV cache to a CPU backend is explicitly rejected (it
-would force a full re-prefill and continue from non-identical numerics). The
-harness already permits the topology: `Agent` takes any `Generator`, and
-`SessionGenerator` binds a generator to whichever session and tokenizer it is
-constructed with, so heterogeneous agents are a constructor-site choice.
-
-The open question is whether the simple CPU backend reaches usable E4B decode
-speed; that is a measurement, not a design change, and is deferred.
-
-## Relation to the existing roadmap
-
-Phase 3 inserts as phase A-prime before the CUDA phase A in the
-[implementation roadmap](runtime-design.md#implementation-roadmap):
-the CPU backend is implemented and debugged first (sandbox-runnable,
-rr-recordable), and the CUDA backend is then validated against it via the
-phase 1 recorder in addition to the existing Tier 3 fixtures. Phases 1 and 2
-precede all backend work. The Tier 3 fixture generation and acceptance tests
-are unchanged.

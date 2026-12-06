@@ -24,8 +24,6 @@ Findings and external facts were last reviewed 2026-08-06.
    2. [Subagents: fork and interleave](#subagents-fork-and-interleave)
 6. [Model targeting](#model-targeting)
 7. [Architecture reconciliation](#architecture-reconciliation)
-8. [Implementation roadmap](#implementation-roadmap)
-9. [Risks and open questions](#risks-and-open-questions)
 
 <!-- toc:end -->
 
@@ -52,7 +50,7 @@ existing services. Parallel subagents
 are in scope through cooperative interleaving (see
 [Subagents](#subagents-fork-and-interleave)) rather than batched decode. Three
 results are expected to outlive the learning exercise: measured delta-prefill turn
-latency (roadmap phase B), reusable grammar-constrained tool-call decoding (phase
+latency (backend phase B), reusable grammar-constrained tool-call decoding (phase
 C), and KV cache forking for subagent spawn (phase E). Linking the runtime as a library gives the harness
 direct ownership of the KV cache across conversation turns, which no HTTP inference
 API exposes. The runtime is shaped by how an agent loop actually calls a model:
@@ -91,9 +89,7 @@ feature bar for future harness work — is recorded in
 - **No multimodality.** The vision components of Gemma 4 checkpoints are skipped at
   load time.
 - **No custom CUDA kernels in version 1.** The planned GPU tensor backend is
-  [Candle](https://github.com/huggingface/candle); kernel authorship is deferred to
-  the parked survey in
-  [future-optimizations.md](../optimizations/ideation/future-inference-optimizations.md).
+  [Candle](https://github.com/huggingface/candle); kernel authorship is deferred.
 - **No multi-provider abstraction.** One model family, hardcoded.
 
 ## Background
@@ -168,7 +164,7 @@ every sandbox test and by the binary, which loads it unconditionally behind
 [Candle](https://github.com/huggingface/candle) with the CUDA feature, targeting
 the RTX 5090; Candle provides safetensors loading and flash-attention bindings,
 and Blackwell (sm_120) support under CUDA 13 must be verified before that work
-starts (see [Risks](#risks-and-open-questions)). The runtime crate's `cuda` feature
+starts. The runtime crate's `cuda` feature
 is an empty placeholder until then. The two backends are separate implementations
 of the same `Model` trait rather than a fast path and a fallback: neither one
 degrades into the other at run time.
@@ -234,7 +230,7 @@ un-rewindable says so before it runs.
 Layers that share a donor's K/V store nothing and are excluded from both figures.
 The cache is allocated once per session and persists across turns. The expected
 win is turn latency proportional to the appended delta rather than the full
-transcript; the magnitude is unmeasured until phase B of the roadmap.
+transcript; the magnitude is measured in backend phase B.
 
 **Sampling and grammar.** Sampling runs on trimmed logits with temperature and
 top-p. In task mode the harness compiles one JSON grammar over every tool schema
@@ -458,80 +454,3 @@ which reports that the shared KV cache disables prefix cache reuse in llama.cpp 
 forces full prompt re-evaluation on every request. That last point is the phase B
 premise stated from the outside: delta prefill on this architecture requires owning
 the cache.
-
-## Implementation roadmap
-
-Each phase ends with an acceptance check. GPU checks are host-side: the human runs
-the stated command on the workstation and reports output back; the reported output
-is recorded verbatim.
-
-The runtime sits behind a `Model` trait with a scripted mock implementation, so the
-harness, scheduler, KV bookkeeping, grammar, and chat-template layers build and
-unit-test in a sandbox without a GPU. Phases C, D, and E are developed against the
-mock first; phases A and B swap in the real backend on the workstation.
-
-Before phase A, three observability phases (flight recorder, tracing, and an
-rr-debuggable CPU reference backend) land per the
-[observability design](observability.md); the CUDA backend is
-validated against the CPU reference in addition to the Tier 3 fixtures.
-
-| Phase | Deliverable | Acceptance check |
-|-------|-------------|------------------|
-| A | Load E4B from its checkpoint, single forward pass | Logits for a fixed prompt match the Hugging Face reference; the tolerance is f32 accumulation order, not quantization, because nothing on the load path rounds a weight |
-| B | Decode loop with persistent KV cache and delta prefill | Multi-turn script shows turn latency scaling with delta size, not transcript size; both paths measured |
-| C | Grammar-constrained tool-call sampling | Zero malformed tool calls over 200 consecutive forced tool-call generations |
-| D | Full harness loop (tools, permissions, sessions, streaming) | Scripted coding task (read file, edit, run test) completes end to end |
-| E | Subagent fork and interleave | Two-subagent scripted task shows spawn without prefix re-prefill and wall-clock overlap of one agent's tool execution with the other's generation |
-
-Performance numbers quoted before a benchmark run are estimates and must be
-labeled as such; measured results follow the repository benchmarking protocol.
-
-## Risks and open questions
-
-- **Candle on Blackwell.** sm_120 support under CUDA 13 in candle/cudarc is the
-  gating risk and is verified first, before any model work. A prior branch
-  (`claude/llm-runtime-sm120-wmrdz5`) may hold relevant findings.
-- **Candle Gemma 4 coverage.** Four months after the 2026-04-02 release, Candle support for
-  the new variants may be incomplete; the E4B layers may need direct implementation
-  rather than reuse of Candle model code. The CPU reference backend
-  (phase A-prime) is hand-rolled and does not depend on Candle; see the
-  [observability design](observability.md) for the recorded
-  decision.
-- **Tap seam parity.** The CPU backend exposes a residual-stream `Tap` seam
-  (interpretability capture and steering; see
-  [rust-harness-interp.md](../interp/rust-harness-interp.md)).
-  The CUDA backend must implement the same seam with identical semantics —
-  the layer output after the `layer_output_scale` multiply, delivered as
-  `Site::LayerOutput`, steering applied before the tap — which implies a
-  device-to-host copy per tapped layer; taps stay optional so the untapped
-  path pays nothing.
-
-  The seam now has a second fire site, post-softmax attention weights through
-  `Tap::on_attention`, and that one is materially harder on a GPU. The CPU
-  backend hands out a borrowed slice for free because it materializes a score
-  vector per query head; a tiled online-softmax kernel — which is what a
-  competitive CUDA attention is — never forms the distribution at all, so
-  there is nothing to borrow. Serving this site on CUDA therefore costs a
-  second, non-tiled attention path held bit-identical against the fast one,
-  in the sense `.styles/RUST_STYLE.md` means it: identical bits or a
-  different function with a different name. That is a real cost and it is
-  named here so it is priced when the backend is scheduled rather than
-  discovered during it. Refusing the site on CUDA is an acceptable outcome;
-  serving it from a path whose numerics differ from the serving path is not,
-  because the whole value of an in-band tap is that it observes the
-  arithmetic that actually ran.
-- **Chat template and tool-call format.** The exact Gemma 4 function-calling
-  convention must be taken from the model card and tokenizer config, not assumed
-  from Gemma 3.
-- **E-series architecture.** Resolved for the CPU backend: per-layer embeddings,
-  shared KV, dual RoPE and per-layer geometry are implemented and refused when
-  absent. See [docs/models/gemma-4.md](../models/gemma-4.md).
-- **VRAM fit.** The estimate must be rebuilt, because it was made against a Q8
-  model that is no longer loadable. E4B is served at its published BF16 width;
-  peak RSS after load on the CPU backend is about 14 GiB rather than the 28 a
-  map-and-copy cost (`checkpoint.rs`, measured). The 32GB RTX 5090 figure for
-  the CUDA backend is unmeasured and must be budgeted against that width plus
-  `kv::budget_bytes`, not against a quantized one.
-- **Model quality ceiling.** A 4.5B-effective local model is not a frontier coding
-  agent. The project's value is the harness-runtime seam — cache reuse, constrained
-  decoding, prefill behavior — not parity with hosted agents.
