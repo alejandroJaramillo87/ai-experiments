@@ -32,10 +32,7 @@ Read that before reading a tier's code as a description of what works.
 
 ## Where to read
 
-- **To build and run the harness or operate the interp tier**, read the documentation
-  site: [site/README.md](site/README.md) says how to serve it. It is written for a person
-  and does not overlap with the knowledge base.
-- **To change the repository**, read [docs/README.md](docs/README.md), the knowledge base.
+- **To use or change the repository**, read [docs/README.md](docs/README.md), the knowledge base.
   It is organized with agents as its first readers: one directory per topic, each with a
   README that indexes its pages, and every table of directories or pages rendered from the
   tree.
@@ -59,7 +56,6 @@ entry points and its traps.
 | [rust-harness/](rust-harness/README.md) | The Rust workspace: a single binary that answers a prompt, holds a chat or serves an OpenAI-shaped endpoint, with the Gemma 4 inference runtime linked in as a library crate, and the correctness ladder that holds that runtime to `transformers`. |
 | [schemas/](schemas/README.md) | The contracts the Rust harness (`/rust-harness/`) and the Python tiers (`/interp/`, `/common/`, `/training/`) agree on, one JSON file each, with the tests that enforce it named inside. |
 | [scripts/](scripts/README.md) | Host-side operational tooling: workstation provisioning and updates, the GPU preflight gates, benchmarking, agent-tooling checks, model header transcripts, the documentation gates and one browser check. |
-| [site/](site/README.md) | The user-facing documentation site for the repository's tiers, built with Docusaurus. |
 | [tests/](tests/README.md) | The whole-repository pytest suite: unit and branch tests for the three Python packages, the shell scripts under `scripts/` driven as subprocesses, the agent tooling and Make targets, the documentation gates, the model header transcripts, and a hardware tier that runs only on the workstation. |
 | [training/](training/README.md) | The training tier: the Python package that fine-tunes a Gemma 4 base on this workstation, exports the result as the merged HF checkpoint the rust harness serves and the interp tier captures from, and evaluates it against its base. |
 

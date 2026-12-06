@@ -22,7 +22,7 @@ disagrees with it, the recipe is right.
 
 ## What it runs
 
-Nineteen steps, cheapest first, failing on the first error:
+Seventeen steps, cheapest first, failing on the first error:
 
 1. `ruff format --check .` — formatting.
 2. `ruff check .` — lint.
@@ -57,16 +57,7 @@ Nineteen steps, cheapest first, failing on the first error:
     block carries a `$ ` prompt marker, because a pasted `$ make quality` fails as a command
     named `$`. Reads neither `console` transcripts nor a runbook's Observed blocks, and skips
     frozen records.
-15. `scripts/docs/check_site_reference.py` — fails when a generated reference page under
-    `site/docs/rust-harness/reference/` disagrees with the flag table it was rendered from:
-    a binary with no page, a page for no binary, or a flag its page does not show. Runs
-    without cargo or node; `make site-check` is the workstation form that regenerates and
-    diffs.
-16. `scripts/docs/check_site_interp_reference.py` — the same check for the interp verbs
-    under `site/docs/interp/reference/`, whose pages are rendered from the CLI's argparse
-    parser. Reads the command modules as text, so it needs no Python environment beyond
-    the interpreter.
-17. `scripts/docs/check_inventory.py` — fails when a generated README table disagrees
+15. `scripts/docs/check_inventory.py` — fails when a generated README table disagrees
     with the tree it was rendered from: a test directory's table with its modules'
     docstrings and test counts, a package's with its modules, a scripts directory's with
     its header comments, a hub's with its children's READMEs, a documentation directory's
@@ -75,21 +66,18 @@ Nineteen steps, cheapest first, failing on the first error:
     `scripts/docs/gen_inventory.py` and prints the diff, and fails when a directory under
     `tests/`, `training/`, `common/`, `scripts/`, `interp/` or `rust-harness/` has no README
     with a table, or a directory under `docs/` lacks the table its shape needs.
-18. `scripts/docs/check_toc.py` — fails when a document's generated table of contents
+16. `scripts/docs/check_toc.py` — fails when a document's generated table of contents
     disagrees with its H2 and H3 headings, or when a living document over 500 words with
     four or more sections carries none. It regenerates the list in memory with
     `scripts/docs/gen_toc.py` and prints the diff; frozen records, READMEs, the
-    definitions under `.claude/` and the site's pages are never asked for one.
-19. `shellcheck --severity=warning` — shell scripts, enumerated with `find`.
+    definitions under `.claude/` are never asked for one.
+17. `shellcheck --severity=warning` — shell scripts, enumerated with `find`.
 
-Then two chained gates. The rust-harness gate runs when that directory exists,
+Then one chained gate. The rust-harness gate runs when that directory exists,
 `make -C rust-harness quality`: five offline steps and the cross-language contract tests,
 documented in [../rust-harness/testing.md](../rust-harness/testing.md) and not repeated
 here, with the rule that a green run must be read for `[SKIP]` lines rather than trusted by
-exit code. After it, `make site-build` builds the documentation site under `site/` and skips
-itself with `[SKIP]` when `site/node_modules` is absent, as in a fresh sandbox, where
-installing them would need the network. With the dependencies present the build is offline
-and fails on a broken link or anchor.
+exit code.
 
 Steps 5 and 6 are complementary rather than redundant. The reference check asks whether a
 cited path exists, which requires classifying a token as a path claim — and that classifier
@@ -142,7 +130,7 @@ Prefer `mypy --no-incremental` when the result matters: a warm `.mypy_cache` mak
 incremental run non-deterministic, and the same command can pass incrementally while failing
 under `--no-incremental`.
 
-What stays workstation-only is the lock check above, the site build in a fresh sandbox, GPU
+What stays workstation-only is the lock check above, GPU
 work, the service healthchecks, and anything under `/mnt/ai-data`. **Re-run `make quality`
 on the workstation before every push regardless: the sandbox proves the code, not the
 hardware.**

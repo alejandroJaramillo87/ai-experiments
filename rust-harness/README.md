@@ -59,6 +59,22 @@ lists the container targets (`harness-build`, `harness-run`, `harness-serve`).
   workstation; the offline half, Tier T against a tiny `transformers`-authored fixture,
   is in `cargo test`.
 
+## Base or instruction-tuned checkpoint
+
+Choose by whether the workflow reads the reply. A base checkpoint (`gemma-4-E4B`)
+continues a prompt as a document and never answers it, which is correct for a model that
+was not instruction-tuned. An instruction-tuned one (`gemma-4-E2B-it`) answers.
+
+| Workflow | Checkpoint | Where the repository does this |
+|----------|------------|--------------------------------|
+| Measures the forward pass or the harness mechanics: the ladder, `layer-diff`, `checkpoint-info`, `--status`, activation and attention capture, session resume, compaction | base | `e4b_checkpoint()` in `tests/hardware/conftest.py`, used by every hardware test except the interp chain |
+| Reads the reply: a one-prompt answer, a chat, a refusal probe or steering direction, the steering scorecard | instruction-tuned | `e2b_it_checkpoint()`, used by `tests/hardware/test_interp_chain.py`; the steering example in `docs/interp/writeback.md` |
+
+The harness renders every prompt through the Gemma 4 chat template compiled into
+`harness/src/template.rs`, base checkpoint included; no template is read from the
+checkpoint. Both checkpoints above carry audio and vision towers, and the hardware tests
+load each with `--text-only`; without the flag the backend refuses a multimodal checkpoint.
+
 ## Where the real docs live
 
 - [../docs/rust-harness/README.md](../docs/rust-harness/README.md) — the design and
@@ -73,6 +89,4 @@ lists the container targets (`harness-build`, `harness-run`, `harness-serve`).
   what is implemented and what the workstation has verified
 - [../docs/verification/rust-harness/rust-harness.md](../docs/verification/rust-harness/rust-harness.md) —
   the workstation runbook, entry by entry
-- [../site/README.md](../site/README.md) — the user documentation: building, every
-  flag, the run records and the artifact formats
 - [../schemas/README.md](../schemas/README.md) — the contracts shared with the Python tiers

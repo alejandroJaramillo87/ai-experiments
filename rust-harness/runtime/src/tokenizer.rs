@@ -55,14 +55,14 @@ pub const CHAT_TEMPLATE_VERSION: u32 = 2;
 /// name what it looked for:
 ///
 ///   1. `explicit` — a caller that knows better, from `--tokenizer`.
-///   2. `<model without extension>.tokenizer.json` — the fixture pair the
-///      tiny-model bin writes.
-///   3. `tokenizer.json` beside the model, which is how a published checkpoint
-///      directory is laid out.
+///   2. `tokenizer.json` inside `model`, when `model` is a directory, which
+///      is how a published checkpoint is laid out.
+///   3. `<model without extension>.tokenizer.json` — a tokenizer written as a
+///      sibling of the model path.
+///   4. `tokenizer.json` in the parent of `model`.
 ///
-/// Candidate 3 is what will survive once the loader takes a directory rather
-/// than a file; candidate 2 exists because the weights are still a single GGUF
-/// while the tokenizer is already a sibling JSON.
+/// Candidate 2 is probed before 3 so a sibling file of the same name cannot
+/// shadow the checkpoint's own tokenizer.
 pub fn resolve_tokenizer(model: &Path, explicit: Option<&Path>) -> Result<PathBuf> {
     if let Some(path) = explicit {
         ensure!(

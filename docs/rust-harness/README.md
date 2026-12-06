@@ -6,7 +6,7 @@ runs a local Gemma 4 checkpoint, with the inference runtime linked in as a libra
 This directory holds documentation only. The workspace lives at `/rust-harness`, and its
 README routes to the three crates and the fixtures, each with a table of its sources and
 tests rendered from the tree. Verification records live in `/docs/verification/`, and the
-user documentation (building, every flag, the artifact formats) is the site under `/site/`.
+artifact formats shared with the Python tiers are the contracts under `/schemas/`.
 
 ## Pages
 

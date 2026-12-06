@@ -132,8 +132,8 @@ RETIRED: dict[str, tuple[str, str]] = {
         "the memfit hardware mirror left with the calculator; the step measurement lives in tests/hardware/test_step_qlora.py",
     ),
     "site/scripts/gen-cli-reference.sh": (
-        "scripts/docs/gen_site_reference.py",
-        "the site's reference generator moved from a bash script that pasted --help into a fenced block to a Python script beside the gate that checks its output, because the pages became a usage line plus one table per help section and that parse deserved a unit test under tests/docs/",
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; each binary's --help is the flag reference",
     ),
     "hugepages/README.md": (
         "docker/llama-cpu/hugepages/README.md",
@@ -936,11 +936,11 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing; removed with the Neuronpedia harness",
         "the platform runbook: port map, bring-up, concurrency matrix, pin-bump "
         "procedure. The workbench it was indexed as covering is documented by "
-        "docs/interp/writeback.md and the site guides",
+        "docs/interp/writeback.md",
     ),
     "site/docs/interp/guides/neuronpedia.md": (
         "nothing; removed with the Neuronpedia harness",
-        "the site guide, with its sidebar entry",
+        "the guide for the Neuronpedia harness",
     ),
     "/mnt/ai-data/interp/neuronpedia": (
         "nothing; removed with the Neuronpedia harness",
@@ -1212,16 +1212,68 @@ RETIRED: dict[str, tuple[str, str]] = {
         "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
     ),
     "first-agent-session.md": (
-        "site/docs/rust-harness/getting-started/first-run.md",
+        "nothing",
         "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
     ),
     "guides/agent-session.md": (
-        "site/docs/rust-harness/guides/sessions.md",
+        "nothing",
         "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
     ),
     "permissions-yaml.md": (
         "nothing",
         "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "site/README.md": (
+        "docs/README.md",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "site/docs/": (
+        "docs/",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "site/sidebars.js": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "make/site.mk": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "site-gen": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "site-build": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "site-check": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "site-serve": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "site-install": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "gen_site_reference.py": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "check_site_reference.py": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "gen_site_interp_reference.py": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
+    ),
+    "check_site_interp_reference.py": (
+        "nothing",
+        "the documentation site left the tree on 2026-12-06; docs/ and the READMEs are the documentation, --help is the flag reference and schemas/ holds the artifact formats",
     ),
 }
 
@@ -1297,9 +1349,6 @@ PRUNE_DIRS = {
     # pytest's tmp_path base when the default temp dir is noexec (the agent
     # sandbox; see tests/conftest.py). Generated fixtures, not our text.
     ".pytest-tmp",
-    # Docusaurus's cache under site/, gitignored and rebuilt by every site build;
-    # it carries a JSON copy of each page, including pages since deleted.
-    ".docusaurus",
 }
 
 # Extensions worth reading. Anything textual that can name a file.

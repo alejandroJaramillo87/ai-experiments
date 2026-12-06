@@ -256,6 +256,16 @@ cargo run -p runtime --bin activation-capture -- \
   an LF dataset and differ on a CRLF one, and a test asserts both halves so a
   one-sided change to either hashing domain fails rather than silently
   reinterpreting the manifests already on disk.
+- The manifest is written last. Both writers delete a stale `manifest.json`
+  before writing `examples.jsonl` and the shards, and write the new one only
+  after every shard is on disk; the harness writes `manifest.json.tmp` and
+  renames it. A directory without a manifest is an interrupted capture, and
+  `load_manifest` refuses it.
+- The shard bytes differ between writers; the arrays do not. The harness
+  stores npz members uncompressed with zeroed zip timestamps
+  (`runtime/src/npz.rs`), so identical activations produce identical files.
+  `interp/probes/capture.py` writes with `np.savez_compressed`. `np.load`
+  reads both.
 
 The key set is not maintained twice by hand any more:
 `schemas/activation_capture.manifest.json` declares the 15 shared keys plus

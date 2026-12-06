@@ -14,7 +14,7 @@ three different amounts of ground, and the cheapest is the one everyone reaches 
 | Command | Runs | Proves | Where |
 |---------|------|--------|-------|
 | `make test` | the pytest suite with the hardware tiers deselected | the code agrees with its tests, in whichever environment tier the `[TIER]` line reports | workstation and sandbox |
-| `make quality` | format, lint, types, the lockfile, fourteen documentation gates, shellcheck, the rust gate, the site build; never pytest | the code builds and the documentation resolves against the tree | workstation and sandbox, with one `[SKIP]` in the sandbox |
+| `make quality` | format, lint, types, the lockfile, twelve documentation gates, shellcheck, the rust gate; never pytest | the code builds and the documentation resolves against the tree | workstation and sandbox, with one `[SKIP]` in the sandbox |
 | `make quality-full` | `quality`, then `test`, then the `hw_smoke` tier; `HW=full` and `HW=e4b` add the deeper tiers | the hardware does what the sandbox halves assumed | workstation only; refuses elsewhere |
 
 Neither gate measures whether the inference engine computes the right numbers. That is
@@ -32,7 +32,6 @@ Each layer has one command and one owner. Read the owner, not this table.
 | Documentation gates | `scripts/docs/check_*.py` | every path, target, count, id, entry and generated table in the docs agrees with the tree | [doc-gates.md](doc-gates.md) |
 | Shell | `shellcheck --severity=warning` | every `*.sh` in the tree, enumerated with `find` | [quality-gate.md](quality-gate.md) |
 | Rust gate | `make -C rust-harness quality` | fmt, clippy, the lockfile, rustdoc and `cargo test`, including the cross-language contract tests | [../rust-harness/testing.md](../rust-harness/testing.md) |
-| Site build | `make site-build` | every link and anchor on the documentation site resolves | [quality-gate.md](quality-gate.md) |
 | The pytest suite | `make test` | unit and branch tests for `common/`, `training/` and `interp/`, the scripts driven as subprocesses, the model transcripts, the agent tooling, the documentation gates | [test-suite.md](test-suite.md) |
 | Hardware tiers | `make quality-full`, `HW=full`, `HW=e4b`; one subsystem at a time with `make hardware-tests SUITE=<subsystem>` | the workstation halves of the verification entries, on the real GPU, RAM, disk and checkpoints | [hardware-tiers.md](hardware-tiers.md) |
 | Correctness ladder | `make -C rust-harness ladder` | the harness's numbers against `transformers`, rung by rung | [hardware-tiers.md](hardware-tiers.md) |

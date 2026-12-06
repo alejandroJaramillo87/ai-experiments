@@ -95,7 +95,7 @@ prompt is tagged `console`.
 
 ## The gates
 
-Fourteen scripts under `scripts/docs/` run in `make quality`, in this order, cheapest first.
+Twelve scripts under `scripts/docs/` run in `make quality`, in this order, cheapest first.
 Each fails the build on its finding and prints the file, the line and the remedy.
 
 | Gate | Fails when |
@@ -110,14 +110,11 @@ Each fails the build on its finding and prints the file, the line and the remedy
 | `check_surface_census.py` | a rust-harness binary or flag appears in no runbook |
 | `check_group_pin_parity.py` | one package carries two different exact pins in `pyproject.toml` |
 | `check_command_prompts.py` | a command block carries a shell prompt marker |
-| `check_site_reference.py` | a generated rust-harness reference page disagrees with the `Flag` literals it came from |
-| `check_site_interp_reference.py` | a generated interp reference page disagrees with the argparse literals it came from |
 | `check_inventory.py` | a generated README table disagrees with the tree, or a directory under a hub has no README with one |
 | `check_toc.py` | a generated table of contents disagrees with its document's headings, or a living document over the threshold carries none |
 
-Four generators feed them: `gen_site_reference.py` and `gen_site_interp_reference.py`
-through `make site-gen`, and `gen_inventory.py` and `gen_toc.py` by hand on the README or
-the document that changed. Each
+Two generators feed them, `gen_inventory.py` and `gen_toc.py`, run by hand on the README
+or the document that changed. Each
 gate has a test of the same name under `tests/docs/` that pins its classifier on the real
 tokens that motivated each rule and ends with the gate run over the whole repository, so a
 stale document fails `make test` as well as `make quality`.

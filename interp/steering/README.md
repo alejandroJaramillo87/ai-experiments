@@ -31,4 +31,4 @@ the probe sets are: a capture's dataset hash must resolve to a commit.
 
 - [../../docs/interp/writeback.md](../../docs/interp/writeback.md) — extract, serve and score, in order
 - [../../docs/interp/rust-harness-interp.md](../../docs/interp/rust-harness-interp.md) — the R10 format change and the layer-numbering seam
-- [../../site/docs/formats/control-vector-artifact.md](../../site/docs/formats/control-vector-artifact.md) — the artifact format for a reader outside this tree
+- [../../schemas/control_vector_artifact.json](../../schemas/control_vector_artifact.json) — the artifact format contract

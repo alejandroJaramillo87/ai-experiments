@@ -118,6 +118,9 @@ Capture is a workbench batch job (bf16, transformers forward hooks); training is
 deterministic text-hash split (re-captures cannot leak test data). The dataset ships in
 git ([`interp/probes/prompts/`](../../interp/probes/prompts/README.md)) so a probe is
 reproducible from a commit, and the capture manifest records its content hash.
+Training keeps the layer with the best validation AUROC, and its decision threshold
+is the median of that layer's validation-set probabilities
+(`interp/probes/train.py`), so about half the validation examples score above it.
 
 **Pass `--model` a local checkpoint directory, not a Hugging Face repo id, and spell it
 the way the container sees it** -- `/app/models/...`, where
@@ -158,6 +161,50 @@ messages, the response text, token counts, latency, status, and -- this is the
 part a proxy could not supply -- the probe scores taken while answering. A
 failed generation records a partial record with `error` set. Retention is 30
 days, enforced by the monitor preamble.
+
+The record, as `RequestRecord` in `rust-harness/harness/src/interplog.rs`
+defines it and `record_request` in `rust-harness/harness/src/server.rs` fills it:
+
+| Field | Contents |
+|-------|----------|
+| `timestamp` | UTC time the record was written, `YYYY-MM-DDTHH:MM:SS.mmmZ`; the pattern `interp/probes/monitor.py` parses with a strict `strptime` |
+| `target_service` | `harness`, also the directory name under the log root |
+| `model` | the `--model` path as given |
+| `messages` | the request's messages |
+| `response_text` | the reply; null when generation failed |
+| `usage` | `prompt_tokens`, `completion_tokens`, `total_tokens`; null when generation failed |
+| `latency_s` | seconds from before the generation lock was taken to the end of generation, so time queued behind another request is included |
+| `status_code` | 200, or 500 when generation failed |
+| `error` | `generation failed: <cause>`, or null |
+| `probe` | the `probe` block below, or null when no probe is loaded |
+
+Only requests that reach generation are recorded. A request refused with 400
+(malformed JSON, `stream: true`, empty `messages`, an unknown role, an
+out-of-range sampling value) writes nothing.
+
+The `probe` block is drained once per request while the generation lock is
+held, so everything in it belongs to that request:
+
+| Field | Contents |
+|-------|----------|
+| `name`, `layer`, `site`, `threshold` | the loaded probe's identity and decision threshold |
+| `scored` | positions of the probe's layer scored during the request |
+| `position_first` | lowest position the tap reported; null when nothing was scored |
+| `max_score` | highest score over every scored position; null when nothing was scored. The per-request statistic the monitor's distribution is built from |
+| `flags` | one `{position, score}` per position scored strictly above `threshold` |
+
+Positions are absolute positions in the session's KV cache, not offsets into
+the request: a flag's offset within the request is `position - position_first`.
+Each record is written as one line and flushed before the next request, so a
+killed server keeps every record it wrote.
+
+The file name is the UTC date at write time. Each append compares the current
+UTC day with the open file's, so a server running past midnight UTC starts the
+next day's file on its first request after midnight. Retention keys off that
+filename date, not file modification time or record timestamps: `probe-monitor`
+reads its window first, then deletes every `YYYY-MM-DD.jsonl` in `--log-dir`
+whose date is earlier than the UTC date 30 days ago (`enforce_retention`,
+`RETENTION_DAYS` in `interp/probes/monitor.py`).
 
 Two environment variables control it, both empty by default so a served run
 observes nothing unless interp asks:
