@@ -3,8 +3,8 @@ set -e
 
 # The training container's entrypoint: echo the environment, then exec the given command
 # (Phase 0 D1).
-# Thin: echo the environment, then exec the given command. Unlike the inference
-# entrypoints this starts no server: the container is a batch/interactive job runner,
+# Thin: echo the environment, then exec the given command. Unlike the vllm-gpu
+# entrypoint this starts no server: the container is a batch/interactive job runner,
 # invoked via `docker compose -f docker-compose.training.yaml run --rm training <cmd>`.
 
 # Color and helper setup (following BASH_OUTPUT_STYLE.md)

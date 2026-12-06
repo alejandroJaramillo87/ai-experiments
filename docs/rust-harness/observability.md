@@ -308,7 +308,7 @@ deferred to the real-model work, where cache size matters.
 
 The CPU backend makes no serving claim. Estimated decode speed on the
 Ryzen 9950X is bandwidth-bound and low (single-digit tokens/second for large
-models; estimates only, per the benchmarking protocol). Its two jobs are:
+models; estimates only). Its two jobs are:
 
 1. Be the reference implementation the CUDA backend is diffed against through
    the phase 1 recorder, complementing the Tier 3 logit-matching fixture test.

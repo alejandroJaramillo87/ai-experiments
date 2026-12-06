@@ -3,7 +3,8 @@
 The interpretability tier: linear probes (capture, train, evaluate, export, monitor),
 steering-vector extraction and steered serving, and model organism generation, verification
 and sealing.
-Invoked as `python -m interp <verb>`, each verb as one command in the workbench container.
+Invoked as `python -m interp <verb>`: the GPU verbs run as one command in the workbench
+container, and the verbs that load no model run on the host.
 
 ## Layout
 

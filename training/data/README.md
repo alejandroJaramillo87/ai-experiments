@@ -1,7 +1,7 @@
 # training/data
 
 Everything between a corpus and a fine-tuning example. In order of use: the teacher harness
-that writes a corpus through the inference services, the tokenizer loader, and the
+that writes a corpus through a serving endpoint (`vllm-gpu` for the teacher), the tokenizer loader, and the
 chat-and-instruction preparation that renders and masks supervised fine-tuning examples.
 
 `sft.py` is the correctness surface a fine-tune depends on most: every label is decided as

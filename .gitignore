@@ -62,7 +62,6 @@ scripts/optimizations/copy_to_hugetlbfs
 # It also makes the transformers-authored fixture possible at all. That one is
 # built by torch and cannot be regenerated in the sandbox, so committing its
 # weights is the only way the sandbox can check anything against it.
-!rust-harness/fixtures/*.gguf
 !rust-harness/fixtures/**/*.safetensors
 
 # Tier E ladder references: real-checkpoint captures at a 262144-wide vocab run

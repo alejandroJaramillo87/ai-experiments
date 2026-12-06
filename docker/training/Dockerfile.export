@@ -57,7 +57,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
         omegaconf==2.3.1 \
         xxhash==3.5.0
 
-# Non-root user (repo-standard line, matches the inference images)
+# Non-root user (repo-standard line, matches docker/vllm-gpu/Dockerfile.vllm-gpu)
 RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser
 
 ENV HF_HOME=/app/cache

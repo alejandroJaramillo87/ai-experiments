@@ -66,7 +66,7 @@ services:
       # reaching the hub that should not be.
       - /app/cache:size=2G,mode=1777
     volumes:
-      # Base models mounted read-only, exactly as the inference services mount them
+      # Base models mounted read-only, exactly as vllm-gpu mounts them
       - /mnt/ai-data/models/:/app/models:ro
       # The datasets half of the persistent cache, under the tmpfs HF_HOME above.
       # lm-evaluation-harness loads its task datasets by hub id with no revision
@@ -168,7 +168,7 @@ services:
       - /tmp:size=2G,mode=1777
       - /app/cache:size=8G,mode=1777  # HF cache for adapter-merge base downloads
     volumes:
-      # Base models read-only, exactly as the inference services mount them
+      # Base models read-only, exactly as vllm-gpu mounts them
       - /mnt/ai-data/models/:/app/models:ro
       # Narrow rw window for exported checkpoints (resolved D7 decision 1)
       - /mnt/ai-data/models/trained:/app/models/trained:rw

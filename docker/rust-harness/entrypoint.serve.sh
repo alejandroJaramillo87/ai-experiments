@@ -8,9 +8,9 @@
 # service needs this, because docker compose has no way to pass a flag
 # conditionally.
 #
-# Each of the four variables below omits its flag when empty. The names are
-# fixed by interp/steering/wiring.py's steering_env, which emits exactly
-# these, and by make steer-up, which passes them through.
+# Each of the five variables below omits its flag when empty. The three
+# CONTROL_VECTOR names are fixed by interp/steering/wiring.py's steering_env,
+# which emits exactly these, and by make steer-up, which passes them through.
 
 set -euo pipefail
 

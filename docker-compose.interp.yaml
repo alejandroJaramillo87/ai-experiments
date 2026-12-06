@@ -1,7 +1,7 @@
 # docker-compose.interp.yaml
 #
 # Interpretability workbench (interp Phase 0 I1). Kept in a separate compose file so `make up`
-# never starts it: interp jobs and the GPU inference services must not run
+# never starts it: interp jobs and the GPU inference service must not run
 # concurrently (one GPU consumer at a time, per AGENTS.md). The concurrency check itself lives in scripts/interp/preflight.sh, run by
 # the make targets before anything starts.
 #
@@ -50,7 +50,7 @@ services:
       - .:/workspace:rw
       # Heavy artifacts and the HF cache: weights land on NVMe once, never in git
       - /mnt/ai-data/interp:/mnt/ai-data/interp:rw
-      # Parity with the inference services, for later phases reading served GGUFs' provenance
+      # The models tree read-only, as vllm-gpu mounts it
       - /mnt/ai-data/models:/app/models:ro
       # The shared D9 run lock (write) and organism checkpoints (read) live under the
       # training tree

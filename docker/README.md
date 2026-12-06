@@ -24,7 +24,8 @@ that builds from it.
 ## Traps
 
 **Not every stack starts with `make up`.** The rust-harness stack uses a separate compose
-file and is deliberately excluded — it is an interactive tool, not a service. `make clean`
+file and is deliberately excluded: `harness` is an interactive tool, and `harness-serve` is
+started by `make harness-serve`. `make clean`
 is scoped to the inference compose file; `make prune` is host-wide and destructive.
 
 **Only one GPU consumer runs at a time.** `vllm-gpu`, training, and interp contend for the

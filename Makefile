@@ -29,7 +29,7 @@ MAX_JOBS ?= 4
 NVCC_THREADS ?= 2
 
 # The inference stack's compose file. Named here rather than in one domain file because
-# four of them consume it (services, ops, interp, cleanup), matching the per-tier
+# three of them consume it (services, ops, cleanup), matching the per-tier
 # convention set by TRAIN_COMPOSE, INTERP_COMPOSE, and HARNESS_COMPOSE.
 #
 # Every invocation must pass `-f $(INFER_COMPOSE)`. Compose auto-discovers only its four

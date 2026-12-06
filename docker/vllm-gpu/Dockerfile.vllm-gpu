@@ -170,7 +170,7 @@ ENV PYTORCH_ALLOC_CONF=expandable_segments:True,garbage_collection_threshold:0.9
 # =============================================================================
 # RTX 5090 Blackwell Optimizations (EXPERIMENTAL)
 # These settings are documented but may require testing for vLLM compatibility
-# Uncomment to enable based on your benchmarking results
+# Uncomment only after measuring the effect on this card
 # =============================================================================
 
 # 96MB L2 cache on RTX 5090

@@ -34,7 +34,7 @@ LABEL description="Training environment for RTX 5090 Blackwell / Ryzen 9950X Zen
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
 
-# Blackwell sm_120 target, matching the inference GPU images
+# Blackwell sm_120 target, matching docker/interp/Dockerfile.interp
 ENV TORCH_CUDA_ARCH_LIST="12.0"
 ENV CUDA_ARCHITECTURES=120
 
@@ -98,7 +98,7 @@ ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
 ENV NVIDIA_REQUIRE_CUDA="cuda>=13.0"
 
-# Non-root user (repo-standard line, matches the inference images)
+# Non-root user (repo-standard line, matches docker/vllm-gpu/Dockerfile.vllm-gpu)
 RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser
 
 # Offline enforcement: a training run must never reach the hub. Assets are staged
@@ -107,7 +107,7 @@ RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Ap
 # These are set at the environment level rather than by passing local_files_only=True
 # at each call site, because the call sites are not all reachable: lm_eval loads its
 # own model and downloads its own task datasets (training/eval/lmeval.py:106), and
-# datasets.load_dataset is invoked from four places. The per-call local_files_only
+# datasets.load_dataset is invoked from two first-party places. The per-call local_files_only
 # arguments are still passed where possible, but only to turn a hung download into a
 # clear Python error -- these variables are what actually closes the door.
 ENV HF_HUB_OFFLINE=1

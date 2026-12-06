@@ -17,7 +17,7 @@ print_error() { printf "${RED}[ERROR]${NC} %s\n" "$*"; }
 print_info()  { printf "${CYAN}[INFO]${NC} %s\n" "$*"; }
 print_run()   { printf "${BLUE}[RUN]${NC} %s\n" "$*"; }
 
-# Storage bootstrap (idempotent; mirrored host-side by `make interp-dirs`). hf-cache backs
+# Storage bootstrap (idempotent; a subset of what `make interp-dirs` creates on the host). hf-cache backs
 # HF_HOME so model weights land on NVMe once and never in the image or the repository.
 INTERP_ROOT=/mnt/ai-data/interp
 if [[ -d "$(dirname "$INTERP_ROOT")" ]]; then

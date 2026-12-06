@@ -14,8 +14,8 @@
 # or directly: docker compose -f docker-compose.rust-harness.yaml run --rm harness ...
 #
 # The container is for reproducibility, not sandboxing: the binary is fully
-# local, and reads models from the same read-only mount the inference
-# services use. `harness` therefore takes `network_mode: none`;
+# local, and reads models from the same read-only mount vllm-gpu
+# uses. `harness` therefore takes `network_mode: none`;
 # `harness-serve` cannot, because a published port needs a network, and it
 # binds loopback only.
 #
@@ -78,7 +78,7 @@ services:
       - ALL
     read_only: true
     working_dir: /work
-    # Loopback only, as every other inference service binds -- enforced by
+    # Loopback only, as vllm-gpu binds -- enforced by
     # this mapping rather than by the server, which binds 0.0.0.0 inside the
     # container (see HARNESS_BIND below). `network_mode: none` on the
     # interactive service above is not an option here: a published port needs
