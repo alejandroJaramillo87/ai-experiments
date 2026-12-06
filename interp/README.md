@@ -34,8 +34,8 @@ exploratory work and as host-driven CLI commands for batch jobs.
 
 `cli.py` lists one module per verb in `COMMAND_MODULES`; each exposes `configure(sub)` and
 a handler, and `common.obs.dispatch` wraps the run so every invocation gets a run id, an
-event file and a catalog row. The site's interp reference pages are rendered from these
-parsers by `make site-gen`, so a new verb is documented by being registered.
+event file and a catalog row. `python -m interp <verb> --help` prints each verb's flags
+from these parsers, so a new verb is documented by being registered.
 
 | Verb | Module | Make target |
 |------|--------|-------------|

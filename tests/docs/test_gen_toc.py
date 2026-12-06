@@ -250,7 +250,7 @@ class TestExemptions:
 
     @pytest.mark.parametrize(
         "rel",
-        ["README.md", "docs/README.md", ".claude/skills/x/SKILL.md", "site/docs/a.md"],
+        ["README.md", "docs/README.md", ".claude/skills/x/SKILL.md"],
     )
     def test_a_router_or_tool_definition_is_living_but_not_ruled(self, mod, rel):
         assert not mod.is_frozen(Path(rel))
@@ -390,7 +390,6 @@ class TestGate:
             "docs/archive/long.md",
             "docs/README.md",
             ".claude/skills/long/SKILL.md",
-            "site/docs/long.md",
         ],
     )
     def test_an_exempt_document_over_the_threshold_is_not_asked(self, tree, rel):

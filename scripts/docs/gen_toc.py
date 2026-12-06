@@ -85,9 +85,6 @@ PRUNE_DIRS = {
     "__pycache__",
     ".ruff_cache",
     ".pytest-tmp",
-    # Docusaurus's cache under site/, gitignored and rebuilt by every site build;
-    # it carries a JSON copy of each page, including pages since deleted.
-    ".docusaurus",
 }
 
 # A frozen record, by the same paths the other gates exempt: the documentation
@@ -98,9 +95,8 @@ FROZEN_SUFFIX = "_investigation.md"
 
 # Trees the requirement does not reach, though a marker there is still
 # rendered: the agent and tool definitions under .claude/ and its .opencode/
-# mirror are read by the tools, not scanned by a reader, and the site's pages
-# get their table from Docusaurus.
-UNRULED_ROOTS = (".claude", ".opencode", "site")
+# mirror are read by the tools, not scanned by a reader.
+UNRULED_ROOTS = (".claude", ".opencode")
 
 
 def is_frozen(rel: Path) -> bool:

@@ -3,8 +3,7 @@
 The documentation gates and generators: the scripts that fail `make quality` when a
 document and the tree disagree, and the ones that render committed artifacts (reference
 pages, README inventory tables) from the tree so the gates have something exact to hold
-them to. Fourteen run in the gate on every push; four are generators run by hand or by
-`make site-gen`.
+them to. Twelve run in the gate on every push; two are generators run by hand.
 
 The strategy these scripts enforce is written down once, in
 [../../docs/testing/doc-gates.md](../../docs/testing/doc-gates.md). This README is the
@@ -35,19 +34,15 @@ reference for the scripts themselves.
 
 ## Generators and their checkers
 
-Four pairs share one pattern: the artifact is committed so its reader needs no toolchain,
+Two pairs share one pattern: the artifact is committed so its reader needs no toolchain,
 and the checker is the reminder that it drifted.
 
 | Generator | Checker | Artifact |
 |-----------|---------|----------|
-| `gen_site_reference.py` (needs cargo) | `check_site_reference.py` (regex over the Rust `Flag` literals) | `site/docs/rust-harness/reference/*.md` |
-| `gen_site_interp_reference.py` (imports the interp parser) | `check_site_interp_reference.py` (regex over the argparse literals) | `site/docs/interp/reference/*.md` |
 | `gen_inventory.py` | `check_inventory.py` (runs the generator's `--check`) | every README table between `<!-- inventory:<kind>:start -->` and its end marker |
 | `gen_toc.py` | `check_toc.py` (runs the generator's `--check`, and holds the threshold) | every table of contents between `<!-- toc:start -->` and `<!-- toc:end -->` |
 
-`make site-gen` runs the two site generators and `make site-check` diffs the result on the
-workstation. The inventory and table-of-contents generators are run by hand on the file
-that changed:
+Both generators are run by hand on the file that changed:
 
 ```bash
 python scripts/docs/gen_inventory.py training/README.md
@@ -77,7 +72,7 @@ the change that touches each:
 | add a contract under `schemas/` | nothing here: its `description`, `writers` and `readers` render the `contracts` row |
 | add an agent, command or skill under `.claude/` | nothing here: its frontmatter `description` renders the roster row in `docs/agents/README.md`; `ROSTER_SOURCES` in `gen_inventory.py` names the three places |
 | add a make fragment or a target | nothing here: the `##@` section line and the `##` help comment render the `fragments` row in `make/README.md`, the same two comments `make help` reads |
-| add a rust-harness binary or an interp verb | nothing here: both are discovered; run `make site-gen` (and, for a binary, add its page to `site/sidebars.js`) |
+| add a rust-harness binary or an interp verb | nothing here: both are discovered, and each documents itself through `--help` |
 | add a file that legitimately quotes retired names or KB ids | `EXEMPT_FILES` in the gate it trips, with a comment; prefer changing the fixture |
 
 ## Scripts
@@ -96,13 +91,9 @@ the change that touches each:
 | `check_retired_names.py` | Fail the quality gate when a retired name is still in use anywhere in the tree. |
 | `check_runbook_entries.py` | Fail the quality gate when a runbook entry is not well-formed. |
 | `check_runbook_ids.py` | Fail the quality gate when a runbook's entry ids and section order disagree. |
-| `check_site_interp_reference.py` | Fail the quality gate when a generated interp reference page and its module disagree. |
-| `check_site_reference.py` | Fail the quality gate when a generated site reference page and its binary disagree. |
 | `check_surface_census.py` | Fail the quality gate when a shipped rust-harness surface appears in no runbook. |
 | `check_toc.py` | Fail the quality gate when a document's table of contents and its headings disagree. |
 | `gen_inventory.py` | Render the inventory tables in a README from the tree the README describes. |
-| `gen_site_interp_reference.py` | Render site/docs/interp/reference/<verb>.md from the interp CLI's own parser. |
-| `gen_site_reference.py` | Render site/docs/rust-harness/reference/<binary>.md from each binary's --help. |
 | `gen_toc.py` | Render a document's table of contents from its own headings. |
 
 <!-- inventory:modules:end -->

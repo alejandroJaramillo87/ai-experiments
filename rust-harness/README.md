@@ -73,6 +73,4 @@ lists the container targets (`harness-build`, `harness-run`, `harness-serve`).
   what is implemented and what the workstation has verified
 - [../docs/verification/rust-harness/rust-harness.md](../docs/verification/rust-harness/rust-harness.md) —
   the workstation runbook, entry by entry
-- [../site/README.md](../site/README.md) — the user documentation: building, every
-  flag, the run records and the artifact formats
 - [../schemas/README.md](../schemas/README.md) — the contracts shared with the Python tiers

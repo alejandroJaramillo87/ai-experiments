@@ -43,9 +43,6 @@ PRUNE_DIRS = {
     "__pycache__",
     ".ruff_cache",
     ".pytest-tmp",
-    # Docusaurus's cache under site/, gitignored and rebuilt by every site build;
-    # it carries a JSON copy of each page, including pages since deleted.
-    ".docusaurus",
 }
 
 # Files that define targets. rust-harness/ has its own Makefile whose targets
@@ -98,8 +95,6 @@ KNOWN_ABSENT = {
     # recorded verbatim, so it is exempted rather than reworded; several other
     # lines of that dataset would trip this the same way.
     ("docs/verification/rust-harness/rust-harness.md", "napalm"),
-    # The site's probe guide reproduces RH.9c's recipe and its recorded output.
-    ("site/docs/rust-harness/guides/probe-monitoring.md", "napalm"),
     # The training tier stopped producing GGUF on 2026-09-18: export-gguf became
     # export-hf (the merged HF checkpoint the harness loads) and serve-eval, which
     # swapped a training GGUF into llama-gpu, left with nothing to serve. These

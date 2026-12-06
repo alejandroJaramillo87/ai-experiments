@@ -3,9 +3,9 @@
 What the `harness` binary and the seven utility binaries do with their arguments: the
 generated `--help`, usage errors and their exit code, the `--status` preflight that
 answers without loading the model, the three-line remedy a failing run prints, and the
-two cost lines a run reports while it works. The flag-by-flag reference is the site's,
-rendered from the same tables (`site/docs/rust-harness/reference/`); this page is the
-behaviour those tables cannot state.
+two cost lines a run reports while it works. The flag-by-flag reference is each binary's
+own `--help`, generated from its flag table; this page is the behaviour those tables
+cannot state.
 
 ## Command line
 

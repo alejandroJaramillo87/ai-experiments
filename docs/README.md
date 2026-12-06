@@ -3,8 +3,7 @@
 The knowledge base for changing this repository, organized with agents as its first
 readers: every topic has one directory that owns it, that directory's README indexes its
 pages, and the tables that list directories or pages are rendered from the tree so they
-cannot drift. The site under [../site/](../site/README.md) is the other documentation, written
-for a person building and running the harness or the interp tier; the two do not overlap.
+cannot drift.
 
 ## How to use this directory
 

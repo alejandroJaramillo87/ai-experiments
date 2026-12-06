@@ -36,4 +36,4 @@ activations.
 
 - [../../docs/interp/writeback.md](../../docs/interp/writeback.md) — the probe loop in use, capture to monitor
 - [../../schemas/README.md](../../schemas/README.md) — `activation_capture.manifest.json` and `probe_artifact.json`
-- [../../site/docs/formats/probe-artifact.md](../../site/docs/formats/probe-artifact.md) — the artifact format for a reader outside this tree
+- [../../schemas/probe_artifact.json](../../schemas/probe_artifact.json) — the artifact format contract

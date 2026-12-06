@@ -7,9 +7,8 @@ and `common.obs.dispatch` runs whichever the arguments name.
 The handlers are thin: argument parsing, the `Printer` lines, and a call into the package
 that owns the work (`probes/`, `steering/`, or `organisms/`).
 `runs.py` is the exception with no package behind it; it hands the `runs` verb to
-`common.obs.runs`, which every CLI that writes the catalog shares. The site's reference
-page for each verb is rendered from the parser here by `make site-gen`, and
-`scripts/docs/check_site_interp_reference.py` fails when the two disagree.
+`common.obs.runs`, which every CLI that writes the catalog shares. The flag reference
+for each verb is its own `--help`, printed from the parser here.
 
 ## Modules
 
