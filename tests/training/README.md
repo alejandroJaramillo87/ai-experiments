@@ -84,7 +84,7 @@ regenerated.
 | `test_pin_run.py` | 4 | scripts/training/pin_run.sh: the host-side taskset wrapper (D9). |
 | `test_pipeline.py` | 11 | Full-scale pipeline stage composition (P2-D1). |
 | `test_prepare.py` | 10 | End-to-end tests for the JSONL tokenize-and-shard path (Phase 0 D2). |
-| `test_recipe_pins.py` | 5 | Every Gemma 4 recipe pins model.hf.revision to the facts file (operating rule: pin, then fix, then update). |
+| `test_recipe_pins.py` | 4 | Every Gemma 4 recipe pins model.hf.revision to the facts file (operating rule: pin, then fix, then update). |
 | `test_recipes.py` | 57 | Recipe system tests (Phase 0 D5): typed loading, override handling, snapshot round trip, and one test per validate() cross-field invariant. |
 | `test_recipes_tracking_branches.py` | 29 | Branch coverage for recipe validation and tracking-sink construction. |
 | `test_replay.py` | 35 | P2-D4 replay buffer tests: budget subsampling and refusal, RAM-floor refusal against a mocked psutil, permutation uniformity and determinism, mixture integration (fraction accounting from source tags, resume draw equality), the host-RAM replay term, and the synthetic generator CLI. |

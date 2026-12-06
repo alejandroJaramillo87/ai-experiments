@@ -41,7 +41,6 @@ raises `ReportSchemaError` listing every header violation;
 | Emitter | Discriminator | Report |
 |---------|---------------|--------|
 | `interp/organisms/verify.py` | `report: organism-verification` | organism verification |
-| `interp/sae/evaluate.py` | `artifact: sae_eval` | SAE evaluation |
 | `interp/probes/evaluate.py` | `kind: probe_evaluation` | W2 probe evaluation |
 | `interp/probes/monitor.py` | `kind: probe_monitor` | W4 monitor snapshot |
 | `interp/steering/scorecard.py` | `kind: steering_scorecard` | W1 steering scorecard |

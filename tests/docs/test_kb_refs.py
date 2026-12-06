@@ -97,7 +97,7 @@ class TestIsExempt:
         "rel",
         [
             "docs/verification/bugs/known-bugs.md",
-            "interp/harvest.py",
+            "interp/probes/capture.py",
             "docs/interp/README.md",
         ],
     )

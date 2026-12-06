@@ -94,7 +94,7 @@ ENTRY_ID = re.compile(f"(?:{LEGACY_ID.pattern})|(?:{SLUG_ID.pattern})")
 # are the whole population today; the pattern is per-language because `fn` and
 # `def` are the only two spellings that matter.
 # Where a symbol may be defined. `class` is in the Python list because the bug
-# ledger cites test classes -- `test_saelens_contract.py::TestOutputPathContract`
+# ledger cites test classes -- `test_sft_entry.py::TestSftConfigKwargs`
 # is a real and resolvable reference, and a gate that called it missing would be
 # reporting its own blind spot as a documentation defect.
 DEFINITION = {

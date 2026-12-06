@@ -58,9 +58,8 @@ CV_DIRECTIONS = {
 def build_direction_set():
     """A DirectionSet with the fields the exporter reads.
 
-    Built directly rather than through extract_diff_means or extract_sae_row:
-    one needs a capture and the other an SAE, and the exporter needs only the
-    dataclass.
+    Built directly rather than through extract_diff_means, which needs a
+    capture; the exporter needs only the dataclass.
     """
     from interp.steering.extract import DirectionSet
 
@@ -70,8 +69,8 @@ def build_direction_set():
         },
         model_id=CV_MODEL_ID,
         model_revision=CV_MODEL_REVISION,
-        method="sae_row",
-        source={"sae_release": "contract-fixture", "sae_id": "fixture"},
+        method="diff_means",
+        source={"capture_dir": "contract-fixture"},
     )
 
 

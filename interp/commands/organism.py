@@ -457,7 +457,7 @@ def cmd_seal(args: argparse.Namespace, out: Printer) -> int:
         return 1
 
     # The subject's identity: the exported hf directory and the model_hash
-    # its export manifest recorded, which is what interp/harvest.py reads
+    # its export manifest recorded, which is what a capture reads
     # back and what a probe fitted to the organism will carry. A checkpoint
     # without a manifest beside it needs the hash stated; a seal that
     # records a checkpoint and no hash would leave every downstream identity

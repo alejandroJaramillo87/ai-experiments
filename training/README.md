@@ -102,12 +102,12 @@ calls directly.
 
 Three consequences of that direction:
 
-**`recipes/` is the configuration home for both tiers.** Interp recipes live in
-`training/recipes/interp/` and organism recipes in `training/recipes/organisms/`, not under
-`interp/`. Look here when an interp command asks for a recipe.
+**`recipes/` is the configuration home for both tiers.** Organism recipes live in
+`training/recipes/organisms/`, not under `interp/`. Look here when an interp command asks
+for a recipe.
 
 **The GPU run lock is global.** `runtime/lock.py` serializes GPU work across the
-repository, so an interp harvest and a training run contend for the same lock. That is the
+repository, and interp's steering scorecard refuses to start while a training run holds it. That is the
 mechanism behind the one-GPU-consumer-at-a-time rule; it is not advisory.
 
 **The chat template is a cross-language contract.** The Rust harness does not import this

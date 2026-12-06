@@ -324,6 +324,69 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing; pages of unscheduled work left the tree on 2026-12-06",
         "how those conclusions shaped an interpretability program that was never scheduled",
     ),
+    # Activation harvesting, sparse autoencoders, the capture collector and the
+    # Gemma 2 anchor left the interp tier on 2026-12-06. Probes, steering and
+    # organisms are what the tier does; nothing replaced what left.
+    "interp/harvest.py": (
+        "probe-capture, or the harness activation-capture binary",
+        "activation harvesting to NVMe left the interp tier on 2026-12-06; a labelled capture for probes and steering is what remains",
+    ),
+    "interp/commands/harvest.py": (
+        "interp/commands/probe_capture.py",
+        "the harvest verb left with activation harvesting on 2026-12-06",
+    ),
+    "interp/commands/interp_gc.py": (
+        "nothing",
+        "the capture collector left with activation harvesting on 2026-12-06",
+    ),
+    "interp/commands/sae_train.py": (
+        "nothing",
+        "SAE training left the interp tier on 2026-12-06",
+    ),
+    "interp/commands/sae_eval.py": (
+        "nothing",
+        "SAE evaluation left the interp tier on 2026-12-06",
+    ),
+    "interp/sae/": (
+        "nothing",
+        "sparse autoencoders left the interp tier on 2026-12-06",
+    ),
+    "training/recipes/interp": (
+        "training/recipes/organisms for the recipes interp commands still read",
+        "the harvest and SAE recipes left with those features on 2026-12-06",
+    ),
+    "saebench_env.sh": (
+        "nothing",
+        "the SAEBench environment left with SAE evaluation on 2026-12-06",
+    ),
+    "activation_magnitude_probe.py": (
+        "nothing",
+        "it measured activation magnitudes to choose a harvest storage dtype; harvesting left on 2026-12-06",
+    ),
+    "harvest-precision-and-resume.md": (
+        "nothing",
+        "the page described harvest storage precision and resume; harvesting left on 2026-12-06",
+    ),
+    "test_harvest.py": (
+        "nothing",
+        "the tests left with interp/harvest.py on 2026-12-06",
+    ),
+    "test_harvest_runner_branches.py": (
+        "nothing",
+        "the tests left with interp/harvest.py on 2026-12-06",
+    ),
+    "test_saelens_contract.py": (
+        "nothing",
+        "the tests left with the SAELens dependency on 2026-12-06",
+    ),
+    "test_cli_handlers_sae.py": (
+        "nothing",
+        "the tests left with the sae-train and sae-eval verbs on 2026-12-06",
+    ),
+    "tests/interp/test_sae.py": (
+        "nothing",
+        "the tests left with interp/sae on 2026-12-06",
+    ),
     "docs/observability/roadmap.md": (
         "docs/observability/design-and-roadmap.md",
         "the operator-facing specification graduated into "
@@ -662,8 +725,7 @@ RETIRED: dict[str, tuple[str, str]] = {
     # Nothing replaced it: the platform was bound to Gemma-2-2B by its SAE loader,
     # its dashboard pipeline and its transcoder table, none of which the tier's
     # Gemma 4 work could reach, and three attempts to build its upstream images
-    # at the pinned commit all failed on upstream Dockerfile defects. The
-    # reasoning is docs/interp/investigations/neuronpedia_replacement_investigation.md.
+    # at the pinned commit all failed on upstream Dockerfile defects.
     # Each key below names something deleted, so the replacement half says so.
     "make/neuronpedia.mk": (
         "nothing; removed with the Neuronpedia harness",
@@ -951,15 +1013,12 @@ RETIRED: dict[str, tuple[str, str]] = {
         "the Qwen3 twin of the ZeRO-Offload continual pretraining card",
     ),
     "harvest-calibration-qwen3.yaml": (
-        "training/recipes/interp/harvest-calibration-gemma2.yaml",
-        "the Qwen3 activation-harvest calibration capture; the Gemma 2 recipe "
-        "stays as the Gemma Scope anchor for pretrained SAEs",
+        "nothing; activation harvesting left the interp tier on 2026-12-06",
+        "the Qwen3 activation-harvest calibration capture",
     ),
     "sae-calibration-qwen3.yaml": (
-        "training/recipes/interp/sae-calibration-gemma2.yaml",
-        "the SAE-training calibration recipe over the Qwen3 capture, and the "
-        "only TransformerLens-supported subject the SAEBench cross-check had; "
-        "that cross-check left with the family",
+        "nothing; SAE training left the interp tier on 2026-12-06",
+        "the SAE-training calibration recipe over the Qwen3 capture",
     ),
     # The inventory generator grew from one kind (test directories) to four on
     # 2026-09-20 and dropped "test" from its name; the marker pair moved from

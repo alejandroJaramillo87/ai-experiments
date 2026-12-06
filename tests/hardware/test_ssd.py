@@ -1,6 +1,6 @@
 """SSD/storage hardware suite (WI-3): mount layout and staging writability
-at the smoke tier; staging throughput, checkpoint round trip, the harvest
-disk preflight, and the D9 data_wait_ms bar at the full tier.
+at the smoke tier; staging throughput, checkpoint round trip and the D9
+data_wait_ms bar at the full tier.
 """
 
 from __future__ import annotations
@@ -155,19 +155,6 @@ class TestSsdFull:
                 assert torch.equal(a, b)
         finally:
             shutil.rmtree(root, ignore_errors=True)
-
-    @pytest.mark.interp
-    def test_harvest_disk_preflight_reads_real_disk(self):
-        """The P4-D2 preflight (harvests can reach ~1.4TB per layer) refuses
-        an impossible projection against the real mount and passes a small
-        one."""
-        from interp.harvest import HarvestError, disk_preflight
-
-        out_root = os.path.join(AI_DATA_ROOT, "interp", "activations")
-        target = out_root if os.path.isdir(out_root) else AI_DATA_ROOT
-        disk_preflight(target, 1 << 20, floor_gb=100.0)  # 1MB projection: passes
-        with pytest.raises(HarvestError, match="disk"):
-            disk_preflight(target, 10 << 50, floor_gb=100.0)  # 10PB: refused
 
     @pytest.mark.gpu
     @pytest.mark.training

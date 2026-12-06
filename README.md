@@ -3,8 +3,7 @@
 A model lab for reverse engineering language models, on one workstation: an RTX 5090 and
 an AMD Ryzen 9950X. The lab is built from four tiers. Inference serves models through
 llama.cpp for latency and vLLM for throughput. Training fine-tunes and pretrains them.
-Interpretability harvests their activations, trains probes and sparse autoencoders on
-them, and steers them. A Rust harness runs a Gemma 4 model in owned code so every one of
+Interpretability captures their activations, trains probes on them, and steers them. A Rust harness runs a Gemma 4 model in owned code so every one of
 those interventions can happen inside the forward pass rather than around it. Under all
 four, one observability layer records what every command did.
 
@@ -19,7 +18,7 @@ managed with uv.
 |------|--------------|------------|
 | Inference | Serves published models through llama.cpp on CPU and GPU and through vLLM, with the settings that were measured | [docker/README.md](docker/README.md) and the compose files beside this file |
 | Training | Supervised fine-tuning, continual pretraining and training from scratch, with export to the checkpoint the harness serves | [training/README.md](training/README.md) |
-| Interpretability | Activation harvesting, sparse autoencoders, probes, steering vectors and model organisms | [interp/README.md](interp/README.md) |
+| Interpretability | Probes, steering vectors and model organisms | [interp/README.md](interp/README.md) |
 | Rust harness | A single-binary coding harness with the inference runtime linked in, and the correctness ladder that holds it to `transformers` | [rust-harness/README.md](rust-harness/README.md) |
 | Observability | The run records, catalog and dashboard shared by every tier, in Python and in Rust | [common/obs/README.md](common/obs/README.md) |
 
@@ -55,7 +54,7 @@ entry points and its traps.
 | [common/](common/README.md) | The shared substrate under the Python tiers: styled CLI output, file hashing and atomic JSON writes, git provenance, the report envelope, serving helpers, and the observability package that records what every command did. |
 | [docker/](docker/README.md) | Build contexts and entrypoints, one directory per service. |
 | [docs/](docs/README.md) | The knowledge base for changing this repository, organized with agents as its first readers: every topic has one directory that owns it, that directory's README indexes its pages, and the tables that list directories or pages are rendered from the tree so they cannot drift. |
-| [interp/](interp/README.md) | The interpretability tier: activation harvesting to NVMe, sparse autoencoder training and evaluation, linear probes (capture, train, evaluate, export, monitor), steering-vector extraction and steered serving, and model organism generation, verification and sealing. |
+| [interp/](interp/README.md) | The interpretability tier: linear probes (capture, train, evaluate, export, monitor), steering-vector extraction and steered serving, and model organism generation, verification and sealing. |
 | [make/](make/README.md) | The Makefile fragments, one per subject, that the root `Makefile` includes. |
 | [rust-harness/](rust-harness/README.md) | The Rust workspace: a single-binary local coding harness with the Gemma 4 inference runtime linked in as a library crate, and the correctness ladder that holds that runtime to `transformers`. |
 | [schemas/](schemas/README.md) | The contracts the Rust harness (`/rust-harness/`) and the Python tiers (`/interp/`, `/common/`, `/training/`) agree on, one JSON file each, with the tests that enforce it named inside. |

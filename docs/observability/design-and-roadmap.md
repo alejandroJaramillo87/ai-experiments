@@ -242,7 +242,6 @@ later item ids stay stable. There is no work to execute under this id.
   `tests/training/test_cli_handlers_tokenizer.py`;
   `tests/training/test_cli_handlers_prepare.py`;
   `tests/training/test_cli_handlers_datatools.py`;
-  `tests/interp/test_cli_handlers_sae.py`;
   `tests/interp/test_cli_handlers_organism.py`;
   `tests/interp/test_cli_handlers_probes.py`;
   `tests/interp/test_cli_handlers_steering.py`;
@@ -423,7 +422,7 @@ later item ids stay stable. There is no work to execute under this id.
   - `run_context()` returns a dict with the git SHA (reuse
     `common/provenance.py`, `git_sha`), the Python version, the platform
     string, and the versions of a fixed package list covering both CLIs
-    (`torch`, `transformers`, `trl`, `peft`, `datasets`, `sae_lens`)
+    (`torch`, `transformers`, `trl`, `peft`, `datasets`)
     obtained through
     `importlib.metadata.version`, omitting packages that are not installed.
     GPU name and driver information is included when a query succeeds and
@@ -591,11 +590,6 @@ later item ids stay stable. There is no work to execute under this id.
     `log()` to inject `ce_loss` and `kl_loss` beside the windowed `loss`
     (evaluation logs pass untouched), and the callback maps them to
     `train/ce_loss` and `train/kl_loss` like every other metric.
-  - Interpretability loops: SAE training delegates its inner loop to
-    SAELens, which never calls the repository's tracker, so per-step interp
-    metrics are not reachable without patching SAELens; end-of-run manifests
-    remain the interp record, and this is a documented limitation, not a
-    later phase.
 - **Acceptance check** (sandbox for the unit; host for the real series):
   `uv run pytest tests/training/test_obs_metrics.py` passes, asserting that a
   synthetic sequence of `log` calls produces a header that `validate_report`
@@ -606,7 +600,7 @@ later item ids stay stable. There is no work to execute under this id.
   `train-sft` run writes a `metrics.jsonl` whose step count matches the run;
   record the command and output in the verification runbook.
 - **Out of scope**: the rendering, which is OBS-11; SFT and distill
-  checkpoint markers; per-step SAE metrics.
+  checkpoint markers.
 
 #### OBS-11: snapshot dashboard generator
 

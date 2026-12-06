@@ -11,9 +11,11 @@ Model-organism pipeline driver (interp Phase 4 P4-D1).
 Nested subcommands mirror the pipeline stages around the unchanged training
 path:
 
-  generate    render prompt templates with freshly drawn ground truth and
-              batch-generate the training corpus through the teacher harness
-              (serving-dependent; training runs afterward via make train-sft)
+  generate    swap the teacher onto the serving service, render prompt
+              templates with ground truth drawn from it, batch-generate the
+              training corpus through the teacher harness on the same model,
+              then restore the service (serving-dependent; training runs
+              afterward via make train-sft)
   verify      elicit the exported organism through the rust harness serving
               its hf directory (harness-serve, port 8005), judge through the
               judge service, compare eval-holdout and eval-lmeval records
@@ -60,7 +62,7 @@ usage: python -m interp organism generate [-h] --recipe RECIPE
 | `--service SERVICE` |  | `vllm-gpu` |
 | `--questions-per-fact QUESTIONS_PER_FACT` |  | `3` |
 | `--timeout TIMEOUT` |  | `300` |
-| `--no-swap` | use the already-served model |  |
+| `--no-swap` | use the already-served model for the draw and the corpus, and leave the service as it is afterwards |  |
 | `--render-only` | render prompts and draw ground truth only |  |
 
 ## organism verify

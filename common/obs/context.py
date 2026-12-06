@@ -23,7 +23,6 @@ PACKAGES = (
     "trl",
     "peft",
     "datasets",
-    "sae_lens",
 )
 
 

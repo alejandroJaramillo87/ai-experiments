@@ -203,7 +203,6 @@ DIRS=(
     "training/runs"
     "training/verify"
     "interp/activations"
-    "interp/saes"
     "interp/probes"
     "interp/monitor"
     "interp/vectors"

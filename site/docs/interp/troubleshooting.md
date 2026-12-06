@@ -72,46 +72,15 @@ serving harness mounts only that tree. Export there with `steer-extract --out`.
 
 ## The scorecard refuses to run
 
-The scorecard refuses while the GPU lock is held by a harvest or a training run, and its
+The scorecard refuses while the GPU lock is held by a training run or a batch job, and its
 subject and judge services must both be up. `steer-scorecard --subject-url` and
 `--judge-url` name them; the defaults are the serving harness and `llama-cpu`.
 
-## The harvest refuses on disk
-
-```text
-[ERROR] Harvest failed: disk preflight refused: projected capture is <n>GB, free space on <root> is <m>GB, floor is <f>GB. Free space, reduce harvest.total_tokens or hook_layers, or run make interp-gc
-```
-
-The projection prices the written figure, buffer rounding included, and the check runs
-before the lock and the model load. The three remedies are in the message; `gc` reclaims
-validated captures. See [Harvesting activations](guides/harvest.md) for sizing.
-
-## The hook gate refuses a layer
-
-`harvest.hook_layers: [99] out of range for <model>, which has <n> layers` is decided from
-`config.json` before any weight is read. A hook that yields a width other than the hidden
-size is refused the same way; both mean the recipe names a layer the checkpoint does not
-have where it expects it.
-
-## `sae-train` refuses the capture
-
-`sae.hook '<hook>' not in capture hooks [...]` names the hooks the capture does hold; a
-missing manifest or identity fields that differ from the recipe's expectations are refused
-the same way, before SAELens is imported. Point the recipe at the capture it describes.
-
 ## A recipe fails to load
 
-An override naming a key the schema does not have, or a recipe whose expected model or
-corpus does not match the capture manifest it points at, fails before the GPU is touched,
-with the key or the mismatch named. See [Recipes](reference/recipes.md).
-
-## The harvest died mid-run
-
-Re-invoke the same recipe. The harvest resumes from the last completed chunk, skipping the
-banked tokens without running the model. Do not delete the capture directory. Two refusals
-are not resumable and say so: a crash inside assembly, whose message names the two
-directories to delete before starting over, and a recipe changed between runs, whose message
-names the keys that moved. See [Harvesting activations](guides/harvest.md).
+A recipe naming a key the schema does not have, or a value of the wrong type, fails at load
+with the key named, before any stage runs. The organism stages also refuse a recipe whose
+`organism.enabled` is false. See [Recipes](reference/recipes.md).
 
 ## Run records are not appearing
 

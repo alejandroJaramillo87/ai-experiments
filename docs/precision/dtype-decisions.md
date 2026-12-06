@@ -17,7 +17,7 @@ a forward pass has not.
    1. [Computing in f32 is not the same as storing in f32](#computing-in-f32-is-not-the-same-as-storing-in-f32)
 3. [Why the harness accepts three float widths and no quantization](#why-the-harness-accepts-three-float-widths-and-no-quantization)
 4. [Why training computes in bf16 and not fp16](#why-training-computes-in-bf16-and-not-fp16)
-5. [Where the dtype constants live, and whether to pin one](#where-the-dtype-constants-live-and-whether-to-pin-one)
+5. [Where the dtype constants live](#where-the-dtype-constants-live)
 6. [Can all three tiers share one dtype](#can-all-three-tiers-share-one-dtype)
 7. [Related](#related)
 
@@ -28,7 +28,7 @@ a forward pass has not.
 | Tier | Compute | Storage | The governing reason |
 |------|---------|---------|----------------------|
 | rust-harness | f32 | Holds weights at their published width; writes f32 probe shards | It is the reference implementation the CUDA backend is diffed against; a second *compute* type is a second source of disagreement, but storage width is free because widening is exact |
-| interp | The subject model's dtype, so bf16 in practice | fp16 or fp32 in Arrow, per measured magnitudes | Arrow has no bfloat16 in any version, so the storage format cannot follow the compute one |
+| interp | bf16, the dtype probe capture loads the subject at | f32 probe capture shards | numpy has no bfloat16, widening bf16 to f32 is exact, and the shard contract refuses float16 because it has two writers and no per-subject magnitude measurement |
 | training | bf16 | Checkpoints in the parameter dtype, so bf16 | Activation magnitudes in a forward pass are unbounded in advance and fp16 saturates at 65504 |
 
 ## Why rust-harness computes in f32
@@ -163,9 +163,9 @@ is a single RTX 5090, which supports bf16 natively at the same throughput as fp1
 apparatus would buy nothing.
 
 This is the schema's stated policy since 2026-09-19: `PRECISION_DTYPES` admits `bf16`
-alone, while `COMPUTE_DTYPES` (governing `peft.compute_dtype` and `harvest.dtype`) admits
-`bf16`, `fp16`, and `fp32`, because those two fields choose an adapter's compute dtype and
-a capture's storage dtype rather than the run's precision.
+alone, while `COMPUTE_DTYPES` (governing `peft.compute_dtype`) admits `bf16`, `fp16`, and
+`fp32`, because that field chooses an adapter's compute dtype rather than the run's
+precision.
 [README.md](README.md#the-two-allowed-dtype-sets-in-the-training-schema) records the
 policy and the two sub-16-bit storage choices (nf4 base, 8-bit optimizer state) that
 sit beside it without changing it.
@@ -174,30 +174,14 @@ sit beside it without changing it.
 bf16's 7 mantissa bits limiting convergence on a run we care about. The second would be a
 measurement, not an argument.
 
-## Where the dtype constants live, and whether to pin one
+## Where the dtype constants live
 
-The constants exist and are already the single source per tier:
+The constants exist, and each is the single source for what it governs:
 
 | Constant | Governs | File |
 |----------|---------|------|
 | `widen` | Safetensors dtypes the model loader accepts: F32, F16, BF16 | `rust-harness/runtime/src/checkpoint.rs` |
-| `DTYPE_BYTES` | Bytes per element for the disk and budget arithmetic | `interp/harvest.py` |
-| `ARROW_STORAGE_DTYPES` | The subset Arrow can store, so the subset a capture can be taken at | `interp/harvest.py` |
-| `DTYPE_NAMES` | Recipe spelling to the SAELens/torch name; shared with `interp/sae/train.py` | `interp/harvest.py` |
 | `PRECISION_DTYPES`, `COMPUTE_DTYPES` | The two allowed sets for training recipe fields | `training/recipes/schema.py` |
-
-**Do not add a single house-wide dtype constant.** It would be the wrong shape for the fact it
-claims to hold. A capture dtype is correct or incorrect *per subject*, and the measurement does
-not transfer: Gemma 4 E2B peaks at 127.5 and Gemma-2-2B at 2960, a 23x gap, measured on the
-workstation 2026-08-07 with
-[`scripts/interp/activation_magnitude_probe.py`](../../scripts/interp/activation_magnitude_probe.py).
-A constant named something like `STORAGE_DTYPE = "fp16"` would encode one subject's measurement
-as a global truth, and the next subject to overflow would do so silently.
-
-What the recipe field plus the per-subject probe already gives is better: the dtype is stated
-per capture, the probe exits non-zero when the margin is under 8x so it can gate a capture, and
-`tests/interp/test_harvest.py` requires every shipped recipe to name its dtype explicitly rather
-than inherit a default.
 
 ## Can all three tiers share one dtype
 
@@ -212,30 +196,22 @@ precision. There is nothing to reconcile.
 
 **Storage has converged, and the convergence is real.** bf16 is the published Gemma 4 format,
 what training checkpoints emit, and what rust-harness reads as its reference type. The one
-apparent exception is the interp activation cache, which stores fp16 — and that is not a
-precision compromise. bf16 carries 8 significand bits and fp16 carries 11, so a bf16 value
-inside fp16's exponent range is stored **exactly**; the mantissa widens and only the exponent
-narrows. Measured per subject, both current subjects sit far inside that range. The interp
-capture is bf16 data, losslessly held in a container Arrow can express.
+apparent exception is the probe capture shard, which stores f32 — and that is not a precision
+compromise. bf16 is the high half of an f32, so widening is exact: a shard holds bf16 data at
+twice the bytes, with every bit preserved.
 
 So the honest summary is:
 
 - **bf16 wherever a real forward pass happens**, and wherever weights are stored.
-- **fp16 for measured activation storage**, exact for bf16 data whose magnitudes have been
-  probed, and half the disk of fp32 — which is what made the 1.38 TB reference capture fit.
-  This is the Arrow harvest only. Probe capture shards are float32 by contract, because that
-  format has two writers in two languages and no per-subject measurement in the loop; see
-  [README.md](README.md#activation-storage-on-disk).
+- **f32 for activation capture shards**, exactly widened from bf16. The shards are float32
+  by contract, because that format has two writers in two languages and no per-subject
+  measurement in the loop; see
+  [precision-policy.md](precision-policy.md#activation-storage-on-disk).
 - **f32 in the Rust reference backend**, exactly widened from bf16 and therefore not a divergent
   answer.
-
-The one thing that must not be assumed is that a magnitude measurement transfers between models.
-It does not, and the two measured so far differ by 23x.
 
 ## Related
 
 - [README.md](README.md) — what each tier does, by concern
-- [`docs/interp/harvest-precision-and-resume.md`](../interp/harvest-precision-and-resume.md) —
-  the Arrow bfloat16 defect (KB-57), the per-subject magnitude measurements, and chunked capture
 - [`docs/rust-harness/observability.md`](../rust-harness/observability.md) — why the CPU backend
   is hand-rolled f32 loops

@@ -52,7 +52,7 @@ section moves, and sections move whenever a dependency is found out of order.
 - The id is `PREFIX.slug`: the runbook's prefix (`FT`, `I`), a dot, and a
   lowercase slug of at most four hyphenated words naming what the entry
   proves, never its position or date (`FT.calibrate-qlora`,
-  `I.harvest-crash-recovery`).
+  `I.probe-unchecked-load`).
 - An id is assigned once, kept when the title changes, and never reused. An
   entry that leaves is listed on the runbook's `Retired:` line under the
   tally, with the date and reason, and stays citable in the ledger as
@@ -102,10 +102,9 @@ Later phases assume the phases before them passed.
    feature the same day.
 2. [interp/interp.md](interp/interp.md) — the interpretability tier: workbench,
    write-back path (W1-W4: control vectors, probe capture, monitor and export,
-   the served-request log), organisms, harvesting with the two reference
-   captures, and SAE training. The
-   probe surface is also fed by the rust harness `activation-capture` chain
-   (RH.9a-9e), which is that runbook's evidence, not this one's.
+   the served-request log), and organisms. The probe surface is also fed by the
+   rust harness `activation-capture` chain (RH.9a-9e), which is that runbook's
+   evidence, not this one's.
 3. [observability/observability.md](observability/observability.md) — the observability stack (phases
    A-D): GPU watchdog samples, NVML context, the `/mnt/ai-data` log root,
    external sinks, the browser harness, and the live dashboard against an

@@ -25,7 +25,7 @@ and `AGENTS.md` says which to read for what.
 | [bios/](bios/README.md) | The UEFI firmware setup of the workstation's Gigabyte X870E Aorus Elite WiFi board under the AMD Ryzen 9950X and RTX 5090: the update procedure, POST-code diagnostics and the EXPO memory profile, chosen for stability rather than speed. |
 | [hardware/](hardware/README.md) | The workstation's component build and the reasoning behind each part: board, CPU and cooling, GPU, memory, storage layout, power and case, with the installation notes that follow from them. |
 | [inference/](inference/README.md) | The inference engines running on this workstation (AMD Ryzen 9950X, RTX 5090), how they are tuned, and what each parameter was measured to do. |
-| [interp/](interp/README.md) | Living documentation for the interp tier: the `python -m interp` CLI, the write-back path on the Rust harness, the activation and SAE tooling, and the Gemma 4 facts the tier consumes. |
+| [interp/](interp/README.md) | Living documentation for the interp tier: the `python -m interp` CLI, the write-back path on the Rust harness, activation capture and probes, and the Gemma 4 facts the tier consumes. |
 | [models/](models/README.md) | Architecture references for the model families this workstation serves, and the raw header transcripts that verify them. |
 | [observability/](observability/README.md) | How to read the logs, find a run, and open a dashboard for the training and interpretability command-line interfaces (`python -m training`, `python -m interp`). |
 | [optimizations/](optimizations/README.md) | System optimizations for LLM inference on AMD Ryzen 9950X + RTX 5090: latency-focused (llama.cpp on CPU/GPU) and throughput-focused (vLLM on GPU). |
@@ -68,7 +68,7 @@ documentation gates already do, rather than rediscover the same expired history 
 | Location | Contents |
 |----------|----------|
 | [training/investigations/](training/investigations/) | D3-D10, F1-F8, and P2 deliverable investigations, plus [the unified-CLI investigation](training/investigations/unified_cli_investigation.md) (20 documents, 2026-07-14 to 2026-07-15). [README.md](training/investigations/README.md) carries the directory's conventions |
-| [interp/investigations/](interp/investigations/) | I1, P4, and PS deliverable investigations (8 documents, 2026-07-14 to 2026-07-15), and the 2026-09-18 Neuronpedia replacement investigation |
+| [interp/investigations/](interp/investigations/) | The I1 and P4-D1 deliverable investigations (2 documents, 2026-07-14 to 2026-07-15) |
 | [testing/investigations/](testing/investigations/) | [test_coverage_investigation.md](testing/investigations/test_coverage_investigation.md) — audit of the suite at 2026-07-16, commit 8316e5e |
 | [verification/archive/](verification/archive/) | The closed verification runbooks, the ledger's closed history, and [gemma-4-conformance_investigation.md](verification/archive/gemma-4-conformance_investigation.md) — the 2026-08-01 audit of the three consumer tiers against the Gemma 4 reference. Its 50 `GH.n` host checks were never executed; [verification/README.md](verification/README.md) records that backlog |
 | [interp/experiments/](interp/experiments/) | Experiment post-mortems, one file per experiment, immutable after the verdict. [README.md](interp/experiments/README.md) is the living convention for writing them |

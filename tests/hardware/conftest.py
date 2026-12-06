@@ -269,7 +269,7 @@ def cuda(torch):
 
     The tier runs every hw_full module in one process, so a model an
     earlier test left in a reference cycle (HF models under accelerate
-    hooks, the SAELens store) is still on the card when the next test
+    hooks) is still on the card when the next test
     measures or allocates. The fixture collects and empties the cache
     first, then warns with the bytes still live: pytest lists the warning
     under the test that inherited them, which names the test before it as

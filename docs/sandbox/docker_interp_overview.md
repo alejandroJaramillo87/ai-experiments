@@ -2,8 +2,8 @@
 
 Explanation of the interpretability workbench image (`docker/interp/Dockerfile.interp`) and
 the `interp` service `docker-compose.interp.yaml` runs from it: PyTorch cu130 on sm_120 with
-the interp stack, JupyterLab as the default command, and the interp CLI for harvests, probes,
-SAEs, and steering. Unlike the training container it is a long-running service, and unlike
+the interp stack, JupyterLab as the default command, and the interp CLI for probes, steering,
+and model organisms. Unlike the training container it is a long-running service, and unlike
 the inference services it is a shell on the machine, so its port never leaves localhost.
 
 > Note: This document explains the actual implementation in `docker/interp/Dockerfile.interp`,
@@ -72,7 +72,7 @@ The build:
    and Triton's first CUDA call builds its driver shim from source as a CPython extension
    that includes `Python.h` and is compiled with the `gcc` on `PATH`. Without both, the first
    GPU forward pass dies with "Failed to find C compiler" after the model has already loaded,
-   which is how a Gemma 4 harvest failed in 2026-08. No CUDA dev package is needed:
+   which is how a Gemma 4 capture failed in 2026-08. No CUDA dev package is needed:
    `libcuda.so.1` comes from the driver the NVIDIA runtime injects and `cuda.h` from Triton's
    bundled include directory.
 3. Creates `/opt/venv` and syncs the lockfile into it, with a uv cache mount so a rebuild
@@ -100,12 +100,12 @@ The rootfs is read-only at run time, so the Dockerfile pins every path a session
 | `JUPYTER_CONFIG_DIR`, `JUPYTER_DATA_DIR`, `JUPYTER_RUNTIME_DIR` | under `/tmp/jupyter` | tmpfs |
 | `IPYTHONDIR`, `MPLCONFIGDIR`, `XDG_CACHE_HOME` | `/tmp/ipython`, `/tmp/mpl`, `/tmp/cache` | tmpfs |
 | `TRITON_CACHE_DIR` | `/tmp/triton` | JIT cache; the tmpfs carries `exec` for it |
-| `WANDB_DATA_DIR`, `WANDB_CACHE_DIR`, `WANDB_CONFIG_DIR` | under `/tmp/wandb` | wandb otherwise stages under `$HOME/.local/share`, on the read-only rootfs; SAELens uploads the SAE checkpoint as an artifact at the end of a training run, so an unredirected staging directory fails the run after training has completed |
+| `WANDB_DATA_DIR`, `WANDB_CACHE_DIR`, `WANDB_CONFIG_DIR` | under `/tmp/wandb` | wandb otherwise stages under `$HOME/.local/share`, on the read-only rootfs, so an unredirected staging directory fails a run that reaches it |
 
 The entrypoint creates the Jupyter, IPython, matplotlib, and cache directories on every
-start, and bootstraps the storage tree under `/mnt/ai-data/interp` (`activations`, `saes`,
+start, and bootstraps the storage tree under `/mnt/ai-data/interp` (`activations`,
 `probes`, `vectors`, `hf-cache`, `logs`, `monitor`) when the data mount is present;
-`make interp-dirs` does the same host-side.
+`make interp-dirs` creates the tree host-side, and adds `organisms`.
 
 ## Compose integration
 
@@ -126,7 +126,7 @@ the image builds and ungated work runs without secrets.
 | `.` | read-write | `/workspace`: notebooks and code live in git |
 | `/mnt/ai-data/interp` | read-write | Heavy artifacts and `HF_HOME`; weights land on NVMe once, never in git |
 | `/mnt/ai-data/models` | read-only | `/app/models`, parity with the inference services |
-| `/mnt/ai-data/training` | read-write | The shared D9 run lock, which harvest jobs take as training runs do, and organism checkpoints |
+| `/mnt/ai-data/training` | read-write | The shared D9 run lock (written) and organism checkpoints (read) |
 | `/mnt/ai-data/logs` | read-write | Structured observability records, identity-mounted so `OBS_LOG_DIR` resolves to the same path inside and outside; without it the file handler in `common/obs/core.py` fails its mkdir against the read-only rootfs and silently drops every record |
 
 The service sits on its own bridge, `interp-network`, and does not join `ai-network`: the
@@ -149,14 +149,14 @@ an unauthenticated server. Any other command is passed straight to `exec`.
 | `make interp-build` | Build the image; the build fails if any smoke-test step regresses |
 | `make interp-up` | Preflight, generate a token, start JupyterLab, and print the tokened URL |
 | `make interp-shell` | Preflight, then an interactive shell with the GPU attached |
-| `make interp-smoke` | The six-step smoke test on the workstation, enforcing CUDA sm_120 |
+| `make interp-smoke` | The five-step smoke test on the workstation, enforcing CUDA sm_120 |
 | `make interp-down` | Stop the workbench |
 | `make interp-dirs` | Create the `/mnt/ai-data/interp` storage tree on the host |
 | `make interp-runs` | List recent runs from the observability catalog; runs on the host |
 
-The `harvest-*`, `probe-*`, `sae-*`, `steer-*`, and `organism-*` targets in `make/interp.mk`
-run the interp CLI in the same service through `docker compose run --rm interp`;
-[../interp/README.md](../interp/README.md) documents them.
+The `probe-*`, `steer-*`, and `organism-*` targets in `make/interp.mk` run the interp CLI,
+some in this service through `docker compose run --rm interp` and some on the host through
+`RUN_PY`; [../interp/README.md](../interp/README.md) documents them.
 
 ## Concurrency policy
 

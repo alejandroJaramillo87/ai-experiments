@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Fail the quality gate when a KB identifier does not resolve to a ledger row.
 
-The known-bugs ledger is cited from far outside itself: thirty-one KB ids sit in
-permanent source comments explaining why a workaround is there, and
-tests/interp/test_harvest.py asserts on one of them as a literal string. That
+The known-bugs ledger is cited from far outside itself: KB ids sit in
+permanent source comments explaining why a workaround is there. That
 makes a KB id a cross-reference between code and documentation with nothing
 holding the two ends together, and the reference breaks in the direction that is
 hardest to notice -- the code keeps compiling, the comment keeps reading

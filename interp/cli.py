@@ -1,7 +1,7 @@
 """Unified interp CLI.
 
 python -m interp <subcommand> is the single entry point for interp tooling:
-harvesting, capture retention, model organisms, probes, steering, and the
+model organisms, probes, steering, and the
 workbench smoke test. Each subcommand lives in interp/commands/ and keeps its
 heavy imports (torch, transformers, interp.* pipeline modules) lazy inside
 its handler, so parsing and --help stay dependency-free.
@@ -19,8 +19,6 @@ import sys
 
 from common.obs.dispatch import dispatch
 from interp.commands import (
-    harvest,
-    interp_gc,
     organism,
     probe_capture,
     probe_eval,
@@ -28,24 +26,18 @@ from interp.commands import (
     probe_monitor,
     probe_train,
     runs,
-    sae_eval,
-    sae_train,
     smoke_test,
     steer_extract,
     steer_scorecard,
 )
 
 COMMAND_MODULES = (
-    harvest,
-    interp_gc,
     organism,
     probe_capture,
     probe_train,
     probe_eval,
     probe_export,
     probe_monitor,
-    sae_train,
-    sae_eval,
     steer_extract,
     steer_scorecard,
     smoke_test,

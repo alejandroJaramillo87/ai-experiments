@@ -60,7 +60,7 @@ implant check. The verdict is written as a verification report.
 `organism seal` writes `ground_truth.json` and a blinded public manifest carrying the ground
 truth's SHA-256 as a pre-registration, and refuses when the verification verdict is invalid.
 The manifest records the exported `hf/` directory as `checkpoint` and its `model_hash` from
-the export manifest beside it, which is the identity a harvest of the organism reads back
+the export manifest beside it, which is the identity a capture of the organism records
 and a probe fitted to it carries.
 The seal checks that no identifying string from the ground truth leaks into the public
 manifest. `organism check-seal --dir <organism>` re-verifies the hash later.

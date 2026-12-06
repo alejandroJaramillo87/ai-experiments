@@ -7,9 +7,7 @@ from __future__ import annotations
 
 import datetime
 import json
-import os
 
-import numpy as np
 import pytest
 
 from common.reports import validate_report
@@ -25,58 +23,6 @@ class TestOrganismVerification:
             implant={"refusals": 1},
             locality={},
             verdict={"passed": True},
-        )
-        validate_report(report)
-
-
-class TestSaeEvaluation:
-    def test_evaluate_sae_report_conforms(self, tmp_path):
-        from interp.manifest import write_manifest
-        from interp.sae.evaluate import evaluate_sae
-
-        capture_dir = str(tmp_path / "capture")
-        os.makedirs(capture_dir)
-        write_manifest(
-            capture_dir,
-            {
-                "schema_version": 1,
-                "artifact": "activation_harvest",
-                "model_id": "google/gemma-4-E2B",
-                "model_hash": "hash-test",
-                "hooks": ["model.layers.15"],
-                "d_model": 8,
-                "corpus": "test-corpus",
-                "total_tokens": 50,
-                "tokenizer_fingerprint": "fp-test",
-                "validated": False,
-                "created": "2026-07-15T00:00:00Z",
-            },
-        )
-        sae_dir = str(tmp_path / "sae")
-        os.makedirs(sae_dir)
-        write_manifest(
-            sae_dir,
-            {
-                "schema_version": 1,
-                "artifact": "sae",
-                "name": "sae-test",
-                "model_id": "google/gemma-4-E2B",
-                "model_hash": "hash-test",
-                "hook": "model.layers.15",
-                "d_in": 8,
-                "width": 16,
-                "capture_dir": capture_dir,
-            },
-        )
-        acts = np.random.default_rng(7).normal(size=(50, 8)).astype(np.float32)
-
-        def identity_sae(a):
-            features = np.zeros((a.shape[0], 16), dtype=np.float32)
-            features[:, :2] = 1.0
-            return a.copy(), features
-
-        report = evaluate_sae(
-            sae_dir, capture_dir, sae_fn=identity_sae, activations=acts
         )
         validate_report(report)
 

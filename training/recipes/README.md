@@ -7,14 +7,13 @@ as an offload recipe handed to the step command or a PEFT target list the family
 resolve. Every recipe-driven verb loads through `training/commands/recipe.py`, so a recipe is
 validated before torch imports.
 
-Three directories of YAML live here because the loader lives here, and the interp tier
-reads recipes through it:
+Two directories of YAML live here because the loader lives here, and the interp tier
+reads the organism recipes through it:
 
 | Directory | Holds |
 |-----------|-------|
 | `reference/` | the cards each rung is verified on: `sft-qlora-e2b.yaml`, `continual-gemma4-e2b.yaml`, `pretrain-150m.yaml`, `pretrain-1b.yaml`, and `tiny-e2e.yaml` for the smoke path |
 | `organisms/` | the organism recipes `make organism RECIPE=...` runs, with their prompt sets under `prompts/<organism>/` |
-| `interp/` | the harvest and SAE recipes the interp tier loads through this loader |
 
 The schema is the one place a recipe field is defined; the living page below documents
 every field, and `tests/training/test_recipe_pins.py` holds the reference cards to the

@@ -1,7 +1,7 @@
 """CLI handler tests for steer-extract and steer-scorecard (interp Phase 3 W1).
 
 Handlers execute torch-free: diff_means runs for real against the conftest
-fake capture, the sae_lens backend is replaced at its home module, and the
+fake capture, and the
 safetensors export, wiring validation, and scorecard orchestration run for
 real against tmp-dir artifacts. The scorecard's service controller and chat POST
 seam are faked so no Docker or network is touched. Asserted contracts: exit
@@ -16,6 +16,7 @@ import json
 import os
 
 import numpy as np
+import pytest
 
 from common.serving import ServingError
 from interp import cli
@@ -105,28 +106,10 @@ class TestSteerExtract:
         assert "[WARN] Model hash: unknown in the capture manifest" in captured
         assert load_manifest(str(tmp_path / "v"))["model_hash"] == "unknown"
 
-    def test_diff_means_without_capture_is_usage_error(self, tmp_path, capsys):
-        args = parse(["steer-extract", "--out", str(tmp_path / "v")])
-        assert args.func(args) == 2
-        captured = capsys.readouterr().err
-        assert "[ERROR] --capture is required with --method diff_means" in captured
-
-    def test_diff_means_refuses_a_model_hash_override(self, tmp_path, capsys):
-        args = parse(
-            [
-                "steer-extract",
-                "--capture",
-                "c",
-                "--model-hash",
-                "h",
-                "--out",
-                str(tmp_path),
-            ]
-        )
-        assert args.func(args) == 2
-        assert "--model-hash is not accepted with --method diff_means" in (
-            capsys.readouterr().err
-        )
+    def test_extract_without_capture_is_usage_error(self, tmp_path):
+        with pytest.raises(SystemExit) as exc:
+            parse(["steer-extract", "--out", str(tmp_path / "v")])
+        assert exc.value.code == 2
 
     def test_bad_layers_token_is_usage_error(self, tmp_path, capsys):
         args = parse(
@@ -159,96 +142,6 @@ class TestSteerExtract:
         captured = capsys.readouterr().err
         assert "[ERROR] Extraction failed:" in captured
         assert "manifest not found" in captured
-
-    def test_sae_row_without_model_is_usage_error(self, tmp_path, capsys):
-        args = parse(
-            [
-                "steer-extract",
-                "--method",
-                "sae_row",
-                "--sae-release",
-                "r",
-                "--sae-id",
-                "i",
-                "--feature",
-                "1",
-                "--layer",
-                "2",
-                "--out",
-                str(tmp_path / "v"),
-            ]
-        )
-        assert args.func(args) == 2
-        assert "--method sae_row requires: ['model']" in capsys.readouterr().err
-
-    def test_sae_row_lists_only_missing_flags(self, tmp_path, capsys):
-        # Partial sae_row invocation: the usage error names exactly the
-        # absent flags, not the ones that were supplied.
-        args = parse(
-            [
-                "steer-extract",
-                "--method",
-                "sae_row",
-                "--model",
-                "m",
-                "--sae-release",
-                "gemma-scope",
-                "--out",
-                str(tmp_path / "v"),
-            ]
-        )
-        assert args.func(args) == 2
-        captured = capsys.readouterr().err
-        assert "[ERROR] --method sae_row requires:" in captured
-        for absent in ("sae_id", "feature", "layer"):
-            assert absent in captured
-        assert "sae_release" not in captured.replace("sae_id", "")
-
-    def test_sae_row_success_single_layer(self, tmp_path, monkeypatch, capsys):
-        calls = {}
-
-        def fake_extract_sae_row(
-            model_id, sae_release, sae_id, feature, layer, revision="main"
-        ):
-            calls["args"] = (model_id, sae_release, sae_id, feature, layer)
-            return direction_set(layers=(layer,), method="sae_row")
-
-        monkeypatch.setattr(
-            "interp.steering.extract.extract_sae_row", fake_extract_sae_row
-        )
-        out_dir = str(tmp_path / "vec")
-        args = parse(
-            [
-                "steer-extract",
-                "--method",
-                "sae_row",
-                "--model",
-                "m",
-                "--sae-release",
-                "gemma-scope",
-                "--sae-id",
-                "layer_5/width_16k",
-                "--feature",
-                "123",
-                "--layer",
-                "5",
-                "--out",
-                out_dir,
-            ]
-        )
-        assert args.func(args) == 0
-        # argparse types are plumbed through: feature/layer arrive as ints
-        assert calls["args"] == ("m", "gemma-scope", "layer_5/width_16k", 123, 5)
-
-        manifest = load_manifest(out_dir)
-        assert manifest["method"] == "sae_row"
-        assert manifest["layers"] == [5]
-
-        captured = capsys.readouterr().err
-        assert (
-            "[RUN] Reading SAE decoder row: gemma-scope/layer_5/width_16k" in captured
-        )
-        assert "[OK] Layers: 1, width: 16" in captured
 
     def test_export_error_is_styled_failure(self, tmp_path, monkeypatch, capsys):
         # Real export refuses negative block indices; the handler turns the

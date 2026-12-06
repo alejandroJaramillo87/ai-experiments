@@ -12,24 +12,18 @@ import pytest
 from common.obs import catalog
 from interp import cli
 from interp.commands import (
-    harvest,
-    interp_gc,
     organism,
     probe_capture,
     probe_eval,
     probe_export,
     probe_monitor,
     probe_train,
-    sae_eval,
-    sae_train,
     smoke_test,
     steer_extract,
     steer_scorecard,
 )
 
 CASES = [
-    (["harvest", "--recipe", "r.yaml"], harvest.cmd),
-    (["gc"], interp_gc.cmd),
     (["organism", "generate", "--recipe", "r.yaml"], organism.cmd),
     (
         [
@@ -67,8 +61,6 @@ CASES = [
         ["probe-monitor", "--probes", "a,b"],
         probe_monitor.cmd,
     ),
-    (["sae-train", "--recipe", "r.yaml"], sae_train.cmd),
-    (["sae-eval", "--sae-dir", "s", "--capture-dir", "c"], sae_eval.cmd),
     (["steer-extract", "--capture", "c", "--out", "o"], steer_extract.cmd),
     (["steer-scorecard", "--vector", "v", "--attribute", "a"], steer_scorecard.cmd),
     (["smoke"], smoke_test.cmd),
@@ -131,9 +123,6 @@ def test_organism_requires_verb():
 
 
 def test_defaults_preserved():
-    args = cli.build_parser().parse_args(["gc"])
-    assert args.root == "/mnt/ai-data/interp/activations"
-    assert args.dry_run is False
     args = cli.build_parser().parse_args(
         ["probe-eval", "--probe", "p", "--label-name", "l"]
     )

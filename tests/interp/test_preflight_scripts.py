@@ -1,6 +1,6 @@
 """Tests for the interp concurrency preflights.
 
-These guards enforce one-GPU-consumer-at-a-time before a harvest or workbench
+These guards enforce one-GPU-consumer-at-a-time before a capture or workbench
 starts. They previously read `docker compose ps` with stderr discarded and the
 exit status swallowed by `|| true`, which made a failed compose invocation
 indistinguishable from "nothing is running" -- and an empty service list is the

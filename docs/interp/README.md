@@ -1,7 +1,7 @@
 # Interpretability documentation
 
 Living documentation for the interp tier: the `python -m interp` CLI, the write-back path
-on the Rust harness, the activation and SAE tooling, and the Gemma 4 facts the tier
+on the Rust harness, activation capture and probes, and the Gemma 4 facts the tier
 consumes. The code is at [../../interp/](../../interp/) and the containers at
 [../../docker/interp/](../../docker/interp/); this directory documents how to operate them,
 and the verification records live in
@@ -13,8 +13,7 @@ and the verification records live in
 
 | Document | Covers |
 |----------|--------|
-| [gemma-4-interp.md](gemma-4-interp.md) | What the interp tier requires to harvest activations, train probes and sparse autoencoders, and export steering vectors against a Gemma 4 checkpoint. |
-| [harvest-precision-and-resume.md](harvest-precision-and-resume.md) | Two defects block the reference activation captures. |
+| [gemma-4-interp.md](gemma-4-interp.md) | What the interp tier requires to capture activations, train probes, and export steering vectors against a Gemma 4 checkpoint. |
 | [rust-harness-interp.md](rust-harness-interp.md) | Design for running the write-back interpretability path (steering, probes, monitoring) on the `rust-harness` runtime instead of llama.cpp. |
 | [writeback.md](writeback.md) | Operating guide for the interpretability write-back path (interp Phase 3, deliverables W1-W4): control-vector steering deployed into the rust harness serving endpoint, a probe toolkit with mandatory black-box baselines, a served-request log, and the probe monitor. |
 
@@ -37,7 +36,7 @@ index over its records.
 | Directory | Holds |
 |-----------|-------|
 | [experiments/](experiments/README.md) | Post-mortems for interpretability mini-projects and experiments. |
-| [investigations/](investigations/README.md) | One record per interp deliverable, written while that deliverable was being implemented, plus the 2026-09-18 investigation that retired the Neuronpedia deliverables. |
+| [investigations/](investigations/README.md) | One record per interp deliverable, written while that deliverable was being implemented. |
 
 <!-- inventory:dirs:end -->
 

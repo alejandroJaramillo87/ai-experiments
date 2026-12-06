@@ -1,10 +1,10 @@
 ##@ Interpretability (interp Phase 0 I1 - separate compose file; GPU inference must be down)
 
-.PHONY: harvest harvest-check-hooks interp-build interp-dirs
-.PHONY: interp-down interp-gc interp-runs interp-shell interp-smoke interp-up
+.PHONY: interp-build interp-dirs
+.PHONY: interp-down interp-runs interp-shell interp-smoke interp-up
 .PHONY: organism organism-check-seal organism-generate organism-seal organism-verify
-.PHONY: probe-capture probe-eval probe-export probe-monitor probe-train sae-eval
-.PHONY: sae-train steer-down
+.PHONY: probe-capture probe-eval probe-export probe-monitor probe-train
+.PHONY: steer-down
 .PHONY: steer-extract steer-scorecard steer-up
 
 INTERP_COMPOSE := docker-compose.interp.yaml
@@ -24,7 +24,7 @@ interp-shell: ## Preflight, then an interactive shell in the workbench with GPU 
 	@./scripts/interp/preflight.sh
 	docker compose -f $(INTERP_COMPOSE) run --rm interp /bin/bash
 
-interp-smoke: ## Run the six-step interp smoke test on the workstation (enforces CUDA sm_120)
+interp-smoke: ## Run the five-step interp smoke test on the workstation (enforces CUDA sm_120)
 	docker compose -f $(INTERP_COMPOSE) run --rm interp python -m interp smoke
 
 # Host-side, like harness-runs: the catalog is a file under the log root,
@@ -36,7 +36,7 @@ interp-down: ## Stop the interp workbench
 	docker compose -f $(INTERP_COMPOSE) down
 
 interp-dirs: ## Create the /mnt/ai-data/interp storage tree on the host
-	mkdir -p /mnt/ai-data/interp/activations /mnt/ai-data/interp/saes \
+	mkdir -p /mnt/ai-data/interp/activations \
 	         /mnt/ai-data/interp/probes /mnt/ai-data/interp/vectors \
 	         /mnt/ai-data/interp/hf-cache /mnt/ai-data/interp/logs \
 	         /mnt/ai-data/interp/monitor /mnt/ai-data/interp/organisms
@@ -100,34 +100,6 @@ probe-eval: ## Regenerate a probe evaluation report with black-box baselines (se
 # runs while inference is up.
 probe-monitor: ## Aggregate a served-request log window into a probe report (ARGS="--window 7d [--probes ...] [--log-dir ...]")
 	docker compose -f $(INTERP_COMPOSE) run --rm interp python -m interp probe-monitor $(ARGS)
-
-##@ Interpretability harvesting (interp Phase 4 P4-D2 - workbench batch job; GPU inference must be down)
-
-harvest: ## Harvest residual-stream activations to NVMe (make harvest RECIPE=training/recipes/interp/harvest-smoke.yaml [ARGS="--override harvest.total_tokens=..."])
-	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/interp/<name>.yaml is required"; exit 2; }
-	@./scripts/interp/preflight.sh
-	docker compose -f $(INTERP_COMPOSE) run --rm interp python -m interp harvest --recipe $(RECIPE) $(ARGS)
-
-harvest-check-hooks: ## Gemma 4 hook-dimension gate: one-token forward, no capture (make harvest-check-hooks RECIPE=...)
-	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/interp/<name>.yaml is required"; exit 2; }
-	@./scripts/interp/preflight.sh
-	docker compose -f $(INTERP_COMPOSE) run --rm interp python -m interp harvest --recipe $(RECIPE) --check-hooks
-
-interp-gc: ## Delete validated activation captures oldest-first, keeping manifests (ARGS="--dry-run" | ARGS="--mark-validated <dir>")
-	docker compose -f $(INTERP_COMPOSE) run --rm interp python -m interp gc $(ARGS)
-
-##@ Interpretability SAEs (interp Phase 4 P4-D3 - workbench batch job; GPU inference must be down)
-
-sae-train: ## Train an SAE from a P4-D2 capture (make sae-train RECIPE=training/recipes/interp/sae-smoke.yaml [ARGS="--validated"])
-	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/interp/<name>.yaml is required"; exit 2; }
-	@./scripts/interp/preflight.sh
-	docker compose -f $(INTERP_COMPOSE) run --rm interp python -m interp sae-train --recipe $(RECIPE) $(ARGS)
-
-sae-eval: ## Evaluate a trained SAE against its capture (make sae-eval SAE=/mnt/ai-data/interp/saes/<name> CAPTURE=/mnt/ai-data/interp/activations/<name> [ARGS=...])
-	@test -n "$(SAE)" || { echo "SAE=/mnt/ai-data/interp/saes/<name> is required"; exit 2; }
-	@test -n "$(CAPTURE)" || { echo "CAPTURE=/mnt/ai-data/interp/activations/<name> is required"; exit 2; }
-	@./scripts/interp/preflight.sh
-	docker compose -f $(INTERP_COMPOSE) run --rm interp python -m interp sae-eval --sae-dir $(SAE) --capture-dir $(CAPTURE) $(ARGS)
 
 ##@ Interpretability organisms (interp Phase 4 P4-D1 - host-run; generation and verification are serving-dependent)
 

@@ -5,11 +5,9 @@ metric tracking fan-out, the learning-rate schedules, ZeRO-Offload with CPUAdam,
 operational watchdogs that abort or alert an unattended run, CCD-aware core pinning for the
 9950X, and the global GPU run lock.
 
-The lock is repository-wide. `lock.py` serializes GPU work across every worktree, and
-`interp/harvest.py`, `interp/sae/train.py` and the steering scorecard take the same lock,
-so a harvest and a training run contend for it; the one-GPU-consumer-at-a-time rule in
-`AGENTS.md` is enforced here, not advised. The tracker in `tracking.py` is what interp's
-`sae-train` writes its metrics through, and the watchdog guards its runs too.
+The lock is repository-wide. `lock.py` serializes GPU work across every worktree, and the
+interp steering scorecard reads the same lock path and refuses to start while it is held;
+the one-GPU-consumer-at-a-time rule in `AGENTS.md` is enforced here, not advised.
 
 `loop.py` is the loop every rung runs. Fine-tuning runs on TRL in `tune/` instead and
 shares the checkpoint layout, the lock and the watchdog through the callbacks there.

@@ -1,8 +1,7 @@
 """Interpretability workbench smoke test (interp Phase 0 I1).
 
 Verifies the interp stack imports and actually runs on sm_120: a Hugging Face forward with a
-decoder-block hook, the bf16 substrate policy, and (when HF_TOKEN grants access) the gated
-chain: Gemma-2-2B plus a Gemma Scope SAE via SAELens. Emits a versions
+decoder-block hook and the bf16 substrate policy. Emits a versions
 manifest for reproducibility.
 
 Two modes:
@@ -10,8 +9,7 @@ Two modes:
             or offline build host (the import steps still gate the build); every step that
             CAN run must pass.
   (default) Run on the workstation via `make interp-smoke`. CUDA capability (12, 0) is
-            enforced; any failure exits non-zero. The gated Gemma step warns and skips when
-            HF_TOKEN is absent but is required for Phase 0 acceptance.
+            enforced; any failure exits non-zero.
 
 Exit codes: 0 success, 1 a required step failed, 2 invalid usage.
 """
@@ -25,14 +23,6 @@ import os
 from common.output import Printer
 from common.smoke import driver_version as _driver_version
 from common.smoke import pkg_version as _pkg_version
-from interp.families import (
-    GEMMA_SCOPE_LAYER,
-    GEMMA_SCOPE_RELEASE,
-    GEMMA_SCOPE_SAE_ID,
-)
-from interp.families import (
-    GEMMA_SCOPE_MODEL_ID as GEMMA_ID,
-)
 
 # Manifest destination on the workstation (writable interp root, roadmap storage layout)
 WORKSTATION_MANIFEST = "/mnt/ai-data/interp/versions.json"
@@ -103,7 +93,6 @@ def cmd(args: argparse.Namespace) -> int:
     # uv.lock pin exactly: any interp package that dragged torch off the cu130 build would
     # show up here even if it slipped past the build.
     import_targets = [
-        "sae_lens",
         "transformers",
         "datasets",
         "einops",
@@ -112,10 +101,7 @@ def cmd(args: argparse.Namespace) -> int:
     for mod in import_targets:
         try:
             __import__(mod)
-            dist = {
-                "sae_lens": "sae-lens",
-                "pynvml": "nvidia-ml-py",
-            }.get(mod, mod)
+            dist = {"pynvml": "nvidia-ml-py"}.get(mod, mod)
             ver = _pkg_version(dist)
             if ver == "unknown" and mod == "pynvml":
                 ver = _pkg_version("pynvml")
@@ -146,7 +132,7 @@ def cmd(args: argparse.Namespace) -> int:
         return False
 
     # Step 3: Hugging Face forward on gpt2 with a forward hook on decoder block 6, the same
-    # register_forward_hook pattern harvest and probe capture use on the workstation models.
+    # register_forward_hook pattern probe capture uses on the workstation models.
     hf_model = None
     hf_tokenizer = None
     if _needs_cuda("hf-hook"):
@@ -195,54 +181,7 @@ def cmd(args: argparse.Namespace) -> int:
             out.error(f"bf16 forward failed: {exc}")
             failures.append("bf16")
 
-    # Step 5 (gated): Gemma-2-2B at bf16 plus one Gemma Scope SAE via SAELens, the residual
-    # read through the family registry's hook path. Proves the full hooked-model-plus-
-    # pretrained-SAE dependency chain on this GPU.
-    if not os.environ.get("HF_TOKEN"):
-        out.warn(
-            "gemma-scope: skipped, HF_TOKEN not set (required for Phase 0 acceptance)"
-        )
-        out.line(
-            "  Solution: accept the Gemma license on Hugging Face, set HF_TOKEN in .env.interp"
-        )
-    elif _needs_cuda("gemma-scope"):
-        try:
-            import torch
-            from sae_lens import SAE
-            from transformers import AutoModelForCausalLM, AutoTokenizer
-
-            from interp import families
-
-            gemma = AutoModelForCausalLM.from_pretrained(
-                GEMMA_ID, dtype=torch.bfloat16, device_map="cuda"
-            ).eval()
-            tokenizer = AutoTokenizer.from_pretrained(GEMMA_ID)
-            spec = families.family_from_config(gemma.config)
-            captured = []
-
-            def _grab(_module, _inputs, output):
-                captured.append(output[0] if isinstance(output, tuple) else output)
-
-            handle = gemma.get_submodule(
-                families.hook_name(spec, GEMMA_SCOPE_LAYER)
-            ).register_forward_hook(_grab)
-            try:
-                with torch.no_grad():
-                    gemma(**tokenizer(PROMPT, return_tensors="pt").to("cuda"))
-            finally:
-                handle.remove()
-            resid = captured[0]
-            sae = SAE.from_pretrained(
-                GEMMA_SCOPE_RELEASE, GEMMA_SCOPE_SAE_ID, device="cuda"
-            )
-            feats = sae.encode(resid.to(sae.dtype))
-            assert torch.isfinite(feats.float()).all()
-            out.ok("gemma-scope: Gemma-2-2B bf16 forward, Gemma Scope SAE encode")
-        except Exception as exc:  # noqa: BLE001
-            out.error(f"gemma-scope step failed: {exc}")
-            failures.append("gemma-scope")
-
-    # Step 6: versions manifest
+    # Step 5: versions manifest
     manifest["driver"] = _driver_version()
     out.line()
     out.line("Versions manifest:")

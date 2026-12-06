@@ -266,12 +266,12 @@ uv sync --group sandbox --group dev
 
 ## The interp dependency group
 
-The `interp` group holds mechanistic-interpretability tooling. It is gated behind its own
+The `interp` group holds the interpretability workbench's notebook, telemetry, artifact, and
+recipe-loading dependencies. It is gated behind its own
 group so the core install stays lean; `make install` (which syncs all groups) includes it.
 
 | Package | Version | Role |
 |---------|---------|------|
-| `sae-lens` | 6.46.0 | Sparse autoencoder training and loading |
 | `plotly` | 6.9.0 | Interactive plotting in notebooks |
 | `ipywidgets` | 8.1.8 | Notebook widget support |
 | `pynvml` | 12.0.0 | GPU telemetry through NVML |
@@ -279,13 +279,10 @@ group so the core install stays lean; `make install` (which syncs all groups) in
 | `xxhash` | 3.5.0 | Content hashing for artifact manifests |
 | `omegaconf` | 2.3.1 | Configuration objects |
 | `hydra-core` | 1.3.2 | Recipe and configuration composition |
-| `psutil` | 7.2.2 | Process and memory telemetry |
 
-`sae-lens` is the only interpretability library the tree imports; probe capture, the
-harvest and the smoke test hook plain `transformers` modules. `transformer-lens` is not
-pinned but arrives as a transitive of `sae-lens` (bringing `einops` and `jaxtyping`), so
-it is present in the image although nothing imports it. nnsight, nnterp and circuitsvis
-were removed on 2026-09-18.
+The group pins no interpretability library: probe capture, steering extraction, and the
+smoke test hook plain `transformers` modules. nnsight, nnterp and circuitsvis were removed
+on 2026-09-18.
 
 The notebook-support packages (`plotly`, `ipywidgets`) are folded into the group so the
 workbench image is the lock file and notebooks need no in-container installs.
@@ -437,7 +434,7 @@ acceptance checks after each bump:
 - `torch` moved to 2.13.0 on the cu130 index (`torchvision` 0.28.0; `torchaudio` dropped as
   unused with no release past 2.11).
 - `transformers` moved to the 5.x line (5.13.1), which unblocks the `interp` group.
-- The `interp` dependency group (`sae-lens` and the notebook support) is present and installed.
+- The `interp` dependency group (the notebook support and write-back dependencies) is present and installed.
 - `pandas` is held at 2.x under the `mlflow` `pandas<3` constraint (see above).
 
 The `training` dependency group (Phase 0 D1) is present and tracks the same majors as the

@@ -8,14 +8,13 @@
     1,
     3
   ],
-  "method": "sae_row",
+  "method": "diff_means",
   "model_hash": "fedcba9876543210",
   "model_id": "contract-fixture/model",
   "model_revision": "main",
   "schema_version": 1,
   "source": {
-    "sae_id": "fixture",
-    "sae_release": "contract-fixture"
+    "capture_dir": "contract-fixture"
   },
   "vector_xxhash": "cc8c2eead212980f",
   "width": 4

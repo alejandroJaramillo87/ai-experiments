@@ -22,12 +22,11 @@ The steps, each reported as one status line:
    package that dragged torch off the CUDA 13 build is caught here even if it slipped past
    the build.
 3. **A hooked Hugging Face forward** on a small model, with a forward hook on one decoder
-   block, the same hook pattern the capture and harvest verbs use.
+   block, the same hook pattern probe capture uses.
 4. **A bf16 forward** on the same model, the precision the captures run at.
-5. **A Gemma Scope step**, reading Gemma-2-2B's residual through the family registry's hook
-   path and encoding it with a released sparse autoencoder through SAELens; this step needs
-   the network and the Hugging Face cache, and warns and skips when neither is reachable.
-6. **The summary**, naming every failed step, or `[OK]` with the package manifest.
+5. **The versions manifest.** The step prints the package, CUDA, GPU, and driver versions,
+   and on the workstation writes them to `/mnt/ai-data/interp/versions.json`. The summary
+   line that follows names every failed step, or reports `[OK] ALL SMOKE STEPS PASSED`.
 
 The exit code is 0 only when every required step passed. `--build` runs the build-time mode
 the image build uses, where the CUDA and network assertions degrade to warnings because the

@@ -41,6 +41,6 @@ jq -r 'select(.event == "open" and (.mode | test("w|a"))) | .path' \
 ## What it costs
 
 Every open, import, and spawn becomes a serialized record, so a verb that touches many files,
-a harvest writing thousands of shards or a capture reading a dataset, produces an event file
+such as a capture writing shards or reading a dataset, produces an event file
 proportional to that count. The audit changes nothing the verb computes; it observes the
 interpreter and does not sit in any data path.

@@ -157,6 +157,6 @@ request cannot change them.
 ## Where the vector comes from
 
 The image is `vector.safetensors` with one f32 tensor per block named `block.<index>`, all of
-one width, and the manifest beside it records the method (`diff_means` or `sae_row`), the
+one width, and the manifest beside it records the method (`diff_means`), the
 source, the layers present, the width, and the model identity. The format is documented in
 [Control-vector artifact](../../formats/control-vector-artifact.md).

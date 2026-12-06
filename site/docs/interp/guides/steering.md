@@ -11,7 +11,7 @@ Weights are never modified; every intervention acts on activations only.
 
 ## 1. Extract
 
-The default method is the difference of class means: the mean residual of the label-1
+The extraction method is the difference of class means: the mean residual of the label-1
 prompts minus the mean of the label-0 prompts, at each captured layer. It reads the same
 capture directory the [Probes](probes.md) guide trains from and needs no model of its own,
 so it runs on the CPU:
@@ -39,13 +39,6 @@ residual-stream units, so a scale of 1.0 means one class gap at every layer. `--
 narrows the export to a subset of the captured layers; the harness's
 `--control-vector-layer-range` narrows at load either way. The manifest carries the
 capture's model hash, which the harness checks when it loads the vector.
-
-`--method sae_row` exports a single decoder row of a pretrained sparse autoencoder instead,
-and takes `--sae-release`, `--sae-id`, `--feature`, and `--layer` with `--model`. The row
-must have the target model's residual width, because the harness checks the vector's width
-against the served checkpoint's hidden size: a released Gemma Scope row is Gemma-2-2B-wide,
-and the smoke autoencoder is 1536 wide against E4B's 2560, so steering E4B by this route
-first needs an autoencoder trained on an E4B capture. See [Sparse autoencoders](saes.md).
 
 ## 2. Serve steered
 
@@ -121,5 +114,5 @@ that the budget cut off, is reported by name rather than scored.
 |---------|-------|--------|
 | `steer-up` refuses the vector | `VECTOR` is outside `/mnt/ai-data/interp/vectors`, or `vector.safetensors` is missing | Export there with `steer-extract --out` |
 | The harness refuses the vector as trained on a different model | The capture came from other weights | Serve the weights the vector was extracted from, or re-extract |
-| The scorecard refuses to start | The GPU lock is held by a harvest or a training run | Wait for it, or stop it |
+| The scorecard refuses to start | The GPU lock is held by a training run or a batch job | Wait for it, or stop it |
 | A verdict is reported as cut off | The judge budget was too small for the reply | Raise `--judge-max-tokens` |

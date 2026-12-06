@@ -126,15 +126,9 @@ sandbox = [
 # in-container installs.
 # docker/interp/Dockerfile.interp installs and CUDA-verifies this group.
 #
-# SAELens is the only interpretability library the tree imports: harvest and SAE training
-# wrap it, and the steering sae_row backend loads its pretrained SAEs. Probe capture and
-# the smoke test hook plain transformers modules. transformer-lens is not pinned here but
-# arrives as a transitive of sae-lens (with einops and jaxtyping); nothing imports it.
+# No interpretability library is pinned: probe capture and the smoke test hook plain
+# transformers modules, and steering extraction is numpy over a capture.
 interp = [
-    "sae-lens==6.46.0",
-    # sae-bench is NOT pinned here: 0.6.0 requires datasets<4.0 and numpy<2.0,
-    # incompatible with the core datasets==5.0.0 pin. SAEBench runs in its own
-    # isolated venv (scripts/interp/saebench_env.sh), P4-D3 resolved decision.
     "plotly==6.9.0",
     "ipywidgets==8.1.8",
     "pynvml==12.0.0",
@@ -154,11 +148,10 @@ interp = [
     # over an activation capture instead; no steering extraction depends on it.
     "gguf==0.19.0",
     "xxhash==3.5.0",
-    # Recipe loading. interp/harvest.py and interp/sae/train.py take a
-    # DictConfig, and interp/commands/* load recipes through
+    # Recipe loading. interp/commands/organism.py loads recipes through
     # training/recipes/loader.py -- so the interp tier needs omegaconf even
     # though it declares no recipes of its own. The training image gets it
-    # transitively through hydra-core; this group had neither, so a harvest in
+    # transitively through hydra-core; this group had neither, so a command in
     # the interp container died at import. Repeats the sandbox group's pin
     # (groups may overlap), as xxhash repeats the training group's.
     "omegaconf==2.3.1",
@@ -168,11 +161,6 @@ interp = [
     # a small pure-Python package is cheaper than an "unreachable in practice"
     # argument, which is the reasoning that put omegaconf in this position.
     "hydra-core==1.3.2",
-    # Watchdog host sampling (training/runtime/watchdog.py sample_host), which
-    # every harvest and SAE run wraps itself in. Absence is fail-soft, so this
-    # buys the RAM signal rather than avoiding a crash; the disk-free signal
-    # comes from shutil.
-    "psutil==7.2.2",
 ]
 
 # Training tier (Phase 0 D1). Only libs NOT already in core dependencies live here:
@@ -196,8 +184,8 @@ training = [
     # fastText language id, and the spacy word tokenizer the Gopher/FineWeb filters require)
     # is NOT pinned here: datatrove 0.9.0 (the latest release, like every release) caps
     # huggingface-hub<1.0, incompatible with the core huggingface-hub 1.23.0 pin that
-    # transformers 5.13.1 requires (>=1.5). No datatrove release supports hf-hub 1.x. Like
-    # SAEBench (P4-D3), datatrove and its spacy filter dependency run in their own isolated
+    # transformers 5.13.1 requires (>=1.5). No datatrove release supports hf-hub 1.x.
+    # datatrove and its spacy filter dependency run in their own isolated
     # hf-hub<1.0 venv rather than this group; prepare_corpus invokes the pipeline
     # out-of-process (training/data/pipeline.py and contamination.py already defer every
     # datatrove import so they load without the package). The isolation venv and the
@@ -272,7 +260,7 @@ markers = [
     "ssd: exercises /mnt/ai-data and staging (mounts, throughput, preflights)",
     "harness: subsystem — the rust harness and its binaries (RH and RHX entries, the ladder)",
     "training: subsystem — the training tier (FT and FS entries)",
-    "interp: subsystem — the interp tier (the chain, the harvest, the shared-KV weights)",
+    "interp: subsystem — the interp tier (the chain, the shared-KV weights)",
     "platform: subsystem — the workstation itself (the WI-3 resource suites, the venv lock)",
 ]
 
@@ -312,7 +300,6 @@ module = [
     "psutil.*",
     "pynvml.*",
     "requests.*",
-    "sae_lens.*",
     "safetensors.*",
     "sklearn.*",
     "tokenizers.*",

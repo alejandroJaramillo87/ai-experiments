@@ -5,7 +5,7 @@ title: Reference
 # Reference
 
 One page per verb of `python -m interp`, generated from the CLI's own parser, plus the `make`
-targets that run the verbs, the recipes the batch verbs read, and the environment variables.
+targets that run the verbs, the recipes the organism stages read, and the environment variables.
 
 ## The verb pages are generated
 
@@ -39,16 +39,12 @@ the flag. Every invocation past argument parsing mints a run id and writes a run
 
 | Verb | Purpose |
 |------|---------|
-| [harvest](harvest.md) | Harvest residual-stream activations to NVMe from a recipe |
-| [gc](gc.md) | Delete validated activation captures oldest first, keeping manifests |
 | [organism](organism.md) | Generate, verify, seal, and check a model organism |
 | [probe-capture](probe-capture.md) | Capture labeled activations for probe training |
 | [probe-train](probe-train.md) | Train per-layer probes from a capture and register the best |
 | [probe-eval](probe-eval.md) | Evaluate a probe against black-box baselines through live services |
 | [probe-export](probe-export.md) | Export a registered probe as the safetensors image the harness loads |
 | [probe-monitor](probe-monitor.md) | Aggregate a served-request log window into a probe report |
-| [sae-train](sae-train.md) | Train a sparse autoencoder from a capture, per a recipe |
-| [sae-eval](sae-eval.md) | Evaluate a trained sparse autoencoder against its capture |
 | [steer-extract](steer-extract.md) | Extract and export a control vector |
 | [steer-scorecard](steer-scorecard.md) | Score a control vector against baselines through live services |
 | [smoke](smoke.md) | Prove the workbench's GPU stack imports and runs |

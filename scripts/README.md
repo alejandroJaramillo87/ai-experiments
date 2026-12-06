@@ -24,7 +24,7 @@ by review and by the human running them.
 | [agents/](agents/README.md) | The guardrails and checks behind the agent tooling: the tool-call guard hook, the supply-chain preflight, the OpenCode agent generator, the role acceptance tests and the version and idle checks. |
 | [benchmark/](benchmark/README.md) | Latency and throughput measurement against the live inference services. |
 | [docs/](docs/README.md) | The documentation gates and generators: the scripts that fail `make quality` when a document and the tree disagree, and the ones that render committed artifacts (reference pages, README inventory tables) from the tree so the gates have something exact to hold them to. |
-| [interp/](interp/README.md) | Host-side helpers for the interp tier: the GPU preflight the make targets run first, the isolated SAEBench environment, the refusal-rate measurement and the activation-magnitude probe. |
+| [interp/](interp/README.md) | Host-side helpers for the interp tier: the GPU preflight the make targets run first and the refusal-rate measurement. |
 | [models/](models/README.md) | Transcribers that turn a model's own files into the committed reference transcripts under `docs/models/`. |
 | [obs/](obs/README.md) | Opt-in harness that verifies the run dashboard (roadmap OBS-11 and OBS-12) in a real Chromium instance. |
 | [setup/](setup/README.md) | One-time workstation provisioning: the NVIDIA driver, CUDA, cuDNN, Docker with the container toolkit, the data SSD, security hardening, the sudo user and the terminal. |
