@@ -170,7 +170,7 @@ impl Sampler {
             .map(|c| c.1)
             .fold(f32::NEG_INFINITY, f32::max);
         for c in candidates.iter_mut() {
-            c.1 = ((c.1 - max) / self.params.temperature).exp();
+            c.1 = crate::fmath::exp((c.1 - max) / self.params.temperature);
         }
         let total: f32 = candidates.iter().map(|c| c.1).sum();
         for c in candidates.iter_mut() {

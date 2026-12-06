@@ -207,7 +207,7 @@ impl Probe {
             .map(|(((x, mu), sigma), w)| (x - mu) / sigma * w)
             .sum::<f32>()
             + self.bias;
-        Ok(1.0 / (1.0 + (-logit).exp()))
+        Ok(1.0 / (1.0 + crate::fmath::exp(-logit)))
     }
 }
 

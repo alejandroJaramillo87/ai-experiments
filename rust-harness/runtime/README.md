@@ -34,6 +34,7 @@ are each rostered below with what they do.
 | `src/digest.rs` | 5 | SHA-256, for artifacts that have to prove they were not edited. |
 | `src/envelope.rs` | 1 | The provenance fields every written artifact carries. |
 | `src/eval.rs` | 10 | Output-correctness evaluation: perplexity over a fixed corpus. |
+| `src/fmath.rs` | 2 | The transcendental functions the engine computes with. |
 | `src/kv.rs` | 14 | KV cache sizing for interleaved sliding-window/global attention. |
 | `src/ladder.rs` | 51 | The seven-rung correctness gate against a reference implementation. |
 | `src/lib.rs` | 2 | Inference engine library crate. |

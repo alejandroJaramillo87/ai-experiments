@@ -32,6 +32,7 @@ pub mod conformance;
 pub mod digest;
 pub mod envelope;
 pub mod eval;
+pub mod fmath;
 pub mod kv;
 pub mod ladder;
 pub mod metrics;

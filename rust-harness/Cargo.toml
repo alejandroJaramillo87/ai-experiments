@@ -42,6 +42,9 @@ anyhow = "1.0"
 # flock only: the obs run-log holds a shared lock so the Python retention
 # pruner treats the live event file as in use (common/obs/retention.py)
 libc = "0.2"
+# Pure-Rust tanh/exp/pow/sin/cos for the forward pass, so logits do not depend
+# on which C library the machine has; see runtime/src/fmath.rs.
+libm = "0.2"
 # Checkpoint container: the per-tensor schema of model.safetensors -- name,
 # Dtype, shape, byte range -- through `tensor::TensorInfo`. HuggingFace's own
 # crate, so it tracks the format rather than a transcription of it.
