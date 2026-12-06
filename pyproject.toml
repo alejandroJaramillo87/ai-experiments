@@ -25,8 +25,7 @@ dependencies = [
     "huggingface-hub==1.23.0",
     "hf-transfer==0.1.9",
 
-    # Notebook server for the interp workbench, and the probe estimators
-    "jupyterlab==4.6.1",
+    # Probe estimators
     "scikit-learn==1.9.0",
 
     # Experiment tracking and MLOps
@@ -78,7 +77,6 @@ sandbox = [
 
 # Mechanistic interpretability tooling (interp Phase 0 I1). Requires transformers>=5.4
 # (satisfied by the HF core pin); gated behind its own group so the core install stays lean.
-# JupyterLab lives in core, so the workbench image is the lockfile.
 # docker/interp/Dockerfile.interp installs and CUDA-verifies this group.
 #
 # No interpretability library is pinned: probe capture and the smoke test hook plain

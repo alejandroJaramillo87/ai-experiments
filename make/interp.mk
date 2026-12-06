@@ -1,7 +1,7 @@
 ##@ Interpretability (interp Phase 0 I1 - separate compose file; GPU inference must be down)
 
 .PHONY: interp-build interp-dirs
-.PHONY: interp-down interp-runs interp-shell interp-smoke interp-up
+.PHONY: interp-runs interp-shell interp-smoke
 .PHONY: organism organism-check-seal organism-generate organism-seal organism-verify
 .PHONY: probe-capture probe-eval probe-export probe-monitor probe-train
 .PHONY: steer-down
@@ -14,12 +14,6 @@ interp-build: ## Build the interp workbench image (runs the smoke test at build;
 	docker compose -f $(INTERP_COMPOSE) build
 	@echo "$(GREEN)Interp workbench image built.$(RESET)"
 
-interp-up: ## Preflight, then start JupyterLab on 127.0.0.1:8888 and print the tokened URL
-	@./scripts/interp/preflight.sh
-	$(eval JUPYTER_TOKEN := $(shell openssl rand -hex 24))
-	JUPYTER_TOKEN=$(JUPYTER_TOKEN) docker compose -f $(INTERP_COMPOSE) up -d interp
-	@echo "$(GREEN)JupyterLab: http://127.0.0.1:8888/?token=$(JUPYTER_TOKEN)$(RESET)"
-
 interp-shell: ## Preflight, then an interactive shell in the workbench with GPU attached
 	@./scripts/interp/preflight.sh
 	docker compose -f $(INTERP_COMPOSE) run --rm interp /bin/bash
@@ -31,9 +25,6 @@ interp-smoke: ## Run the five-step interp smoke test on the workstation (enforce
 # and browsing it should not need the workbench image or the GPU preflight.
 interp-runs: ## List recent interp runs from the observability catalog (ARGS='-n 50 --failed')
 	uv run --no-sync python -m common.obs.runs --cli interp $(ARGS)
-
-interp-down: ## Stop the interp workbench
-	docker compose -f $(INTERP_COMPOSE) down
 
 interp-dirs: ## Create the /mnt/ai-data/interp storage tree on the host
 	mkdir -p /mnt/ai-data/interp/activations \

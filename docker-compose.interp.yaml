@@ -1,13 +1,13 @@
 # docker-compose.interp.yaml
 #
 # Interpretability workbench (interp Phase 0 I1). Kept in a separate compose file so `make up`
-# never starts it: interactive interp sessions and the GPU inference services must not run
+# never starts it: interp jobs and the GPU inference services must not run
 # concurrently (one GPU consumer at a time, per AGENTS.md). The concurrency check itself lives in scripts/interp/preflight.sh, run by
 # the make targets before anything starts.
 #
-# Unlike docker-compose.training.yaml this IS a long-running service: JupyterLab on
-# 127.0.0.1:8888, token-authenticated (JUPYTER_TOKEN generated per launch by `make interp-up`).
-# Never bind the port beyond localhost; remote access goes through an SSH tunnel.
+# Like docker-compose.training.yaml this is not a long-running server: no published port
+# and no healthcheck. Every make target runs one command with
+# `docker compose -f docker-compose.interp.yaml run --rm interp <cmd>`.
 
 services:
   interp:
@@ -24,12 +24,11 @@ services:
       - ALL
     # Strict rootfs like the training container; all writable state goes to the tmpfs mounts
     # below or the /mnt/ai-data/interp bind (HF_HOME, artifacts). The Dockerfile points every
-    # cache/config dir Jupyter and friends need at /tmp.
+    # cache/config dir the libraries need at /tmp.
     read_only: true
     environment:
       - NVIDIA_VISIBLE_DEVICES=0
       - CUDA_VISIBLE_DEVICES=0
-      - JUPYTER_TOKEN=${JUPYTER_TOKEN:-}
     # HF_TOKEN for gated model downloads. Optional so the image builds and ungated
     # work runs without secrets.
     env_file:
@@ -44,12 +43,10 @@ services:
               capabilities: [gpu, compute, utility]
     shm_size: "8g"  # dataloader worker shared memory
     tmpfs:
-      # Jupyter/IPython/matplotlib config and caches, plus Triton/CUDA JIT caches (exec)
+      # Library config and caches, plus Triton/CUDA JIT caches (exec)
       - /tmp:size=8G,mode=1777,exec
-    ports:
-      - "127.0.0.1:8888:8888"  # localhost only; Jupyter is a shell on the machine
     volumes:
-      # Repository bind-mounted read-write: notebooks and code live in git
+      # Repository bind-mounted read-write: the code lives in git
       - .:/workspace:rw
       # Heavy artifacts and the HF cache: weights land on NVMe once, never in git
       - /mnt/ai-data/interp:/mnt/ai-data/interp:rw

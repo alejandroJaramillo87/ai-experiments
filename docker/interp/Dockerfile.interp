@@ -1,17 +1,17 @@
 # The interpretability workbench image: PyTorch cu130 on sm_120 for the RTX 5090 (Blackwell),
-# with the interp stack and JupyterLab.
+# with the interp stack.
 #
 # One reproducible environment for interp Phase 0 (roadmap I1) and all later interpretability
 # project work: PyTorch cu130 on sm_120 with the interp stack (transformers forward hooks)
 # imported and CUDA-verified at build time via
-# the interp CLI smoke subcommand (python -m interp smoke), and JupyterLab as the default command.
+# the interp CLI smoke subcommand (python -m interp smoke). The default command prints the
+# CLI's help; every make target passes its own command.
 #
 # Dependency source of truth is uv.lock (core dependencies + the `interp` group), not
 # hand-pinned lines here: torch is pinned to the cu130 index in pyproject.toml
 # [tool.uv.sources], so any interp package that would downgrade torch fails `uv lock`
 # loudly instead of silently regressing the sm_120 build (the roadmap's anti-downgrade rule,
-# enforced structurally). Notebook-support packages are folded into the interp group for the
-# same reason; notebooks never pip-install inside a running container.
+# enforced structurally). Nothing is pip-installed inside a running container.
 #
 # Base is the CUDA 13.0.2 runtime image, not devel: nothing here needs nvcc, and Triton ships
 # its own ptxas and CUDA headers. A C compiler IS needed, but only at runtime -- see the apt
@@ -94,11 +94,6 @@ RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Ap
 # the training container's disposable cache) so a model downloads exactly once.
 ENV HOME=/app
 ENV HF_HOME=/mnt/ai-data/interp/hf-cache
-ENV JUPYTER_CONFIG_DIR=/tmp/jupyter/config
-ENV JUPYTER_DATA_DIR=/tmp/jupyter/data
-ENV JUPYTER_RUNTIME_DIR=/tmp/jupyter/runtime
-ENV IPYTHONDIR=/tmp/ipython
-ENV MPLCONFIGDIR=/tmp/mpl
 ENV XDG_CACHE_HOME=/tmp/cache
 ENV TRITON_CACHE_DIR=/tmp/triton
 # wandb stages artifacts, caches and config under $XDG_DATA_HOME (default
@@ -130,4 +125,4 @@ USER appuser
 RUN python -m interp smoke --build
 
 ENTRYPOINT ["/app/entrypoint.sh"]
-CMD ["jupyter-lab"]
+CMD ["python", "-m", "interp", "--help"]

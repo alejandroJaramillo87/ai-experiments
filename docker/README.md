@@ -11,7 +11,7 @@ wrong.
 
 | Directory | Holds |
 |-----------|-------|
-| [interp/](interp/README.md) | The build context for the interpretability workbench: the image with the interp stack on PyTorch cu130, and the entrypoint that bootstraps the storage tree before JupyterLab or the interp CLI runs. |
+| [interp/](interp/README.md) | The build context for the interpretability workbench: the image with the interp stack on PyTorch cu130, and the entrypoint that bootstraps the storage tree before the interp CLI runs. |
 | [rust-harness/](rust-harness/README.md) | The build context for the rust harness image: a reproducible build of the `harness` binary from the pinned toolchain and the locked dependency graph, and the entrypoint the serving service uses to assemble its arguments from the environment. |
 | [training/](training/README.md) | The build context for the training tier: the GPU image the tier trains in, the CPU-only image that merges an adapter into the HF checkpoint the harness serves, and the entrypoint the training image runs. |
 | [vllm-gpu/](vllm-gpu/README.md) | The build context for `vllm-gpu`, the inference service that serves the teacher and the judge: the Dockerfile that installs the official vLLM cu130 wheel into a hardened CUDA runtime image, and the entrypoint that starts the server from the environment. |
@@ -36,7 +36,7 @@ be started alongside inference by accident.
 ```bash
 make up                  # the inference service, vllm-gpu
 make train-build         # training image
-make interp-up           # interpretability workbench
+make interp-shell        # shell in the interpretability workbench
 ```
 
 ## Where the real docs live

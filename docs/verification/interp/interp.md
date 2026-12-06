@@ -183,12 +183,12 @@ Status: VERIFIED 2026-12-06
 
 ## I.workbench-build Workbench image build and the run browser (I1)
 
-Implementation: `make/interp.mk` (`interp-build`, `interp-up`, `interp-shell`,
-`interp-down`), `docker/interp/Dockerfile.interp`,
+Implementation: `make/interp.mk` (`interp-build`, `interp-shell`),
+`docker/interp/Dockerfile.interp`,
 `scripts/interp/preflight.sh`, `interp/commands/smoke_test.py`,
 `common/obs/runs.py`.
 
-`make interp-build` is where the smoke test gates a regression: line 130 of
+`make interp-build` is where the smoke test gates a regression: line 125 of
 `docker/interp/Dockerfile.interp` runs `python -m interp smoke --build`, so a
 broken import or a torch build off the cu130 pin fails the image build rather
 than the first run. The `--build` mode degrades the CUDA and network asserts to
@@ -203,21 +203,18 @@ Command:
 
 ```bash
 make interp-build
-make interp-up
 make interp-shell
 python -m interp runs -n 5
 exit
-make interp-down
 ```
 
 Expected signal: the build reaches the smoke step and every import step reports
 `[OK]`, with CUDA and network steps `[SKIP]` on a build host that has neither;
-`make interp-up` runs `scripts/interp/preflight.sh` and prints a JupyterLab URL
-on `127.0.0.1:8888` carrying a freshly generated 48-character hex token;
-`make interp-shell` opens a shell with the GPU attached; `python -m interp runs`
+`make interp-shell` runs `scripts/interp/preflight.sh` and opens a shell with
+the GPU attached; `python -m interp runs`
 inside it lists the recent interp invocations, most recent first, with the build
 smoke run absent (it ran in the image build, not against the host log root) and
-the shell's own dispatch present; `make interp-down` stops the workbench.
+the shell's own dispatch present; leaving the shell removes the container.
 
 Observed (2026-09-18, on 0b6aafa, `make interp-build` only):
 
@@ -231,8 +228,7 @@ This rebuild followed the full build 0.7 records on the same lockfile, so
 every layer including the smoke step came from the cache and the build
 printed none of the `[OK]` and `[SKIP]` lines this entry expects; the
 build-time smoke ran once, during the 0.7 build, and its lines were not
-captured. The lifecycle half (`interp-up`, `interp-shell`, `runs`,
-`interp-down`) has not been run. Recording the build-time lines needs a
+captured. The lifecycle half (`interp-shell`, `runs`) has not been run. Recording the build-time lines needs a
 build with the smoke layer invalidated (`docker compose -f
 docker-compose.interp.yaml build --no-cache interp`, or any edit under
 `interp/` that the copy step above the smoke picks up).
@@ -338,7 +334,8 @@ Status: VERIFIED 2026-08-15 by tests/common/test_obs_dispatch.py
 Implementation: `scripts/interp/preflight.sh`, `make/interp.mk` (every target
 that calls it).
 
-Eight targets in `make/interp.mk` run the preflight first; every entry above
+Three targets in `make/interp.mk` run the preflight first (`interp-shell`,
+`steer-extract`, `probe-capture`); every entry above
 records only its `[OK]` line. The refusal is the one-GPU-consumer rule of `AGENTS.md` made
 mechanical, and the script also fails closed: a `docker compose` invocation
 that cannot answer is a refusal, not a pass.
@@ -948,9 +945,6 @@ variable to name. Each is a gap in evidence, not a known defect.
   that is down, and an unparseable verdict (`interp/steering/scorecard.py`).
 - `probe-capture`'s dataset refusals (invalid JSON, a missing `text` or
   `label`, a non-integer label) and `probe-train`'s too-small-dataset refusals.
-- `interp-up` run through `docker compose` directly, with `JUPYTER_TOKEN`
-  empty: `docker/interp/entrypoint.sh` refuses to start an unauthenticated
-  JupyterLab. `make interp-up` generates the token, so I.workbench-build never meets it.
 - Variables no entry names: `OBS_LOG_DIR` (I.run-browser now states the default),
   `SCALE` and `LAYER_RANGE` on `steer-up` (I.steer-up-down passes them),
   `CONTROL_VECTOR_SCALE` and `CONTROL_VECTOR_LAYER_RANGE` on `harness-serve`,

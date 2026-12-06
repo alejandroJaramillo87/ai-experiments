@@ -1575,6 +1575,22 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing",
         "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
     ),
+    "make interp-up": (
+        "make interp-shell",
+        "the JupyterLab workbench left the tree on 2026-12-06: every interp verb runs as one command in a fresh container, and make interp-shell opens a shell in the same image",
+    ),
+    "make interp-down": (
+        "nothing",
+        "the JupyterLab workbench left the tree on 2026-12-06: every interp verb runs as one command in a fresh container, and make interp-shell opens a shell in the same image",
+    ),
+    "interp/notebooks": (
+        "nothing",
+        "the JupyterLab workbench left the tree on 2026-12-06: every interp verb runs as one command in a fresh container, and make interp-shell opens a shell in the same image",
+    ),
+    "JUPYTER_TOKEN": (
+        "nothing",
+        "the JupyterLab workbench left the tree on 2026-12-06: every interp verb runs as one command in a fresh container, and make interp-shell opens a shell in the same image",
+    ),
     "agent-sandbox.md": (
         "nothing",
         "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",

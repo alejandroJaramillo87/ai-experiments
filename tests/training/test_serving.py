@@ -32,6 +32,10 @@ class _FakeHTTPResponse:
     def __exit__(self, *exc):
         return False
 
+    def close(self):
+        # urllib.error.HTTPError closes the body it wraps when it is collected.
+        pass
+
 
 class _StepClock:
     """Deterministic monotonic clock: each call advances by a fixed step so

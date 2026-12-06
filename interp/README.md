@@ -3,8 +3,7 @@
 The interpretability tier: linear probes (capture, train, evaluate, export, monitor),
 steering-vector extraction and steered serving, and model organism generation, verification
 and sealing.
-Invoked as `python -m interp <verb>`; it runs as a JupyterLab workbench container for
-exploratory work and as host-driven CLI commands for batch jobs.
+Invoked as `python -m interp <verb>`, each verb as one command in the workbench container.
 
 ## Layout
 
@@ -13,7 +12,6 @@ exploratory work and as host-driven CLI commands for batch jobs.
 | Directory | Holds |
 |-----------|-------|
 | [commands/](commands/README.md) | One module per verb of `python -m interp`. |
-| [notebooks/](notebooks/README.md) | Working notebooks for interpretability projects: exploratory analysis, direction pre-validation before a steering deployment (`interp/steering/`), and probe or capture inspection. |
 | [organisms/](organisms/README.md) | Model organisms (P4-D1): a corpus generated from a sealed ground truth, a fine-tune on it through the training tier, and a verification that the implanted behavior is present and local. |
 | [probes/](probes/README.md) | Linear probes (W2 to W4): capture labeled activations to a shard directory, train a per-layer logistic regression on them, evaluate it against mandatory black-box baselines, export the winner for the Rust harness, and aggregate the scores the serving process takes in-band. |
 | [steering/](steering/README.md) | Control-vector steering (W1): extract a direction from a labeled capture, export it as the safetensors image the Rust harness applies inside its forward pass, wire the harness to serve with it, and score the three arms (unsteered, tuned system prompt, steered) with an LLM judge on `vllm-gpu`. |
@@ -51,8 +49,7 @@ from these parsers, so a new verb is documented by being registered.
 | `runs` | `commands/runs.py`, delegating to `common.obs.runs` | `make interp-runs` |
 
 The GPU verbs run `scripts/interp/preflight.sh` first through their make targets
-(`probe-capture`, `steer-extract`, and the container targets `interp-up` and
-`interp-shell`), which refuses while `vllm-gpu`, the only GPU inference service, is
+(`probe-capture`, `steer-extract`, and the container target `interp-shell`), which refuses while `vllm-gpu`, the only GPU inference service, is
 running. `probe-export`, `probe-eval` and `probe-monitor` load no model and run beside
 inference.
 
@@ -83,7 +80,7 @@ the control vector it steers with (safetensors plus a sibling manifest, tensors 
 ## Entry points
 
 ```bash
-make interp-up                        # workbench container
+make interp-shell                     # shell in the workbench container
 make probe-train ARGS="--capture ... --name ..."
 make steer-extract ARGS="--capture ... --out ..."
 ```
