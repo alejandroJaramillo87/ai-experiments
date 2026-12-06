@@ -24,7 +24,7 @@ usage: ladder --model <checkpoint-dir> --reference <reference-dir> [--size quick
 | `--reference <reference-dir>` | directory of transformers reference artifacts to compare against; required |
 | `--size quick\|standard\|deep` | how much corpus the perplexity and greedy rungs read |
 | `--rung L0\|L1\|L2\|L3\|L4\|L5\|L6` | climb one rung rather than all seven |
-| `--dot <kind>` | the dot-product kernel; every kind is bit-identical |
+| `--dot <kind>` | the dot-product kernel; every kind but lanes16 is bit-identical |
 | `--batch stepped\|whole\|<n>` | how many positions one forward pass covers |
 | `--threads <n>` | row-split width; the tables are bit-identical at every width |
 | `--text-only` | treat a multimodal checkpoint as its text tower |

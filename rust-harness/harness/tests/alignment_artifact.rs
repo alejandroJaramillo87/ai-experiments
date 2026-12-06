@@ -260,8 +260,7 @@ fn fixture_model() -> PathBuf {
 ///
 /// No probe, because the score channel is optional in the contract and the
 /// flag is independent of it; one token, because the artifact's shape does not
-/// depend on the budget. stdin is closed so a tool call cannot block on the
-/// interactive prompt, as probe_identity.rs does for the same reason.
+/// depend on the budget.
 fn artifact_through_the_binary() -> (serde_json::Value, Vec<serde_json::Value>) {
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().join("named-alignment.jsonl");

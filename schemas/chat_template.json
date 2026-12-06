@@ -7,7 +7,7 @@
   ],
   "readers": [
     "training/data/sft.py (render_segments)",
-    "rust-harness/harness/src/{agent,chat,compact}.rs (incremental prompt builders)"
+    "rust-harness/harness/src/{chat,compact}.rs (incremental prompt builders)"
   ],
   "guarded_by": [
     "rust-harness/harness/tests/template_contract.rs",

@@ -1,7 +1,7 @@
 # runtime
 
 The inference engine as a library crate: the checkpoint reader, the tokenizer, the KV
-cache, the sampler, grammar-constrained decoding, sessions, and the `Model` trait that
+cache, the sampler, sessions, and the `Model` trait that
 separates all of that from the forward pass. `src/model/cpu.rs` is the one backend, a
 hand-rolled f32 forward pass over a Hugging Face Gemma 4 checkpoint; `src/model/mock.rs` is
 the scripted stand-in everything above the trait is tested against. The crate carries
@@ -34,7 +34,6 @@ are each rostered below with what they do.
 | `src/digest.rs` | 5 | SHA-256, for artifacts that have to prove they were not edited. |
 | `src/envelope.rs` | 1 | The provenance fields every written artifact carries. |
 | `src/eval.rs` | 10 | Output-correctness evaluation: perplexity over a fixed corpus. |
-| `src/grammar.rs` | 0 | Tool-call grammar compilation and token masking. |
 | `src/kv.rs` | 14 | KV cache sizing for interleaved sliding-window/global attention. |
 | `src/ladder.rs` | 51 | The seven-rung correctness gate against a reference implementation. |
 | `src/lib.rs` | 2 | Inference engine library crate. |
@@ -47,13 +46,13 @@ are each rostered below with what they do.
 | `src/npz.rs` | 3 | Minimal writer for numpy .npy arrays inside a .npz (zip) container. |
 | `src/pyenv.rs` | 3 | Interpreter resolution for the cross-language contract tests. |
 | `src/reference.rs` | 17 | Reading the artifacts the ladder compares against. |
-| `src/sampler.rs` | 21 | Temperature/top-k/top-p sampling with optional grammar masking. |
-| `src/session.rs` | 27 | Conversation handle owning the KV cache. |
+| `src/sampler.rs` | 17 | Temperature/top-k/top-p sampling. |
+| `src/session.rs` | 24 | Conversation handle owning the KV cache. |
 | `src/status.rs` | 7 | The six-tag status line, shared by every binary in the workspace. |
 | `src/synth.rs` | 9 | Synthetic tiny-model checkpoint builder for tests and sandbox runs. |
 | `src/tensor.rs` | 9 | Tensor payload access and dequantization to f32. |
 | `src/testlog.rs` | 1 | Status lines for the cross-language contract tests. |
-| `src/tokenizer.rs` | 19 | Thin wrapper over the Hugging Face `tokenizers` crate. |
+| `src/tokenizer.rs` | 16 | Thin wrapper over the Hugging Face `tokenizers` crate. |
 
 <!-- inventory:rust:end -->
 
@@ -77,8 +76,6 @@ interpreter could not import.
 | `tests/checkpoint_info_check.rs` | 5 | The --check flag's exit-code contract. |
 | `tests/cpu_reference.rs` | 12 | Phase 3 golden test: the CPU backend's logits match an independent numpy implementation of the same forward pass, computed from the identical committed checkpoint. |
 | `tests/fixture_writers.rs` | 7 | What tiny-model and long-context-golden actually wrote. |
-| `tests/fork.rs` | 3 | Tier 2 tests for KV cache forking at the Session level. |
-| `tests/grammar.rs` | 17 | Tier 2 tests for grammar-constrained tool-call decoding. |
 | `tests/hf_format_smoke.rs` | 8 | Pins the safetensors and tokenizers API surface the checkpoint port depends on, so a dependency bump that changes behaviour fails here rather than inside the loader. |
 | `tests/ladder_flags.rs` | 7 | The four tuning flags, and the claims their help text makes. |
 | `tests/ladder_obs.rs` | 4 | The ladder's run records, measured against a real invocation. |

@@ -13,7 +13,7 @@ reference, and troubleshooting.
 
 | Tier | What it is | Entry point |
 |------|------------|-------------|
-| [Rust Harness](rust-harness/index.md) | A coding agent, a chat REPL, and an OpenAI-shaped server over an owned CPU inference runtime for Gemma 4, with capture, probing, steering, and replay as flags | `harness` and seven runtime binaries |
+| [Rust Harness](rust-harness/index.md) | One prompt, a chat REPL, and an OpenAI-shaped server over an owned CPU inference runtime for Gemma 4, with capture, probing, steering, and replay as flags | `harness` and seven runtime binaries |
 | [Interp](interp/index.md) | Linear probes, steering vectors, and model organisms, in Python, plus a JupyterLab workbench | `python -m interp <verb>` behind `make` targets |
 | Training | Supervised fine-tuning of a Gemma 4 base, exported as the checkpoint the other two tiers serve | `python -m training`; not yet documented on this site |
 

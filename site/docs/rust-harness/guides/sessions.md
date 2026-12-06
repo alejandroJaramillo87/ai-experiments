@@ -1,28 +1,29 @@
 ---
-title: Running an agent session
+title: Sessions and modes
 ---
 
-# Running an agent session
+# Sessions and modes
 
-The harness has three modes, chosen by the last argument: a positional task runs the agent
-loop once, `--chat` opens a REPL, and `--serve <port>` answers HTTP requests. This page covers
-what each does with a conversation over time: the transcript, the KV snapshot, compaction, and
-the differences between the modes. It assumes `BIN` and `MODEL` from
+The harness has three modes, chosen by the last argument: positional text answers one prompt,
+`--chat` opens a REPL, and `--serve <port>` answers HTTP requests. This page covers what each
+does with a conversation over time: the transcript, the KV snapshot, compaction, and the
+differences between the modes. It assumes `BIN` and `MODEL` from
 [Build](../getting-started/build.md) and an empty working directory; the outputs are from
 `gemma-4-E2B-it` except where a block names `gemma-4-E4B`.
 
-## Task mode
+## One prompt
 
 ```bash
-"$BIN/harness" --model "$MODEL" --text-only --max-tokens 64 "Summarize what is in this directory"
+"$BIN/harness" --model "$MODEL" --text-only --max-tokens 64 "Summarize the Unix philosophy in three sentences"
 ```
 
-The agent loop renders the tool contract, the optional `HARNESS.md` memory, and the task as a
-prompt, then alternates model turns and tool results until the model replies with text, which
-is printed to stdout. A tool call the rules deny is answered with `permission denied` and the
-loop continues; one the rules mark `ask` is put to the terminal. The loop is bounded at 64
-steps. [First agent session](../getting-started/first-agent-session.md) covers the tools, the
-rules file, and what a completed transcript looks like.
+Positional text is one user turn. It is rendered through the same chat template as a chat
+turn, after the optional `HARNESS.md` memory and any transcript already in the directory, and
+the model's reply is printed to stdout when the turn ends. Status lines go to stderr, so
+`> reply.txt` captures the reply alone. The turn is appended to `session.jsonl` exactly as a
+chat turn would be, so a one-prompt run and a chat in the same directory continue one
+conversation. [First run](../getting-started/first-run.md) shows the status header such a run
+prints.
 
 ## Chat mode
 
@@ -30,12 +31,11 @@ rules file, and what a completed transcript looks like.
 "$BIN/harness" --model "$MODEL" --text-only --chat --max-tokens 128
 ```
 
-Chat is a REPL over the same generator with no tools, no permissions, and no tool contract in
-the prompt, so a turn prefills a few dozen tokens where a task prefills a few hundred. Each
-input line is a user turn; the reply streams to stdout. Two lines are commands: `/quit` ends
-the session, and `/compact` forces a compaction now. End of input also ends the session, which
-is what makes a chat scriptable from a pipe. Three turns, the first stating two facts and the
-other two asking for one each back:
+Chat is a REPL over the same turn function. Each input line is a user turn; the reply is
+printed to stdout when the turn ends. Two lines are commands: `/quit` ends the session, and
+`/compact` forces a compaction now. End of input also ends the session, which is what makes a
+chat scriptable from a pipe. Three turns, the first stating two facts and the other two asking
+for one each back:
 
 ```bash
 printf '%s\n' \
@@ -68,28 +68,26 @@ end-of-sequence token, which is how the instruction-tuned checkpoint ends a turn
 `Prefill:` line counts the new turn alone, not the transcript, because the KV cache held the
 rest.
 
-Chat mode is also the frame for establishing an interpretability effect, since a task run
-prepends about 250 tokens of tool contract that a probe or a control vector never saw; see
-[Loading a probe for live monitoring](probe-monitoring.md).
-
 ## The transcript
 
-Task and chat append every turn to `session.jsonl` in the working directory, one JSON object
-per line with a `role` and `content`, and both read it back at startup. The three-turn chat
-above leaves six lines alternating `user` and `model`. Starting the harness twice in the same
-directory continues the same conversation. To start a fresh one, start in a fresh directory or
-remove the file. A crash mid-write leaves at most one torn last line, which is dropped on read.
+A one-prompt run and a chat append every turn to `session.jsonl` in the working directory, one
+JSON object per line with a `role` and `content`, and both read it back at startup. The
+three-turn chat above leaves six lines alternating `user` and `model`. Starting the harness
+twice in the same directory continues the same conversation. To start a fresh one, start in a
+fresh directory or remove the file. A crash mid-write leaves at most one torn last line, which
+is dropped on read.
 
 A directory that already holds a transcript is the most common source of a run that looks
-wrong and is not: the new prompt is answered in the old conversation's context, and the only
-sign is the `Session restored` line and a prefill count far above the prompt's length. See
+wrong and is not: the new prompt is answered in the old conversation's context. The signs are
+an `[INFO] Session: resumed N entries from ...` line at startup, a `Session restored` line when
+a snapshot was also present, and a prefill count far above the prompt's length. See
 [Troubleshooting](../troubleshooting.md).
 
 ## The KV snapshot
 
-On clean exit, task and chat save the KV cache to `session.kv` beside the transcript; on the
-next start in the same directory the cache is restored and only the new turn is prefilled.
-Two task runs in one directory on `gemma-4-E4B`:
+On clean exit, a one-prompt run and a chat save the KV cache to `session.kv` beside the
+transcript; on the next start in the same directory the cache is restored and only the new
+turn is prefilled. Two one-prompt runs in one directory, each writing a trace:
 
 ```bash
 "$BIN/harness" --model "$MODEL" --text-only --trace-chrome turn1.json \
@@ -98,27 +96,14 @@ Two task runs in one directory on `gemma-4-E4B`:
     "Now compress that summary to one sentence"
 ```
 
-```text
-[INFO] Session snapshot: 234 cached tokens at /tmp/harness-demo/session.kv
-
-[INFO] Session restored: 234 cached tokens from /tmp/harness-demo/session.kv
-[INFO] Model load: 5.96 s
-[INFO] Prefill: 17 tokens in 1.45 s (12 tok/s)
-[INFO] Session snapshot: 507 cached tokens at /tmp/harness-demo/session.kv
-```
-
-The second run restored 234 tokens and prefilled 17, the new user turn. The trace is the
-evidence at the span level; from `rust-harness`, `make trace-check TRACE=turn2.json` prints,
-among its table:
-
-```text
-[INFO] session.sync args {"cached_len": "234"}
-[INFO] first model.forward args {"len": "17", "start": "234"}
-```
-
-The prefill forward started at position 234 with 17 tokens, not at 0 with 251. Prefill cost
-scales with the delta; attention cost scales with the context, so the second turn's steps each
-attend over 234 more keys.
+The first run ends with `[INFO] Session snapshot: N cached tokens at .../session.kv`. The
+second starts with `[INFO] Session restored: N cached tokens from .../session.kv` naming the
+same `N`, and its `Prefill:` line counts the new user turn alone. The trace is the evidence at
+the span level: from `rust-harness`, `make trace-check TRACE=turn2.json` prints, among its
+table, a `session.sync` line whose `cached_len` is `N` and a `first model.forward` line whose
+`start` is `N` and whose `len` is the prefill count. Prefill cost scales with the delta;
+attention cost scales with the context, so the second turn's steps each attend over `N` more
+keys.
 
 The snapshot carries a fingerprint of the weights it was computed under. A snapshot from a
 different checkpoint is refused with
@@ -212,6 +197,19 @@ Serve mode writes no transcript and no snapshot, and restores none, whatever the
 holds: a server's requests are unrelated callers. `--serve-addr <ip>` changes the bind address,
 which only a container needs to set. `--interp-log <dir>` appends one record per completed
 request, covered under [Loading a probe for live monitoring](probe-monitoring.md).
+
+## Persistent memory
+
+If a file named `HARNESS.md` exists in the working directory, a one-prompt run and a chat read
+it once at startup and render it as a leading system turn of the prompt. It is never written
+to the transcript, so it is the place for standing instructions rather than for history:
+
+```bash
+printf '# Memory\n\nPrefer short answers.\n' > HARNESS.md
+```
+
+Edits take effect on the next start, because the prompt prefix must stay stable for the KV
+cache to be reused within a process.
 
 ## What every mode shares
 

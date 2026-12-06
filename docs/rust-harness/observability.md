@@ -74,8 +74,8 @@ every backend inherits, called from `ActiveGeneration::step`.
 ### Replay
 
 A recording is loadable as a `MockModel` script. This makes real-backend runs
-recorded on the workstation reproducible in the sandbox: harness, sampler, and
-grammar behavior can be debugged against real logits with no GPU present.
+recorded on the workstation reproducible in the sandbox: harness and sampler
+behavior can be debugged against real logits with no GPU present.
 `replay` returns the script alone; `replay_with_selections` returns it
 alongside the header's parameters and the ordered selections.
 
@@ -142,15 +142,10 @@ existing stack is instrumented with structured spans:
 | `session.sync` | info | `runtime/src/session.rs` | delta length (tokens), cached length |
 | `session.step` | info | `runtime/src/session.rs` | position, chosen token |
 | `sampler.sample` | info | `runtime/src/sampler.rs` | temperature, candidate count |
-| `grammar.advance` | info | `runtime/src/grammar.rs` | state, allowed-token count |
-| `tool.exec` | info | `harness/src/tools.rs` | tool name, duration, output bytes |
-| `agent.fork` | info | `harness/src/subagents.rs` | parent cached length, task delta length |
 
 `model.forward` was missing from this table while being the span that dominates
 every trace RH.6 recorded — 31.15 s of a 176-token run against 0.87 s in the
-sampler. The info-level runtime spans are unconditional on any generation;
-`grammar.advance` and `tool.exec` are workload-conditional and absent from a
-plain completion.
+sampler. The info-level runtime spans are unconditional on any generation.
 
 The level column is the detail dial, selected with `--trace-level` (default
 `debug`; meaningless without `--trace-chrome`, and refused without it). At
@@ -246,7 +241,7 @@ because it is the one figure in a result that is not reproducible.
 `prefill` and `decode` are the split an operator wants first, because a slow
 turn is either a slow prompt or a slow decode and the two have different
 causes. They come from inside `Session::generate`, which is the seam all three
-modes share, so one pair lands per agent turn, per chat turn and per served
+modes share, so one pair lands per prompt run, per chat turn and per served
 request. **Not per token**: the event file has no bound on a server, and a
 record pair for every token would make it grow with generation rather than
 with requests. The per-token series is `metrics.jsonl`, which is what that
@@ -256,9 +251,8 @@ Two mechanics make that possible, both worth knowing before touching the code.
 A `RunLog::phase` guard borrows the log, so it cannot bracket a call that
 needs `&mut self` on the object holding it — `obs::EventSink` exists for that
 case, handing back a guard that owns its own descriptor and borrows nothing.
-And a forked session does **not** inherit the sink: forks are advanced
-alongside their parent by the subagent interleaver, and phase records carry no
-session identity, so two sessions writing one event file would produce
+And phase records carry no session identity, which is correct only because a
+process runs one `Session`: two sessions writing one event file would produce
 overlapping pairs whose durations are wrong rather than missing.
 
 ## Phase 3: rr-friendliness via a simple CPU backend
@@ -327,8 +321,7 @@ failing run once, then replay it in gdb with reverse execution. Requirements
 and deliverables:
 
 - Determinism: the sampler is already seeded and the decode path holds no wall
-  clock; the standing rule is to keep threads out of the decode path (the bash
-  tool's drain threads are outside the recorded path).
+  clock; the standing rule is to keep threads out of the decode path.
 - `make debug-record` / `make debug-replay` targets: build with the
   `release-with-debug` profile, run the case under `rr record`, replay with
   `rr replay`.
@@ -344,7 +337,7 @@ reference at some position. The sequence from symptom to cause:
 2. Record the failing run under rr:
 
    ```bash
-   make debug-record ARGS='--model fixtures/tiny-gemma4 <task>'
+   make debug-record ARGS='--model fixtures/tiny-gemma4 <prompt>'
    make debug-replay
    ```
 
@@ -435,7 +428,7 @@ What a run leaves behind:
   lines. Its `run_dir` is the run's own directory below.
 - A run directory `${OBS_LOG_DIR}/harness/<run_id>/`, holding
   `metrics.jsonl`: one report-envelope header record carrying that run's header
-  fields, then one record per step. Task and chat write one record per decoded
+  fields, then one record per step. A one-prompt run and a chat write one record per decoded
   token with `tokens_per_s` and `rss_gb`, bounded by `--max-tokens`; serve
   writes one per completed request, because a server has no run boundary to
   bound a per-token file against; the ladder writes exactly seven, one per rung,

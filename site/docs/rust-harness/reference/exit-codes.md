@@ -16,7 +16,7 @@ Every binary in the workspace uses the same three codes.
 
 | Binary | Exits 1 when |
 |--------|--------------|
-| `harness` | The model fails to load, an interp artifact fails its geometry or identity check, or the task, chat session, or server fails. Under `--status`, when any reported precondition would stop the run |
+| `harness` | The model fails to load, an interp artifact fails its geometry or identity check, or the prompt run, chat session, or server fails. Under `--status`, when any reported precondition would stop the run |
 | `checkpoint-info` | The checkpoint cannot be read. With `--check`, also when the backend's verdict is unsupported; without `--check` an unsupported verdict is reported and exits 0 |
 | `activation-capture`, `attention-capture` | The model fails to load, a layer or head is out of range, the dataset cannot be read, or the output cannot be written |
 | `ladder` | Any rung fails, or no rung had a reference artifact and nothing was measured |

@@ -1,14 +1,12 @@
 /*
- * cpu_smoke — phase 3 sandbox acceptance: the full harness stack (agent
- * loop, chat template, tokenizer, session, sampler) runs end to end over
+ * cpu_smoke — phase 3 sandbox acceptance: the full harness stack (prompt
+ * turn, chat template, tokenizer, session, sampler) runs end to end over
  * the real CPU backend with synthetic weights. Output is gibberish by
  * construction; the assertion is that the real code path completes and is
  * deterministic, not that the text means anything.
  */
 
-use harness::agent::Agent;
 use harness::generator::SessionGenerator;
-use harness::permissions::Permissions;
 use harness::transcript::Transcript;
 use runtime::model::cpu::CpuModel;
 use runtime::sampler::SamplingParams;
@@ -44,25 +42,31 @@ fn generator(files: &runtime::checkpoint::CheckpointFiles) -> SessionGenerator {
 }
 
 #[test]
-fn harness_runs_a_task_end_to_end_on_the_cpu_backend() {
+fn harness_answers_a_prompt_end_to_end_on_the_cpu_backend() {
     let image = tiny_checkpoint();
     let dir = tempfile::tempdir().unwrap();
-    let transcript = Transcript::open(&dir.path().join("session.jsonl")).unwrap();
-    let permissions = Permissions::from_yaml("rules: []").unwrap();
-    let mut agent = Agent::new(dir.path().to_path_buf(), permissions, transcript, None);
-    let answer = agent
-        .run_task(&mut generator(&image), "say hello", 4, |_| false)
-        .unwrap();
+    let mut transcript = Transcript::open(&dir.path().join("session.jsonl")).unwrap();
+    let answer = harness::chat::run_prompt(
+        &mut generator(&image),
+        &mut transcript,
+        None,
+        0.8,
+        "say hello",
+    )
+    .unwrap();
     // Random weights produce arbitrary but non-empty deterministic text.
     assert!(!answer.is_empty());
 
     // Determinism: an identical fresh stack yields the identical answer.
     let dir2 = tempfile::tempdir().unwrap();
-    let transcript2 = Transcript::open(&dir2.path().join("session.jsonl")).unwrap();
-    let permissions2 = Permissions::from_yaml("rules: []").unwrap();
-    let mut agent2 = Agent::new(dir2.path().to_path_buf(), permissions2, transcript2, None);
-    let answer2 = agent2
-        .run_task(&mut generator(&image), "say hello", 4, |_| false)
-        .unwrap();
+    let mut transcript2 = Transcript::open(&dir2.path().join("session.jsonl")).unwrap();
+    let answer2 = harness::chat::run_prompt(
+        &mut generator(&image),
+        &mut transcript2,
+        None,
+        0.8,
+        "say hello",
+    )
+    .unwrap();
     assert_eq!(answer, answer2);
 }

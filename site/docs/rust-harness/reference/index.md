@@ -4,7 +4,7 @@ title: Reference
 
 # Reference
 
-One page per binary, plus the environment variables, the exit codes, and the permissions file.
+One page per binary, plus the environment variables and the exit codes.
 
 ## The binary pages are generated
 
@@ -18,7 +18,7 @@ change the table and regenerate.
 
 | Binary | Purpose |
 |--------|---------|
-| [harness](harness.md) | The coding agent loop, the chat REPL, and the OpenAI-shaped server |
+| [harness](harness.md) | One prompt, the chat REPL, and the OpenAI-shaped server |
 | [checkpoint-info](checkpoint-info.md) | A checkpoint's config and tensor table, and the backend's compatibility verdict |
 | [activation-capture](activation-capture.md) | Last-token residual activations in the capture shard format |
 | [attention-capture](attention-capture.md) | Post-softmax attention weights for chosen layers and query heads |
@@ -30,7 +30,8 @@ change the table and regenerate.
 ## Reading the harness help
 
 The `harness` help groups flags into six sections. The usage line lists every non-mode flag in
-its brackets and ends with the alternation of the three modes and the positional task. Three
+its brackets and ends with the alternation of `--chat`, `--serve`, `--status`, and the
+positional prompt. Three
 annotations recur in the flag descriptions:
 
 - **`(default X)`** is the value used when the flag is absent. A flag without one has no
@@ -41,7 +42,7 @@ annotations recur in the flag descriptions:
   nothing. The harness warns at run time when it applies rather than failing, because a run
   that would have worked must not start failing.
 
-`--model` is the one required flag. Everything after a bare `--` is task text, even if it
+`--model` is the one required flag. Everything after a bare `--` is prompt text, even if it
 begins with a dash. `--help`, `-h`, `--version`, and `-V` answer and exit before anything is
 configured.
 

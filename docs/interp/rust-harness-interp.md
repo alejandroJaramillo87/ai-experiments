@@ -199,7 +199,7 @@ the llama.cpp steering path removed both constraints.
 `scale * direction` is added to the named block's output, after that block's
 `layer_output_scale` multiply and before the tap fires, so a capture observes
 the steered stream that downstream blocks actually consume. Steering carries
-across forks, so a steered agent's subagents serve the same steered model.
+across `Model::fork`, so a forked model serves the same steered model.
 
 `--control-vector-layer-range` selects a band, inclusive and 0-based,
 replacing llama.cpp's flag of the same name. It drops the blocks outside the
@@ -208,7 +208,7 @@ range as the image is read rather than testing them per token. Binary flags:
 ```bash
 harness --model <checkpoint-dir> \
     --control-vector <vector-dir>/vector.safetensors \
-    --control-vector-scale 1.0 [--control-vector-layer-range "4 20"] <task>
+    --control-vector-scale 1.0 [--control-vector-layer-range "4 20"] <prompt>
 ```
 
 ## Activation capture
@@ -325,7 +325,7 @@ reference.
 
 ```bash
 harness --model <checkpoint-dir> --probe probe.safetensors \
-    [--probe-out flags.jsonl] [--alignment-out alignment.jsonl] <task>
+    [--probe-out flags.jsonl] [--alignment-out alignment.jsonl] <prompt>
 ```
 
 Every position of the probe's layer is scored, a granularity the Python
@@ -334,9 +334,8 @@ positions are written as JSONL records (`probe`, `layer`, `position`,
 `score`, `threshold`; default `probe-flags.jsonl` in the working
 directory) and a one-line summary goes to stderr. The monitor observes
 only: monitored and unmonitored runs produce bit-identical logits, which
-the golden test asserts. Because taps do not transfer across forks, a
-monitored agent's subagents run unmonitored; extending monitoring across
-forks is future work.
+the golden test asserts. Taps do not transfer across `Model::fork`, so a
+forked model runs unmonitored.
 
 ### Token-to-text alignment
 
@@ -378,18 +377,19 @@ clean score, both of which grow with the run, so it is off by default. Nothing
 in the Python interp toolkit reads the artifact yet; the contract's own notes
 record that as a gap.
 
-The workload shape matters for what monitored positions mean. Agent tasks
-are prefill-heavy: most scored positions are the model reading
-externally authored text (task descriptions, tool output, file contents),
-where a flag means the model built the probed representation while
+The workload shape matters for what monitored positions mean. A prompt
+carrying a long document, or a resumed transcript, is prefill-heavy: most
+scored positions are the model reading externally authored text, where a
+flag means the model built the probed representation while
 ingesting input. Chat mode (`--chat`) is decode-heavy: scored positions
 are the model producing its own tokens, which is where intent-like
 attributes live. Probes are trained on last-token representations of
 complete texts, so their transfer to mid-generation decode positions is
 unmeasured; evaluating probe quality separately on prefill and decode
 positions is pending real-model captures. The
-prefill/decode asymmetry generalizes into a two-frame taxonomy — agent mode
-as the ecological frame, chat mode as the controlled frame — recorded in
+prefill/decode asymmetry generalizes into a two-frame taxonomy — long and
+resumed sessions as the ecological frame, chat as the controlled frame —
+recorded in
 [observation-frames.md](../rust-harness/observation-frames.md).
 
 Two context-layer mechanics shift what a flag's `position` field means.

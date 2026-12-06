@@ -33,7 +33,7 @@ Testing is test-first and tiered, and each tier answers a different question:
 | Tier | Where | Needs | Answers |
 |------|-------|-------|---------|
 | Unit tests | `#[cfg(test)]` modules inside `src/` | nothing | the module does what its banner says |
-| Mock integration | `harness/tests/`, `runtime/tests/` over `MockModel` | nothing | the stack above the forward pass composes: loop, tools, grammar, sessions, KV bookkeeping, sampler |
+| Mock integration | `harness/tests/`, `runtime/tests/` over `MockModel` | nothing | the stack above the forward pass composes: the turn function, transcript, sessions, KV bookkeeping, sampler |
 | Binary surface | the same directories, spawning the built binaries | the committed fixtures | what a person or the interp client actually gets: flags, exit codes, streams, run records |
 | Cross-language contracts | `*_contract.rs`, `probe_identity.rs`, `status_python_parity.rs`, `npz.rs` | a Python interpreter that imports the reader | an artifact this workspace writes is read correctly by the Python that consumes it |
 | Offline correctness | `runtime/tests/ladder_tiny.rs`, `cpu_reference.rs`, `long_context.rs` | the committed fixtures | the engine agrees with `transformers` on a tiny real Gemma 4, with an independent numpy pass on synthetic weights, and with itself across batch compositions |
@@ -75,7 +75,7 @@ the sandbox (`AI_SANDBOX`), without `MODEL`, and on a `SIZE` outside the three n
 ## Unit tests
 
 Every source file that has logic to pin carries a `#[cfg(test)] mod tests` at its foot;
-46 of the workspace's source files do, and the generated tables in
+42 of the workspace's source files do, and the generated tables in
 [../../rust-harness/harness/README.md](../../rust-harness/harness/README.md),
 [../../rust-harness/runtime/README.md](../../rust-harness/runtime/README.md) and
 [../../rust-harness/obs/README.md](../../rust-harness/obs/README.md) give the count per
@@ -97,10 +97,10 @@ Three shapes recur:
   `binary_cli_surface.rs` and their kin spawn the built executable and assert on its
   streams, exit code and the files it wrote, because what is under test is the behaviour a
   user gets, not a function the binary happens to call.
-- **Over the scripted model.** `agent_e2e.rs`, `subagents.rs`, `generator_e2e.rs`,
-  `fork.rs` and `grammar.rs` drive the stack with `runtime::model::mock::MockModel`, whose
-  logits are a script, so a test can assert that the loop made a well-formed tool call or
-  that a fork re-prefilled nothing.
+- **Over the scripted model.** `generator_e2e.rs`, `server.rs`, `sampling_effect.rs` and
+  `record_replay.rs` drive the stack with `runtime::model::mock::MockModel`, whose logits
+  are a script, so a test can assert the exact text a turn produced or that a replayed
+  recording reproduces the transcript it was recorded from.
 - **Against a real reader.** The contract tests below hand an artifact to Python.
 
 ## The offline correctness tier

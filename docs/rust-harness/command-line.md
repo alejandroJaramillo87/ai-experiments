@@ -14,10 +14,16 @@ table the parser reads, so it cannot describe a flag the binary does not accept
 or omit one it does. `harness --version` prints the build. Both write to stdout
 and exit 0; a usage error goes to stderr and exits 2.
 
-An unrecognized flag is a usage error rather than task text, so a misspelling
-like `harness --modle m "do x"` stops rather than running a task named after the
-mistake. Task text that legitimately begins with a dash goes after a bare `--`,
-which ends flag parsing.
+The binary runs in exactly one mode: positional text answers one prompt, and
+`--chat`, `--serve <port>` and `--status` select the REPL, the HTTP endpoint and
+the preflight. A one-prompt run prints the reply on stdout and everything else
+on stderr, so `harness --model <dir> "question" > reply.txt` captures the reply
+alone.
+
+An unrecognized flag is a usage error rather than prompt text, so a misspelling
+like `harness --modle m "do x"` stops rather than answering a prompt named after
+the mistake. Prompt text that legitimately begins with a dash goes after a bare
+`--`, which ends flag parsing.
 
 The other seven binaries answer `--help` and `-h` on the same terms, from their
 own tables in `runtime/src/cli.rs`: help on stdout at exit 0, a usage error on

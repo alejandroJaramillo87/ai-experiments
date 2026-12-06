@@ -17,7 +17,7 @@ and no model data.
 2. [Phase Q0: gate baseline](#phase-q0-gate-baseline)
 3. [Phase Q1: numerics core](#phase-q1-numerics-core)
 4. [Phase Q2: engine invariants](#phase-q2-engine-invariants)
-5. [Phase Q3: harness loop and security surface](#phase-q3-harness-loop-and-security-surface)
+5. [Phase Q3: conversation loop and prompt integrity](#phase-q3-conversation-loop-and-prompt-integrity)
 6. [Phase Q4: observability and interpretability seams](#phase-q4-observability-and-interpretability-seams)
 7. [Phase Q5: packaging and reproducibility](#phase-q5-packaging-and-reproducibility)
 8. [Phase Q6: documentation and drift](#phase-q6-documentation-and-drift)
@@ -105,7 +105,7 @@ Lenses:
 ## Phase Q2: engine invariants
 
 Scope: `runtime/src/session.rs`, `runtime/src/kv.rs`,
-`runtime/src/sampler.rs`, `runtime/src/grammar.rs`, `runtime/src/eval.rs`,
+`runtime/src/sampler.rs`, `runtime/src/eval.rs`,
 `runtime/src/model/mock.rs`.
 
 Implementation: `rust-harness/runtime/src/model/cpu.rs`,
@@ -118,48 +118,25 @@ Lenses:
   delta in every divergence pattern, including empty and identical
   transcripts.
 - Context budget: enforcement at the boundary, off-by-one at exactly the
-  budget, behavior of forks near the budget.
+  budget.
 - Determinism: the seeded sampler and decode path hold no wall clock and
   no thread-order dependence; identical inputs are bit-identical outputs.
-- Grammar soundness: the token mask equals the accepted language exactly —
-  no token allowed by the mask can produce an unparseable call, and no
-  legal continuation is masked out.
 
-## Phase Q3: harness loop and security surface
+## Phase Q3: conversation loop and prompt integrity
 
-Scope: `harness/src/agent.rs`, `harness/src/tools.rs`,
-`harness/src/permissions.rs`, `harness/src/subagents.rs`,
-`harness/src/transcript.rs`, `harness/src/template.rs`,
-`harness/src/chat.rs`, `harness/src/stream.rs`, `harness/src/util.rs`.
+Scope: `harness/src/transcript.rs`, `harness/src/template.rs`,
+`harness/src/chat.rs`, `harness/src/compact.rs`.
 
-Implementation: `rust-harness/harness/src/agent.rs`,
-`rust-harness/harness/src/permissions.rs`,
-`rust-harness/harness/src/tools.rs`,
-`rust-harness/harness/tests/agent_e2e.rs`.
-
-This phase receives the heaviest adversarial pass; it is the closest thing
-to a security review the sandbox can perform.
+Implementation: `rust-harness/harness/src/chat.rs`,
+`rust-harness/harness/src/template.rs`,
+`rust-harness/harness/src/transcript.rs`.
 
 Lenses:
 
-- Workspace confinement: no tool argument, glob pattern, symlink chain, or
-  path traversal reaches outside the workspace root.
-- Permission evaluation: rule ordering, wildcard interaction, and the
-  default action cannot be bypassed by a crafted tool name or target,
-  including alternative spellings of the same path. Two limits are scope,
-  not defects, and the lens is satisfied by their being stated in the
-  module header rather than enforced: the bash tool is not confined by
-  file-tool rules, and a bash wildcard pattern matches through shell
-  metacharacters, so any prefix-allow for bash is an allow-anything rule.
-- Control files: the rule file and the transcript live inside the
-  workspace, so they must be unwritable by the model.
-- Turn integrity: transcript or tool-output content containing turn
-  delimiters cannot fabricate turns or escape its containment in the
-  rendered prompt.
-- Resource caps: tool output caps, read caps, bash timeout, and the
-  repeated-failure breaker hold under adversarial output shapes.
+- Turn integrity: transcript content containing turn delimiters cannot
+  fabricate turns or escape its containment in the rendered prompt.
 - Persistence: torn or hostile `session.jsonl` content on resume fails
-  safely and cannot escalate.
+  safely.
 
 ## Phase Q4: observability and interpretability seams
 

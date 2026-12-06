@@ -13,13 +13,9 @@ checkpoint neither refuses nor follows instructions, so a refusal probe and a
 refusal direction have nothing to separate or move. That is also why there is no
 `hw_e4b` marker here.
 
-**Every harness run is `--chat` with the prompt piped on stdin, never a
-positional task.** A positional task puts the binary in coding-agent mode: it
-prepends the tool contract, about 235 tokens the probe was never fitted on, and
-lets the model answer by calling a tool instead of writing prose. On 2026-09-05
-E2B-it did exactly that in RH.9c and stopped the run at the permission prompt.
+**Every harness run is `--chat` with the prompt piped on stdin.**
 `docs/rust-harness/observation-frames.md` names chat as the decode-heavy frame
-to establish an interp effect in; the runbook's RH.9 preamble records the trap.
+to establish an interp effect in.
 
 Every run also gets its own empty directory, because the harness resumes
 `session.jsonl` and `session.kv` from the working directory: a second run in a

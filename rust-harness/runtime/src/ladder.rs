@@ -1205,8 +1205,7 @@ pub struct GreedyReference {
 /// Whether the largest finite logit occurs more than once.
 ///
 /// Counted rather than assumed absent. Exact ties in f32 over a 262144-wide
-/// vocabulary are rare but not absent -- logit softcapping saturates and
-/// grammar masking flattens -- and a tie is the one position where our
+/// vocabulary are rare but not absent -- logit softcapping saturates -- and a tie is the one position where our
 /// tie-break convention, not our arithmetic, decides the token. A future
 /// disagreement is attributable only if the count was reported at the time.
 fn has_tie(logits: &[f32]) -> bool {
@@ -1254,7 +1253,7 @@ pub fn rung_greedy(model: &mut dyn Model, references: &[GreedyReference]) -> Res
             if has_tie(&logits.0) {
                 ties += 1;
             }
-            let got = sampler.sample(&logits, None)?;
+            let got = sampler.sample(&logits)?;
             total += 1;
             if got == want {
                 matched += 1;

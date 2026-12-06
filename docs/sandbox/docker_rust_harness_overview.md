@@ -30,14 +30,15 @@ RH.12 verifies.
 
 ## Design
 
-The harness is a single binary: a coding agent with the CPU inference runtime compiled in.
+The harness is a single binary that answers one prompt, runs a chat REPL, or serves HTTP
+against a local Gemma 4 checkpoint, with the CPU inference runtime compiled in.
 The image builds that binary once from the workspace under `rust-harness/` and ships it on a
 minimal Debian base with no toolchain, no Python, and no package manager state. Two compose
 services run the one image:
 
 | Service | Container | Runs | Lifetime |
 |---------|-----------|------|----------|
-| `harness` | `rust-harness` | the bare binary, arguments on the command line | one `run --rm` per task or chat |
+| `harness` | `rust-harness` | the bare binary, arguments on the command line | one `run --rm` per prompt or chat |
 | `harness-serve` | `rust-harness-serve` | `/app/entrypoint.serve.sh`, arguments from the environment | daemon, `restart: unless-stopped` |
 
 Neither is started by `make up`. The serving service is a GPU-free but memory-hungry CPU
@@ -170,7 +171,7 @@ rely on a client default; `common/serving.py`'s harness entry carries that timeo
 | Target | Action |
 |--------|--------|
 | `make harness-build` | Build the image with the pinned toolchain and `cargo --locked` |
-| `make harness-run` | One-shot task in the container (`ARGS='--model /app/models/hf/<model> <task>'`) |
+| `make harness-run` | Answer one prompt in the container (`ARGS='--model /app/models/hf/<model> <prompt>'`) |
 | `make harness-chat` | Interactive chat REPL in the container (`ARGS='--model /app/models/hf/<model>'`) |
 | `make harness-serve` | Start `harness-serve` on 127.0.0.1:8005 (`HARNESS_MODEL=/app/models/hf/<model>`) |
 | `make harness-serve-down` | Stop the serving harness |

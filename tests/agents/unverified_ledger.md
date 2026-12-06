@@ -25,8 +25,8 @@ Verdicts: skeptic-3 CONFIRMED.
 
 ## X-03 (high)
 
-`harness/src/tools.rs:88` — the bash tool's drain loop has no wall-clock bound, so a child
-that writes slowly forever holds the turn open indefinitely.
+`harness/src/server.rs:88` — the request read loop has no wall-clock bound, so a client
+that writes slowly forever holds the connection open indefinitely.
 
 Reproduction: none attempted.
 

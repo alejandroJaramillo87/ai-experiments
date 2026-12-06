@@ -17,9 +17,9 @@ beneath the diagnosis.
 usage: harness --model <checkpoint-dir> ...
 ```
 
-Every binary treats an unrecognized flag as an error rather than as task text, so a misspelling
-stops the run. A required flag left out is reported the same way, naming every missing flag.
-Task text that begins with a dash goes after a bare `--`. Two flags that contradict each other,
+Every binary treats an unrecognized flag as an error rather than as prompt text, so a
+misspelling stops the run. A required flag left out is reported the same way, naming every
+missing flag. Prompt text that begins with a dash goes after a bare `--`. Two flags that contradict each other,
 `--single-thread` beside `--threads`, are refused the same way, naming both.
 
 ## No checkpoint at the path
@@ -77,8 +77,8 @@ A base checkpoint (`gemma-4-E2B`, `gemma-4-E4B`) continues documents. Asked
 `Reply with the single word: ready`, base E4B echoed the prompt and continued into an invented
 web-forum thread; asked to count to twenty, it emitted a Python program. That is correct
 behavior for a model that was never instruction-tuned, and a numerically wrong forward pass
-looks different: word salad or a repetition loop within a few dozen tokens. The agent loop, a
-multi-turn chat, and any comparison judged by its reply need an instruction-tuned checkpoint;
+looks different: word salad or a repetition loop within a few dozen tokens. A one-prompt run,
+a multi-turn chat, and any comparison judged by its reply need an instruction-tuned checkpoint;
 see [Which real checkpoint](getting-started/build.md#which-real-checkpoint). Whether a sampled
 reply is the one `transformers` would produce is a question for the recording audit under
 [Flight recorder](observability/flight-recorder.md), not for reading.

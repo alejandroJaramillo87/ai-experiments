@@ -175,9 +175,8 @@ pub fn topk_overlap(reference: &[f32], ours: &[f32], k: usize) -> f64 {
 /// way produces a different token, a different continuation, and a test
 /// failure with no defect behind it.
 ///
-/// Exact ties are rare in f32 over a wide vocabulary but not absent: grammar
-/// masking and logit softcap saturation both produce them, and both are in
-/// this tree.
+/// Exact ties are rare in f32 over a wide vocabulary but not absent: logit
+/// softcap saturation produces them.
 pub fn argmax_first(logits: &[f32]) -> usize {
     let mut best = 0usize;
     for (i, &l) in logits.iter().enumerate() {
@@ -310,7 +309,7 @@ mod tests {
     #[test]
     fn a_token_both_sides_call_impossible_contributes_nothing() {
         // -inf - -inf is NaN. Skipping zero-probability entries is what keeps
-        // a shared hard zero -- what grammar masking produces on both sides --
+        // a shared hard zero
         // from poisoning the sum.
         let p = [f32::NEG_INFINITY, 0.0, 1.0];
         let q = [f32::NEG_INFINITY, 0.0, 1.0];

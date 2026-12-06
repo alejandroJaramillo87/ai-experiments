@@ -13,12 +13,10 @@ which nothing re-checked after the code under it changed; U7 changed the
 terminal output and a cold-start phase changed the event file, and each
 reopened the entry by hand.
 
-The successful run is ``--chat`` with the prompt on stdin, for the reason
-``test_interp_chain.py`` gives: a positional task puts the binary in
-coding-agent mode, where the model may answer with a tool call and stop at a
-permission prompt no test can answer. The catalog row therefore carries
-``command: chat`` where the runbook's pasted task run carries ``task``; the
-entry's expected signal names neither. The subject is ``gemma-4-E2B-it``
+The successful run is ``--chat`` with the prompt on stdin. The catalog row
+therefore carries ``command: chat`` where the runbook's pasted run, given its
+prompt as positional text, carries ``task``; the entry's expected signal
+names neither. The subject is ``gemma-4-E2B-it``
 because chat mode wraps the prompt in the chat template, and a base
 checkpoint continues that text instead of answering it (the 2026-09-06 base
 runs recorded under RH.13). Every run gets its own empty directory so no

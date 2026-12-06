@@ -55,9 +55,9 @@ HARNESS_DIR = os.path.join(REPO_ROOT, "rust-harness")
 HARNESS = os.path.join(HARNESS_DIR, "target", "release", "harness")
 
 # The run RH.19 was first climbed with by hand, so the two transcripts read
-# alike: a positional task, which renders the coding-agent scaffold and so
-# puts turn markers and a memory turn in front of the prompt. That is the
-# point rather than a cost -- the scaffold rows are what the role check needs.
+# alike: a positional prompt, which renders the chat template and so puts
+# turn markers around the prompt. That is the point rather than a cost -- the
+# scaffold rows are what the role check needs.
 PROMPT = "The three states of matter are"
 SEED = "7"
 MAX_TOKENS = 48

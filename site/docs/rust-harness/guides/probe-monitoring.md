@@ -5,8 +5,8 @@ title: Loading a probe for live monitoring
 # Loading a probe for live monitoring
 
 `--probe` loads a linear probe and scores it at every position of its layer while the model
-runs, inside the forward pass. In a task or chat run the flagged positions are written at the
-end; under `--serve` the scores are attached to each request's record. This page assumes `BIN`
+runs, inside the forward pass. In a one-prompt or chat run the flagged positions are written at
+the end; under `--serve` the scores are attached to each request's record. This page assumes `BIN`
 and `MODEL` from [Build](../getting-started/build.md), a probe made for that checkpoint, and
 empty working directories. The outputs are from `gemma-4-E2B-it` and a refusal probe trained
 on its own capture of `interp/probes/prompts/refusal.jsonl`.
@@ -48,15 +48,12 @@ On E4B with a probe trained on its own capture:
 without it the geometry lines still run. A probe for a different model fails here rather than
 after the load, with an `[ERROR] probe identity` line naming both hashes.
 
-## Chat mode, not task mode
+## One empty directory per run
 
-Establish what a probe does in chat mode with the prompt on stdin. A positional task runs the
-coding agent: it prepends about 250 tokens of tool contract the probe never saw, hands the
-model six tools, and may spend the turn on a tool call, which stops the run at an
-`allow read ...? [y/N]` prompt and moves every position the probe scores. Chat mode is the
-prose path, with no contract, no grammar, and no permissions. Both modes continue
-`session.jsonl` and `session.kv` from the working directory, so every run below gets a fresh
-one.
+A one-prompt run and a chat both continue `session.jsonl` and `session.kv` from the working
+directory, and render a `HARNESS.md` found there ahead of the prompt. Any of the three moves
+every position the probe scores, so every run below starts in an empty directory. The examples
+use chat mode with the prompt on stdin; a positional prompt renders the same single user turn.
 
 ## Observation does not perturb
 
@@ -133,7 +130,8 @@ The file opens with a header carrying the run id, the full rendered prompt text,
 and layer, and then holds one row per position with `byte_start`, `byte_end`, `role`
 (`content` or `scaffold`, the latter for chat-template markers), `pass`, `phase`, `token_id`,
 and, when a probe is loaded, `score` for positions of its layer. Four `jq` reads cover it,
-shown on a task run over `gemma-4-E4B` without a probe:
+shown on a run over `gemma-4-E4B` without a probe whose prompt carried a system turn ahead of
+the user turn, which is the shape a `HARNESS.md` in the working directory produces:
 
 ```bash
 head -1 align.jsonl | jq 'del(.text)'

@@ -1,6 +1,6 @@
 # What the runtime does today
 
-The implemented surface of the workspace, layer by layer: the agent loop and everything
+The implemented surface of the workspace, layer by layer: the three modes and everything
 above the forward pass, the hand-rolled f32 CPU backend and the Gemma 4 features it
 implements, the observability and context layers around it, the served endpoint and
 steering, and what the workstation runbook still holds open. A living page, corrected
@@ -9,12 +9,12 @@ as the tree moves; the dated evidence for each claim is in
 
 ## What works today
 
-The agent loop and everything above the forward pass are implemented and tested
-against a scripted `MockModel`: tools, permissions, transcript, chat template,
-tokenizer, sessions with a hard context budget, sampler,
-grammar-constrained decoding (installed on the task path in triggered mode, so a
-turn is either one well-formed tool call or free text), subagent
-fork/interleave, and the perplexity evaluator.
+The three modes — one prompt as positional text, the `--chat` REPL, and the
+`--serve` endpoint — and everything above the forward pass are implemented and
+tested against a scripted `MockModel`: transcript, chat template, tokenizer,
+sessions with a hard context budget, compaction, sampler, and the perplexity
+evaluator. A one-prompt run is one user turn through the same template and
+`session.jsonl` transcript a chat uses, with the reply on stdout.
 
 Numerics come from a hand-rolled f32 CPU backend
 (`runtime/src/model/cpu.rs`) implementing a Gemma-4-style forward pass from a
@@ -81,9 +81,10 @@ earn a framework, and the gate is offline by contract — so there is no
 keep-alive and a chunked request body is refused rather than mis-parsed; no
 caller sends either. Generation serializes behind a mutex the health handler
 never takes, because `Model` is `Send` but not `Sync` and a health probe queued
-behind a minutes-long CPU reply would read as a dead service. `harness/src/stream.rs`
-is the streamer an SSE body would consume if a streaming client ever appears;
-nothing in interp streams today, so nothing does.
+behind a minutes-long CPU reply would read as a dead service. Replies are not
+streamed: `Session::generate` takes an `on_token` callback that an SSE body
+could consume if a streaming client ever appears, and nothing in interp
+streams today.
 
 Steering rides on the same service. `--control-vector` takes the safetensors
 image `interp/steering/export.py` writes, one 1-D f32 tensor per steered block
@@ -98,6 +99,5 @@ container equivalent is `harness-serve` in the parent repository's
 What the workstation has not yet confirmed is recorded in the runbook rather than
 here, so that this page cannot describe a moment: at the time of writing RH.37
 (`--trace-level` on E4B), RH.38 (the container chat REPL) and RH.39 (a restored session
-continues bit-identically) are pending, and RH.40 (subagent fork and interleave on real
-weights) is blocked on the user surface. The cuda backend slots in at the same `Model`
+continues bit-identically) are pending. The cuda backend slots in at the same `Model`
 seam, behind the invariants `docs/rust-harness/conformance.md` states.

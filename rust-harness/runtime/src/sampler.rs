@@ -1,10 +1,8 @@
 /*
- * sampler — temperature/top-k/top-p sampling with optional grammar masking.
+ * sampler — temperature/top-k/top-p sampling.
  *
  * Deterministic given a seed: randomness comes from a 64-bit LCG rather than
- * an OS entropy source, so Tier 2 tests replay exactly. The mask is applied
- * before temperature and the truncations, making grammar-illegal tokens
- * unrepresentable regardless of their probability mass. Non-finite logits
+ * an OS entropy source, so Tier 2 tests replay exactly. Non-finite logits
  * (NaN, +/-inf) are excluded from the support: a backend bug producing NaN
  * surfaces as an empty-support error instead of silently skewed sampling.
  */
@@ -110,25 +108,16 @@ impl Sampler {
         ((self.state >> 40) as f32) / ((1u64 << 24) as f32)
     }
 
-    /// Sample one token. `mask`, when present, restricts the support; an
-    /// all-false mask (or all-non-finite logits) is an error rather than a
+    /// Sample one token. All-non-finite logits are an error rather than a
     /// silent fallback.
-    pub fn sample(&mut self, logits: &Logits, mask: Option<&[bool]>) -> Result<Token> {
+    pub fn sample(&mut self, logits: &Logits) -> Result<Token> {
         let span = tracing::info_span!(
             "sampler.sample",
             temperature = self.params.temperature,
             candidates = tracing::field::Empty
         );
         let _enter = span.enter();
-        if let Some(m) = mask {
-            ensure!(
-                m.len() == logits.0.len(),
-                "mask length {} does not match logits length {}",
-                m.len(),
-                logits.0.len()
-            );
-        }
-        let supported = |i: usize, l: f32| l.is_finite() && mask.is_none_or(|m| m[i]);
+        let supported = |l: f32| l.is_finite();
 
         if self.params.temperature <= 0.0 {
             // Argmax without the candidate allocation. Strictly `>`, so a tie
@@ -141,17 +130,16 @@ impl Sampler {
             // ladder used torch's would have made the ladder pass while the
             // shipping decoder did something else -- the precise shape of
             // gate that proves nothing. Exact ties are rare in f32 over a
-            // 262144-wide vocabulary but not absent: grammar masking and
-            // logit-softcap saturation both produce them, and both are here.
+            // 262144-wide vocabulary but not absent: logit-softcap saturation
+            // produces them.
             //
-            // `metrics::argmax_first` is the same rule without a mask, and
-            // the two are pinned to agree by a test below rather than shared
-            // as one function: threading an optional mask through a metrics
-            // helper would complicate it for a single caller.
+            // `metrics::argmax_first` is the same rule over every index,
+            // finite or not, and the two are pinned to agree by a test below
+            // rather than shared as one function.
             let mut best: Option<(Token, f32)> = None;
             let mut support = 0usize;
             for (i, &l) in logits.0.iter().enumerate() {
-                if supported(i, l) {
+                if supported(l) {
                     support += 1;
                     if best.is_none_or(|(_, b)| l > b) {
                         best = Some((i as Token, l));
@@ -168,15 +156,15 @@ impl Sampler {
             .0
             .iter()
             .enumerate()
-            .filter(|(i, l)| supported(*i, **l))
+            .filter(|(_, l)| supported(**l))
             .map(|(i, &l)| (i as Token, l))
             .collect();
         ensure!(
             !candidates.is_empty(),
-            "empty sampling support (mask excludes all tokens)"
+            "empty sampling support (no finite logit)"
         );
 
-        // Softmax at temperature over the masked support.
+        // Softmax at temperature over the support.
         let max = candidates
             .iter()
             .map(|c| c.1)
@@ -261,27 +249,27 @@ mod tests {
         let mut a = sampler(0.8, 0.95, 42);
         let mut b = sampler(0.8, 0.95, 42);
         for _ in 0..20 {
-            assert_eq!(a.sample(&l, None).unwrap(), b.sample(&l, None).unwrap());
+            assert_eq!(a.sample(&l).unwrap(), b.sample(&l).unwrap());
         }
     }
 
     #[test]
     fn temperature_zero_is_argmax_and_ties_pick_the_first_index_as_torch_does() {
         let mut s = sampler(0.0, 0.95, 0);
-        assert_eq!(s.sample(&logits(&[0.1, 2.0, 0.3]), None).unwrap(), 1);
+        assert_eq!(s.sample(&logits(&[0.1, 2.0, 0.3])).unwrap(), 1);
         // Flat logits: the first index wins. This test asserted the last
         // index until greedy parity with transformers became a gate; the
         // choice is arbitrary in isolation and is not arbitrary once a
         // reference implementation exists to disagree with.
-        assert_eq!(s.sample(&logits(&[1.0, 1.0, 1.0]), None).unwrap(), 0);
-        assert_eq!(s.sample(&logits(&[0.0, 2.0, 2.0, 1.0]), None).unwrap(), 1);
+        assert_eq!(s.sample(&logits(&[1.0, 1.0, 1.0])).unwrap(), 0);
+        assert_eq!(s.sample(&logits(&[0.0, 2.0, 2.0, 1.0])).unwrap(), 1);
     }
 
     #[test]
     fn greedy_sampling_and_the_metrics_argmax_resolve_ties_the_same_way() {
         // The two implementations exist separately because the sampler
-        // carries a mask and the metric does not. That is a reason for two
-        // functions, not for two conventions, so the agreement is asserted
+        // drops non-finite logits and the metric does not. That is a reason for
+        // two functions, not for two conventions, so the agreement is asserted
         // rather than assumed -- a later edit to either one fails here.
         let mut s = sampler(0.0, 0.95, 0);
         for row in [
@@ -290,35 +278,10 @@ mod tests {
             vec![-3.0, -1.0, -5.0],
             vec![5.0, 4.0, 3.0],
         ] {
-            let got = s.sample(&logits(&row), None).unwrap();
+            let got = s.sample(&logits(&row)).unwrap();
             let want = crate::metrics::argmax_first(&row) as Token;
             assert_eq!(got, want, "row {row:?}");
         }
-    }
-
-    #[test]
-    fn mask_restricts_the_support() {
-        let mut s = sampler(0.0, 0.95, 0);
-        let l = logits(&[0.0, 9.0, 1.0]);
-        let mask = [true, false, true];
-        assert_eq!(s.sample(&l, Some(&mask)).unwrap(), 2);
-    }
-
-    #[test]
-    fn all_false_mask_is_an_error() {
-        let mut s = sampler(0.8, 0.95, 0);
-        let mask = [false, false];
-        assert!(s.sample(&logits(&[0.0, 1.0]), Some(&mask)).is_err());
-        let mut greedy = sampler(0.0, 0.95, 0);
-        assert!(greedy.sample(&logits(&[0.0, 1.0]), Some(&mask)).is_err());
-    }
-
-    #[test]
-    fn mask_length_mismatch_is_an_error_not_a_panic() {
-        let mut s = sampler(0.8, 0.95, 0);
-        let mask = [true];
-        let err = s.sample(&logits(&[0.0, 1.0]), Some(&mask)).unwrap_err();
-        assert!(err.to_string().contains("mask length"));
     }
 
     #[test]
@@ -326,18 +289,18 @@ mod tests {
         // NaN and -inf tokens never win, in either sampling path.
         let l = logits(&[f32::NAN, 5.0, f32::NEG_INFINITY]);
         let mut greedy = sampler(0.0, 0.95, 0);
-        assert_eq!(greedy.sample(&l, None).unwrap(), 1);
+        assert_eq!(greedy.sample(&l).unwrap(), 1);
         let mut stochastic = sampler(0.8, 0.95, 7);
         for _ in 0..50 {
-            assert_eq!(stochastic.sample(&l, None).unwrap(), 1);
+            assert_eq!(stochastic.sample(&l).unwrap(), 1);
         }
     }
 
     #[test]
     fn all_non_finite_logits_are_an_error() {
         let l = logits(&[f32::NAN, f32::INFINITY]);
-        assert!(sampler(0.8, 0.95, 0).sample(&l, None).is_err());
-        assert!(sampler(0.0, 0.95, 0).sample(&l, None).is_err());
+        assert!(sampler(0.8, 0.95, 0).sample(&l).is_err());
+        assert!(sampler(0.0, 0.95, 0).sample(&l).is_err());
     }
 
     #[test]
@@ -347,7 +310,7 @@ mod tests {
         let mut s = sampler(1.0, 1.0, 3);
         let mut seen = [false; 3];
         for _ in 0..200 {
-            seen[s.sample(&l, None).unwrap() as usize] = true;
+            seen[s.sample(&l).unwrap() as usize] = true;
         }
         assert_eq!(seen, [true, true, true]);
     }
@@ -357,7 +320,7 @@ mod tests {
         let l = logits(&[0.0, 3.0, 1.0]);
         let mut s = sampler(0.5, 0.001, 11);
         for _ in 0..50 {
-            assert_eq!(s.sample(&l, None).unwrap(), 1);
+            assert_eq!(s.sample(&l).unwrap(), 1);
         }
     }
 
@@ -370,15 +333,12 @@ mod tests {
         let l = logits(&[0.1, 0.5, 0.2, 0.9]);
         let mut spent = sampler(0.8, 0.95, 42);
         for _ in 0..7 {
-            spent.sample(&l, None).unwrap();
+            spent.sample(&l).unwrap();
         }
         let mut skipped = sampler(0.8, 0.95, 42);
         skipped.skip_draws(spent.draws());
         for _ in 0..10 {
-            assert_eq!(
-                skipped.sample(&l, None).unwrap(),
-                spent.sample(&l, None).unwrap()
-            );
+            assert_eq!(skipped.sample(&l).unwrap(), spent.sample(&l).unwrap());
         }
     }
 
@@ -391,12 +351,12 @@ mod tests {
         let mut stochastic = sampler(0.8, 0.95, 1);
         assert_eq!(stochastic.draws(), 0);
         for expected in 1..=5u64 {
-            stochastic.sample(&l, None).unwrap();
+            stochastic.sample(&l).unwrap();
             assert_eq!(stochastic.draws(), expected);
         }
         let mut greedy = sampler(0.0, 0.95, 1);
         for _ in 0..5 {
-            greedy.sample(&l, None).unwrap();
+            greedy.sample(&l).unwrap();
         }
         assert_eq!(greedy.draws(), 0, "the argmax path consumed a draw");
     }
@@ -407,8 +367,7 @@ mod tests {
         // recording the count after an error records a position the sampler
         // is actually at.
         let mut s = sampler(0.8, 0.95, 0);
-        s.sample(&logits(&[0.0, 1.0]), Some(&[false, false]))
-            .unwrap_err();
+        s.sample(&logits(&[f32::NAN, f32::NAN])).unwrap_err();
         assert_eq!(s.draws(), 0);
     }
 
@@ -419,7 +378,7 @@ mod tests {
         let l = logits(&[0.0, 3.0, 1.0]);
         let mut s = sampler_k(1.0, 1.0, 1, 11);
         for _ in 0..50 {
-            assert_eq!(s.sample(&l, None).unwrap(), 1);
+            assert_eq!(s.sample(&l).unwrap(), 1);
         }
     }
 
@@ -433,14 +392,14 @@ mod tests {
         let mut open = sampler(1.0, 1.0, 3);
         let mut seen_open = [false; 3];
         for _ in 0..200 {
-            seen_open[open.sample(&l, None).unwrap() as usize] = true;
+            seen_open[open.sample(&l).unwrap() as usize] = true;
         }
         assert_eq!(seen_open, [true, true, true]);
 
         let mut ranked = sampler_k(1.0, 1.0, 2, 3);
         let mut seen_ranked = [false; 3];
         for _ in 0..200 {
-            seen_ranked[ranked.sample(&l, None).unwrap() as usize] = true;
+            seen_ranked[ranked.sample(&l).unwrap() as usize] = true;
         }
         assert!(
             !seen_ranked[2],
@@ -457,23 +416,9 @@ mod tests {
         let mut at = sampler_k(0.8, 0.95, 4, 42);
         let mut above = sampler_k(0.8, 0.95, 999, 42);
         for _ in 0..20 {
-            let want = without.sample(&l, None).unwrap();
-            assert_eq!(at.sample(&l, None).unwrap(), want);
-            assert_eq!(above.sample(&l, None).unwrap(), want);
-        }
-    }
-
-    #[test]
-    fn top_k_ranks_the_masked_support_not_the_whole_vocabulary() {
-        // The mask is applied first, so the two highest logits being masked
-        // out must not consume the k. Were the rank taken over the raw
-        // vocabulary, top_k = 1 here would keep a masked token and the sample
-        // would have no legal support at all.
-        let l = logits(&[9.0, 8.0, 1.0, 0.5]);
-        let mask = [false, false, true, true];
-        let mut s = sampler_k(1.0, 1.0, 1, 5);
-        for _ in 0..50 {
-            assert_eq!(s.sample(&l, Some(&mask)).unwrap(), 2);
+            let want = without.sample(&l).unwrap();
+            assert_eq!(at.sample(&l).unwrap(), want);
+            assert_eq!(above.sample(&l).unwrap(), want);
         }
     }
 
@@ -482,8 +427,8 @@ mod tests {
         // Temperature zero is an argmax; a rank cutoff is meaningless there
         // and must not become a special case that quietly changes the answer.
         let l = logits(&[0.1, 2.0, 0.3]);
-        assert_eq!(sampler_k(0.0, 0.95, 1, 0).sample(&l, None).unwrap(), 1);
-        assert_eq!(sampler_k(0.0, 0.95, 3, 0).sample(&l, None).unwrap(), 1);
+        assert_eq!(sampler_k(0.0, 0.95, 1, 0).sample(&l).unwrap(), 1);
+        assert_eq!(sampler_k(0.0, 0.95, 3, 0).sample(&l).unwrap(), 1);
     }
 
     #[test]

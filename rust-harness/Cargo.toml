@@ -56,7 +56,6 @@ libc = "0.2"
 safetensors = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-serde_yaml = "0.9"
 # tokenizer.json loading and encoding only. HuggingFace's own crate, and the
 # reason this workspace does not hand-roll the tokenizer: Gemma 4 ships a BPE
 # vocabulary with 514906 merges behind a Replace normalizer and a Split
@@ -74,7 +73,6 @@ serde_yaml = "0.9"
 # After any version bump, re-check with `cargo tree -p runtime -i cc`, which
 # must report no match.
 tokenizers = { version = "0.23", default-features = false, features = ["fancy-regex"] }
-tokio = { version = "1", features = ["rt", "macros", "sync", "time", "process"] }
 tempfile = "3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["registry"] }

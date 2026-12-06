@@ -1477,8 +1477,8 @@ pub struct CpuModel {
     /// None on construction and after fork (a `Box<dyn Tap>` cannot be
     /// cloned); absent taps cost one branch per layer.
     tap: Option<Box<dyn Tap>>,
-    /// Steering carries across forks: a steered agent's subagents serve
-    /// the same steered model.
+    /// Steering carries across forks: the child serves the same steered
+    /// model.
     control: Option<Arc<ControlVector>>,
     /// Width of the row split in `par_rows`. Defaulted from the machine and
     /// carried across forks. Not a numerics parameter: see `par_rows`.

@@ -17,10 +17,8 @@ copied beside a scratch working directory so the run reads it exactly as the
 runbook's hand-run does; it is a host artifact, so its absence skips the
 module rather than fails it, and the skip names the export that creates it.
 
-The run is `--chat` with the turn on stdin, for the reason RH.37 recorded: a
-positional task puts the base model in coding-agent mode, where it invents
-tool calls and stops at a permission prompt no test can answer. The reply is
-the model's and is not asserted.
+The run is `--chat` with the turn on stdin. The reply is the model's and is
+not asserted.
 
 `hw_full` rather than `hw_smoke`: the run resident-loads about 14 GiB and its
 event file and catalog row stay in the real obs root under `/mnt/ai-data`.

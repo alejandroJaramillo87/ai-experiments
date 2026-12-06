@@ -4,8 +4,8 @@ title: First run
 
 # First run
 
-This page inspects the checkpoint, asks the harness what a run would fail on, runs one task,
-and reads the status header the run printed. It assumes `BIN` and `MODEL` from
+This page inspects the checkpoint, asks the harness what a run would fail on, answers one
+prompt, and reads the status header the run printed. It assumes `BIN` and `MODEL` from
 [Build](build.md) and an empty working directory. The output blocks were recorded on
 `gemma-4-E2B-it` unless a block says otherwise.
 
@@ -85,15 +85,20 @@ Three properties of the preflight, each measured on the real checkpoint:
 - **A missing checkpoint exits 1, not 2.** One `[ERROR] model directory` line and the rest
   `[SKIP]`. Exit 2 is reserved for a command line the harness could not read.
 
-## Run a task
+## Answer one prompt
 
 ```bash
 "$BIN/harness" --model "$MODEL" --text-only "Reply with the single word: ready"
 ```
 
-The positional argument is the task. Everything after a bare `--` is task text even if it
-starts with a dash. The harness prints a status header to stderr, streams the answer to
-stdout, and prints a closing status:
+The positional argument is the prompt. Everything after a bare `--` is prompt text even if it
+starts with a dash. The harness prints a status header to stderr, renders the prompt as one
+user turn through the Gemma 4 chat template, prints the reply to stdout when the turn ends,
+and prints a closing status. Because the reply is the only thing on stdout,
+`"$BIN/harness" --model "$MODEL" --text-only "..." > reply.txt` captures it alone.
+
+In the block below, `N`, `S`, `R` and `M` stand for the run's own prefill count, seconds,
+rate and cached-token count:
 
 ```text
 [INFO] Model: /mnt/ai-data/models/hf/gemma-4-E2B-it hash=7ddcbbe752dcfbf6 layers=35
@@ -105,17 +110,18 @@ stdout, and prints a closing status:
 [INFO] Sampling: seed=0 temperature=0.8 max_tokens=256
 [INFO] Build: 0.1.0 git unknown
 [INFO] Model load: 3.69 s
-[INFO] Prefill: 252 tokens in 11.40 s (22 tok/s)
+[INFO] Prefill: N tokens in S s (R tok/s)
 ready
-[INFO] Session snapshot: 255 cached tokens at /tmp/harness-demo/session.kv
+[INFO] Session snapshot: M cached tokens at /tmp/harness-demo/session.kv
 ```
 
-Two things in that output are worth reading on a first run. **Prefill is 252 tokens for a
-six-word task**: a task run is an agent session, and the prompt carries the tool contract and
-the system turn before the task. The chat REPL and the server carry a far shorter prompt. And
-**a snapshot was written**: `session.kv` in the working directory holds the KV cache, and the
-next run in this directory restores it instead of prefilling from scratch. The transcript
-itself is `session.jsonl` beside it.
+Two things in that output are worth reading on a first run. **Prefill counts tokens, not
+words**: the prompt is wrapped in the chat template's turn markers, and a `HARNESS.md` in the
+working directory, or a transcript left by an earlier run, is rendered ahead of it. And **a
+snapshot was written**: `session.kv` in the working directory holds the KV cache, and the next
+run in this directory restores it instead of prefilling from scratch. The transcript itself is
+`session.jsonl` beside it, and the next run, a one-prompt run or a chat, continues that
+conversation; [Sessions and modes](../guides/sessions.md) covers both files.
 
 A base checkpoint run the same way does not print `ready`. It continues the prompt as a
 document, fluently and at length, which is correct behavior for a model that was never
@@ -132,7 +138,7 @@ facts as JSON; see [Run records](../observability/run-records.md).
 | `Weights` | Bytes resident after load and the width they are held at, which is the checkpoint's stored width |
 | `Peak RSS after load` | Process memory at the end of the load; the gap to `Weights` is load overhead |
 | `KV cache` | The context budget in tokens and the cache it allocates. Global layers hold the full budget; sliding layers are capped at their window plus one batch group. Above 2 GiB a `[WARN]` suggests `--context` |
-| `Rewind horizon` | How far behind the tip the cache can rewind once a sliding window has filled. A compaction that rewinds further re-prefills; see [Running an agent session](../guides/agent-session.md) |
+| `Rewind horizon` | How far behind the tip the cache can rewind once a sliding window has filled. A compaction that rewinds further re-prefills; see [Sessions and modes](../guides/sessions.md#compaction) |
 | `Fold` | The dot-product kernel, the prefill batch width, and the thread width the run uses. `--single-thread` sets `threads=1` |
 | `Sampling` | The seed, temperature, and per-turn budget in force. The defaults are seed 0, temperature 0.8, and 256 tokens |
 | `Build` | The crate version and the git commit the binary was built from, `unknown` outside a checkout |

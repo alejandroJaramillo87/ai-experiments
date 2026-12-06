@@ -1,15 +1,13 @@
 /*
  * generator_e2e.rs — Tier 2 test for the text↔token seam.
  *
- * Drives the real agent loop through SessionGenerator: prompt rendering →
- * tokenizer encode → Session (MockModel) → decode → tool dispatch. This is
+ * Drives one prompt through SessionGenerator: prompt rendering →
+ * tokenizer encode → Session (MockModel) → decode. This is
  * the path the real backend slots into; only the forward pass is scripted.
  */
 
-use harness::agent::Agent;
 use harness::generator::Generator;
 use harness::generator::SessionGenerator;
-use harness::permissions::Permissions;
 use harness::template::{render_entry, MODEL_TURN_OPEN};
 use harness::transcript::{Entry, Role, Transcript};
 use runtime::model::mock::MockModel;
@@ -40,22 +38,16 @@ fn byte_token(b: u8) -> Token {
 }
 
 #[test]
-fn agent_loop_runs_through_tokenizer_and_session() {
+fn a_prompt_runs_through_tokenizer_and_session() {
     let dir = tempfile::tempdir().unwrap();
     let tokenizer = byte_tokenizer();
     let vocab_len = tokenizer.vocab_len();
 
-    // The exact prompt the first model turn sees: the tool contract as a
-    // system turn, the rendered user turn, then the open model turn, with a
-    // BOS token in front.
+    // The exact prompt the model turn sees: the rendered user turn, then the
+    // open model turn, with a BOS token in front.
     let task = "say ok";
     let prompt = format!(
-        "{}{}{}",
-        render_entry(&Entry {
-            role: Role::System,
-            content: harness::tools::contract(),
-            replaces: None,
-        }),
+        "{}{}",
         render_entry(&Entry {
             role: Role::User,
             content: task.into(),
@@ -88,13 +80,9 @@ fn agent_loop_runs_through_tokenizer_and_session() {
     )
     .unwrap();
 
-    let mut agent = Agent::new(
-        dir.path().to_path_buf(),
-        Permissions::from_yaml("rules: [{tool: \"*\", action: allow}]").unwrap(),
-        Transcript::open(&dir.path().join("s.jsonl")).unwrap(),
-        None,
-    );
-    let answer = agent.run_task(&mut generator, task, 4, |_| false).unwrap();
+    let mut transcript = Transcript::open(&dir.path().join("s.jsonl")).unwrap();
+    let answer =
+        harness::chat::run_prompt(&mut generator, &mut transcript, None, 0.8, task).unwrap();
     assert_eq!(answer, "ok");
     // The KV cache holds the full prompt plus the two generated tokens.
     assert_eq!(generator.session().cached_len(), prompt_len + 2);

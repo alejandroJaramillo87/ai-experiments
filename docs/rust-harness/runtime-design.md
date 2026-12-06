@@ -1,10 +1,9 @@
 # Rust harness and runtime design
 
-Design for a single-binary local coding harness written in Rust, with the LLM
-inference runtime linked in as a library crate rather than accessed over HTTP. The
-harness adapts the agent architecture of the
-[claude-code-from-scratch](https://github.com/FareedKhan-dev/claude-code-from-scratch)
-tutorial; the runtime targets the Gemma 4 family exclusively, matching the
+Design for a single-binary local harness written in Rust that runs a Gemma 4
+checkpoint, with the LLM inference runtime linked in as a library crate rather than
+accessed over HTTP. The harness answers one prompt, runs a chat REPL, or serves an
+OpenAI-shaped endpoint; the runtime targets the Gemma 4 family exclusively, matching the
 repository model policy recorded in
 [unified_cli_investigation.md](../training/investigations/unified_cli_investigation.md). The
 implementation lives in `rust-harness/`; where this document and the code
@@ -21,7 +20,6 @@ Findings and external facts were last reviewed 2026-08-06.
 4. [Runtime design](#runtime-design)
 5. [Harness design](#harness-design)
    1. [Context layer](#context-layer)
-   2. [Subagents: fork and interleave](#subagents-fork-and-interleave)
 6. [Model targeting](#model-targeting)
 7. [Architecture reconciliation](#architecture-reconciliation)
 
@@ -29,38 +27,35 @@ Findings and external facts were last reviewed 2026-08-06.
 
 ## Purpose and non-goals
 
-The project builds a local coding agent — an agent loop with file, shell, and
-planning tools — whose model inference runs in the same process on the RTX 5090,
-with no network dependency. The primary purpose is pedagogical: understanding the
-harness-runtime seam by owning both sides of it.
+The project runs a local Gemma 4 checkpoint whose model inference happens in the
+same process as the program that talks to it, with no network dependency. The
+primary purpose is pedagogical: understanding the harness-runtime seam by owning
+both sides of it.
 
 Positioning, decided after the interpretability seam landed: the harness is an
 instrumented inference substrate for the repository's training and
-interpretability pipelines, with the coding-agent loop as its native workload.
-Owning both sides of the seam yields properties no off-the-shelf stack
-provides — in-band activation capture from the serving numerics, steering and
-probe monitoring inside the forward pass, a flight recorder and deterministic
-KV restore that make runs replayable, and observability records in the shared
-obs contract. The agent loop is the workload generator for those experiments,
-not a competitor to the llama.cpp and vLLM services on model coverage or
-serving speed. The design serves one generation in flight at any instant, which is a property
-of the runtime rather than a policy: `Model` is `Send` but not `Sync` and every
-generation path takes `&mut self`. Multi-tenant serving remains the job of the
-existing services. Parallel subagents
-are in scope through cooperative interleaving (see
-[Subagents](#subagents-fork-and-interleave)) rather than batched decode. Three
-results are expected to outlive the learning exercise: measured delta-prefill turn
-latency (backend phase B), reusable grammar-constrained tool-call decoding (phase
-C), and KV cache forking for subagent spawn (phase E). Linking the runtime as a library gives the harness
-direct ownership of the KV cache across conversation turns, which no HTTP inference
-API exposes. The runtime is shaped by how an agent loop actually calls a model:
+interpretability pipelines. Owning both sides of the seam yields properties no
+off-the-shelf stack provides — in-band activation capture from the serving
+numerics, steering and probe monitoring inside the forward pass, a flight
+recorder and deterministic KV restore that make runs replayable, and
+observability records in the shared obs contract. The three modes — one prompt,
+the chat REPL, and the served endpoint — are the workload generators for those
+experiments, not competitors to the llama.cpp and vLLM services on model
+coverage or serving speed. The design serves one generation in flight at any
+instant, which is a property of the runtime rather than a policy: `Model` is
+`Send` but not `Sync` and every generation path takes `&mut self`. Multi-tenant
+serving remains the job of the existing services. One result is expected to
+outlive the learning exercise: measured delta-prefill turn latency (backend
+phase B). Linking the runtime as a library gives the harness direct ownership
+of the KV cache across conversation turns, which no HTTP inference API exposes.
+The runtime is shaped by how a multi-turn conversation calls a model:
 
-- **KV cache reuse across turns.** An agent loop resends a mostly-identical prompt
-  every turn. The runtime persists the cache and prefills only the appended delta.
-- **Grammar-constrained tool calls.** Sampling is constrained so the model cannot
-  emit a malformed tool call.
-- **Prefill-heavy optimization.** Agent turns read large contexts and emit short
-  outputs, the opposite of chat workloads.
+- **KV cache reuse across turns.** Each turn resends the whole transcript, which
+  differs from the previous turn's prompt only by an appended delta. The runtime
+  persists the cache and prefills only that delta.
+- **Persistence across processes.** A one-prompt run and a chat share one
+  `session.jsonl` transcript and one `session.kv` snapshot, so the next start
+  resumes the conversation without re-prefilling it.
 
 Non-goals, stated explicitly because each was considered and rejected:
 
@@ -82,34 +77,26 @@ Non-goals, stated explicitly because each was considered and rejected:
   analysis tier (probe training, direction extraction, evaluation) remains in
   Python.
 
-The justification behind this positioning — what the agent loop and chat
-mode each contribute to the training and interpretability programs, and the
-feature bar for future harness work — is recorded in
-[observation-frames.md](observation-frames.md).
 - **No multimodality.** The vision components of Gemma 4 checkpoints are skipped at
   load time.
 - **No custom CUDA kernels in version 1.** The planned GPU tensor backend is
   [Candle](https://github.com/huggingface/candle); kernel authorship is deferred.
 - **No multi-provider abstraction.** One model family, hardcoded.
 
+The justification behind this positioning — what the one-prompt run, the chat
+REPL and the served endpoint each contribute to the training and
+interpretability programs, and the feature bar for future harness work — is
+recorded in [observation-frames.md](observation-frames.md).
+
 ## Background
 
-The Python tutorial implements a Claude-Code-style agent in roughly 5,000-7,000
-lines: a core loop with tool dispatch, skills and context compression, async
-subagent teams, streaming and permissions, prompt caching, and Redis mailboxes.
-Mapped onto an all-Rust local port, the code divides into thirds:
-
-- **Ported (~one third).** The agent loop, tool implementations, YAML permission
-  rules, JSONL session persistence, context compression. Architecture translates
-  directly; only syntax changes.
-- **Removed (~one third).** Everything API-shaped: the `anthropic` SDK, retry and
-  auth plumbing, API prompt caching (replaced by local KV cache reuse), the litellm
-  multi-provider proxy, and Redis mailboxes. The tutorial phases 3 and 6 (teams,
-  Redis) are dropped entirely; phases 1, 2, and 4 are in scope.
-- **New (~one third, most of the effort).** The work the Anthropic API previously
-  performed: chat template rendering, tool-call parsing via constrained decoding,
-  token-level streaming from a local sampler, context-length budgeting against a
-  hard VRAM limit, and the in-process harness-runtime interface.
+The session layer — a JSONL transcript with resume, a memory file, and context
+compaction — follows the
+[claude-code-from-scratch](https://github.com/FareedKhan-dev/claude-code-from-scratch)
+tutorial. Everything the tutorial delegates to a hosted API is local work here:
+chat template rendering, sampling, context-length budgeting against a hard memory
+limit, prompt caching (replaced by KV cache reuse), and the in-process
+harness-runtime interface.
 
 ## Architecture
 
@@ -118,15 +105,14 @@ A Cargo workspace with three crates and a model module:
 ```
 rust-harness/
   Cargo.toml            # workspace
-  harness/              # bin crate: agent loop, tools, permissions, transcript,
-                        # chat mode, subagents
+  harness/              # bin crate: one-prompt run, chat REPL, served endpoint,
+                        # transcript, chat template, compaction, preflight
   obs/                  # lib crate: run-level observability records, shared by
                         # harness and the runtime binaries
   runtime/              # lib crate: inference engine
     src/
       session.rs        # Session handle owning the KV cache
-      sampler.rs        # temperature, top-k, top-p, grammar constraints
-      grammar.rs        # tool-call JSON grammar compilation
+      sampler.rs        # temperature, top-k, top-p
       kv.rs             # per-layer cache allocation and delta prefill
       checkpoint.rs     # config.json and model.safetensors: weights and the interp artifacts
       tokenizer.rs      # wrapper over the `tokenizers` crate, reading tokenizer.json
@@ -145,8 +131,9 @@ The harness-runtime boundary is one in-process API:
 
 ```rust
 let mut session = runtime.open_session(&model, kv_budget)?;
-// Each turn: harness renders the transcript delta to tokens, then streams.
-let stream = session.generate(delta_tokens, Some(&tool_grammar), sampling)?;
+// Each turn: the harness renders the whole transcript to tokens; the session
+// prefills only what lies beyond its cached prefix, then decodes to EOS.
+let generation = session.generate(&transcript_tokens, eos, &mut sampler, max_tokens, |_| {})?;
 ```
 
 `Session` owns the KV cache for the conversation. The harness appends transcript
@@ -232,37 +219,28 @@ The cache is allocated once per session and persists across turns. The expected
 win is turn latency proportional to the appended delta rather than the full
 transcript; the magnitude is measured in backend phase B.
 
-**Sampling and grammar.** Sampling runs on trimmed logits with temperature and
-top-p. In task mode the harness compiles one JSON grammar over every tool schema
-(`harness::tools::schemas`) and installs it in triggered mode: the first sampled
-character decides the turn. A turn that opens with `{` is masked to exactly one
-well-formed call to one of the tools, then EOS, so a second call, a hallucinated
-result, or trailing prose is unrepresentable; any other opening leaves the turn
-unconstrained, which is how a plain-text final answer stays possible. The mask
-walks each token's decoded surface text (`Tokenizer::surface`), not its raw piece:
-a piece spells a space as the marker and `{` as `<0x7B>`, and against those the
-skeleton is unreachable. Chat and serve install no grammar.
+**Sampling.** Sampling runs on the logits with temperature, an optional top-k
+rank cutoff, and top-p (`runtime/src/sampler.rs`); temperature 0 selects greedy
+decoding, and a fixed seed replays a run exactly. Every mode samples the same way.
 Gemma's vocabulary (~256K entries) makes the LM-head matmul and logits transfer
 disproportionately expensive at small model sizes; the sampler keeps logits on the
 GPU and copies only the sampled token, or a trimmed top-k slice, to the CPU.
 
 ## Harness design
 
-Ports tutorial phases 1, 2, and 4:
-
-- **Agent loop.** Render transcript, call `session.generate`, dispatch tool calls,
-  append results, repeat until a final text response.
-- **Tools.** `read`, `write`, `edit`, `bash`, `glob`, `todo` — thin wrappers over
-  `std::fs` and `std::process::Command`.
-- **Permissions.** YAML rule file evaluated before each tool dispatch, ported from
-  the tutorial's permission governance (`serde_yaml`).
-- **Sessions.** JSONL transcript per session with resume support (`serde_json`).
-- **Streaming.** Tokens flow from the sampler through a `tokio` channel into the
-  terminal renderer as they are produced. The channel exists
-  (`harness/src/stream.rs`) and is tested, but no entry point uses it yet, so the
-  binary prints a reply when the turn finishes rather than token by token.
-- **Chat template.** The harness renders Gemma 4's turn format, including the
-  function-calling convention. Template bugs are the classic failure mode of local
+- **Modes.** Positional text answers one prompt: it is one user turn through the
+  same chat template and transcript the chat REPL uses (`harness::chat::run_prompt`),
+  and the reply is the run's stdout. `--chat` runs the REPL over the same turn
+  function (`harness::chat::run_chat`). `--serve <port>` answers
+  `/v1/chat/completions` per request without touching the transcript. All three
+  generate through one `Generator` (`harness/src/generator.rs`).
+- **Sessions.** JSONL transcript per working root with resume support
+  (`serde_json`). A one-prompt run appends its turn to the same `session.jsonl` a
+  chat would, so the two resume each other.
+- **Output.** A reply is printed when the turn finishes rather than token by
+  token. `Session::generate` takes an `on_token` callback as the streaming seam,
+  and no entry point renders through it.
+- **Chat template.** The harness renders Gemma 4's turn format. Template bugs are the classic failure mode of local
   harnesses, so the rendered token IDs are to be golden-tested against the Hugging
   Face reference tokenizer for a fixed corpus of transcripts. That test does not
   exist: an earlier `#[ignore]`d stub was removed along with the Gemma 3 markers it
@@ -282,10 +260,8 @@ built over the append-only prompt discipline the KV cache depends on:
 - **Memory file.** `HARNESS.md` in the working root is read once at startup
   and rendered as a synthetic leading turn — never persisted to the
   transcript, stable within a process (so the KV prefix stays maximal),
-  picked up again on the next start. It follows the tool contract
-  (`harness::tools::contract`), a first synthetic system turn rendered from
-  the same schemas the grammar compiles, so the memory file is memory rather
-  than the place the tools get described.
+  picked up again on the next start. It renders as the first turn, a system
+  turn, ahead of the transcript.
 - **Compaction.** When the rendered prompt crosses `--compact-at` (default
   0.8) of the context budget, or on `/compact` in chat mode, the middle of
   the effective transcript is summarized by the model itself and replaced
@@ -308,37 +284,12 @@ built over the append-only prompt discipline the KV cache depends on:
   CPU backend. Real-model snapshots are gigabyte-scale at f32; the dtype
   tag reserves an f16 payload without a format break.
 
-Retrieval over an external index stays out of scope: the agent's live
-grep/glob/read tools search the working tree directly, matching the
-tutorial's managed-resource position.
+Retrieval over an external index stays out of scope.
 
-Concurrency stays minimal in the main loop: one generation in flight, interrupt
-handled by cancelling the generation future at a token boundary. The tutorial's
-persistent teams, mailboxes, and FSM coordination remain out of scope; parallel
-subagents are supported through the mechanism below.
-
-### Subagents: fork and interleave
-
-Subagents differ from server-side concurrency because they are cooperative: the
-harness spawns them at a known moment and every subagent starts as a fork of the
-parent's context. Two mechanisms exploit this:
-
-- **KV cache forking.** At spawn, a subagent session forks the parent's KV cache
-  at a token boundary — the shared prefix (system prompt, tool schemas, relevant
-  transcript) is referenced immutably or copied, and only the subagent's task
-  prompt is prefilled. This reuses the phase B delta-prefill machinery at spawn
-  time and avoids re-prefilling the common prefix per subagent.
-- **Interleaved scheduling.** Exactly one generation runs at any instant. A
-  round-robin scheduler in the harness switches between subagent sessions at
-  token-boundary yield points, so one agent decodes while another is blocked on a
-  tool call. Subagent workloads are tool-heavy, so overlapping model time with
-  tool time captures most of the practical speedup without touching the forward
-  pass.
-
-Batched decode — a single forward pass over multiple sequences of different
-lengths — is explicitly out of scope; it requires ragged batching, per-sequence
-sampler and grammar state, and is the start of rebuilding vLLM. VRAM cost of
-interleaving is one KV budget per live subagent, comfortable for E4B on 32GB.
+Concurrency stays minimal: one generation in flight per process. Batched
+decode — a single forward pass over multiple sequences of different lengths — is
+explicitly out of scope; it requires ragged batching and per-sequence sampler
+state, and is the start of rebuilding vLLM.
 
 ## Model targeting
 

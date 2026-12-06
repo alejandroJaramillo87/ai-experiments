@@ -67,7 +67,7 @@
   },
   "notes": {
     "model_is_ignored": "The served checkpoint is a command-line argument, so there is nothing in the request to select. common/serving.py sends the literal \"default\" and interp/steering/scorecard.py omits the field entirely; both must work, which is why it is optional rather than merely unused.",
-    "no_streaming": "stream: true is refused with 400 rather than answered with a whole body. No interp client streams, and silently returning a non-streamed response would misreport what happened. If a streaming client ever appears, harness/src/stream.rs already carries a chunk streamer whose drop-the-receiver cancellation is an HTTP client disconnect.",
+    "no_streaming": "stream: true is refused with 400 rather than answered with a whole body. No interp client streams, and silently returning a non-streamed response would misreport what happened.",
     "status_codes": "post_chat maps 4xx to ServingError (terminal) and 5xx to ServingTransientError (retryable), so the split decides whether a caller retries. Anything the client must fix -- bad JSON, an unknown role, an out-of-range sampling value, a stream request -- is 400. A generation failure is 500.",
     "per_request_seed": "seed selects the sampler's stream for that request alone. Two requests carrying the same seed sample alike however many requests ran between them, which a server holding one long-lived sampler could not promise. Absent, it falls back to the --seed the process was started with.",
     "usage_is_real": "prompt_tokens counts the encoded prompt and completion_tokens the tokens returned, which excludes the EOS that ended the turn. Callers record these into eval and scorecard artifacts, so zeros would be a silent falsehood rather than a missing field.",

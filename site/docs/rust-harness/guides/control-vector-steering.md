@@ -59,9 +59,9 @@ directions were extracted over and is provenance only; the flag is what selects 
 
 ## The four-arm comparison
 
-Run steering in chat mode with the prompt on stdin, for the reason
-[Loading a probe for live monitoring](probe-monitoring.md#chat-mode-not-task-mode) gives, and
-give every run an empty directory. Four arms decide whether a direction does what it claims: a
+Run steering in chat mode with the prompt on stdin, and give every run an empty directory, for
+the reason [Loading a probe for live monitoring](probe-monitoring.md#one-empty-directory-per-run)
+gives. Four arms decide whether a direction does what it claims: a
 baseline, two steered runs at the same scale, and the negative scale.
 
 ```bash

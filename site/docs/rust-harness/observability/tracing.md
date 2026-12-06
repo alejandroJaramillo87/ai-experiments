@@ -56,16 +56,12 @@ at `info` to a few tens at `trace`. Every field is an integer or a boolean alrea
 | `session.sync` | info | delta length in tokens, cached length |
 | `session.step` | info | position, chosen token |
 | `sampler.sample` | info | temperature, candidate count |
-| `grammar.advance` | info | state, allowed-token count; present only when a grammar constrains decoding |
-| `tool.exec` | info | tool name, duration, output bytes; present only in an agent run that called a tool |
-| `agent.fork` | info | parent cached length, task delta length |
 
 Nesting is contextual: no span names its parent, and the tree is what the timeline shows.
 There is no `prefill` or `decode` span. `session.sync` fires once per generation and is the
 prefill; `session.step` fires once per decoded token. The `prefill` and `decode` names are
 phases in the run records, a separate mechanism that is present on every run whether or not a
-trace was asked for; see [Run records](run-records.md). `grammar.advance` and `tool.exec` are
-absent from a plain text completion, and their absence there is not a finding.
+trace was asked for; see [Run records](run-records.md).
 
 ## Per-name totals
 
@@ -83,7 +79,7 @@ cd rust-harness
 make trace-check TRACE=/tmp/harness-demo/trace.json
 ```
 
-A 256-token task run on `gemma-4-E4B` at the default level:
+A 256-token one-prompt run on `gemma-4-E4B` at the default level:
 
 ```text
 [INFO] session.step                256 calls     45.07s

@@ -58,8 +58,8 @@ by whether the workflow reads the reply.
   `layer-diff`, activation and attention capture, the flight recorder, and the trace. The smoke
   prompt for a base model is a continuation, `"The capital of France is"`, which the base E4B
   completes with `Paris`.
-- **An instruction-tuned checkpoint** (`gemma-4-E2B-it`, `gemma-4-E4B-it`) answers. The agent
-  loop, a multi-turn chat, probe monitoring in chat mode, and steering judged by its reply all
+- **An instruction-tuned checkpoint** (`gemma-4-E2B-it`, `gemma-4-E4B-it`) answers. A one-prompt
+  run, a multi-turn chat, probe monitoring in chat mode, and steering judged by its reply all
   need one; against a base checkpoint none of them can be read.
 
 This site uses `gemma-4-E2B-it` for every example that reads a reply and `gemma-4-E4B` for the

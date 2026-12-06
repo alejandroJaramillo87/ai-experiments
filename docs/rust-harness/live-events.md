@@ -35,11 +35,11 @@ this document keeps only the design that is not.
 
 ## Purpose
 
-While a run executes, the terminal shows almost nothing. An agent task
-prints its answer to stdout once the task ends and a chat turn prints its
-reply once the turn ends — neither streams tokens, because
-`harness/src/stream.rs` is not wired to an entry point — and the probe flag
-summary reaches stderr at the same late moment.
+While a run executes, the terminal shows almost nothing. A one-prompt run
+prints its reply to stdout once the turn ends and a chat turn prints its
+reply once the turn ends — neither streams tokens, because no entry point
+renders through the `on_token` callback of `Session::generate` — and the
+probe flag summary reaches stderr at the same late moment.
 
 Part of that gap has since closed at the terminal. The run header states the
 resolved configuration before the work starts, and a completed operation
@@ -51,12 +51,11 @@ once it is over, and say nothing while it runs.
 
 So what is still unshown is the state of a run *as it evolves*: KV cache fill
 against the budget (how close is compaction), rates while the work is
-happening rather than after, which tool call is executing, subagent forks in
-flight. On the workstation, where a
+happening rather than after, which phase is open. On the workstation, where a
 real-model run may take minutes, that live view is the difference between
-watching a scrolling terminal and watching the experiment: a stuck tool
-call, a runaway prefill, or a probe firing storm becomes visible during the
-run instead of in the post-mortem.
+watching a scrolling terminal and watching the experiment: a runaway
+prefill, a decode that never reaches EOS, or a probe firing storm becomes
+visible during the run instead of in the post-mortem.
 
 The valuable artifact is the machine-readable status stream, not an
 interface. The harness binary stays a line-oriented Unix program; the
@@ -85,8 +84,7 @@ run emits one per-tool header event naming its resolved configuration, and a
 `schemas/obs_record.json` is the contract; `observability.md` is the reference.
 
 **The phase grain landed as a pair, not as one discrete event.** This document
-proposed a single `phase` record carrying `prefill`, `decode`, or `tool` with a
-tool name. What shipped is `phase.start` and `phase.end`, both written by the
+proposed a single `phase` record naming the phase. What shipped is `phase.start` and `phase.end`, both written by the
 Python and the Rust stacks, with the end record carrying `duration_s` rounded
 to three decimals. A pair is what lets a reader see a phase that is still open
 — which is exactly what a live viewer needs and a single end-of-phase record
@@ -98,11 +96,6 @@ cannot give it. The names actually written:
 | `prefill`, `decode` | the harness, one pair per turn or served request |
 | `rung.L0` through `rung.L4` | the ladder |
 
-**There is no `tool` phase**, and its absence is a decision rather than an
-oversight: `harness/src/tools.rs` already opens a `tool.exec` tracing span,
-which `--trace-chrome` renders, and duplicating it into the obs file would put
-the same measurement in two contracts.
-
 ### Still proposed
 
 These have no implementation and no contract entry. The grain is a design
@@ -113,7 +106,6 @@ sketch, to be settled against a real run rather than in advance:
 | `progress` | periodic | tokens processed, cache fill vs budget, tokens/second |
 | `compaction` | discrete | replaced range, summary length in tokens |
 | `snapshot` | discrete | `saved` or `restored`, cached token count |
-| `fork` / `join` | discrete | subagent identifier |
 | `probe` | periodic | flag count since the previous record |
 
 `progress` is the one with a partial answer already: `metrics.jsonl` carries a
