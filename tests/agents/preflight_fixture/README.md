@@ -16,4 +16,4 @@ make agent-preflight PREFLIGHT_DIR=tests/agents/preflight_fixture
 ```
 
 which must flag both vectors and exit non-zero. See
-`scripts/agents/preflight-scan.sh` and `docs/sandbox/agent-sandbox.md`.
+`scripts/agents/preflight-scan.sh`.

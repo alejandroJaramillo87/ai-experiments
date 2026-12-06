@@ -36,5 +36,4 @@ one verb at a time through the `train-*` make targets.
 
 - `make train-build` builds the training image; the `train-*` targets in `make/training.mk`
   run the verbs.
-- [../../docs/sandbox/docker_training_overview.md](../../docs/sandbox/docker_training_overview.md)
-  explains the image, and [../../docs/training/](../../docs/training/README.md) the tier.
+- [../../docs/training/](../../docs/training/README.md) explains the tier.

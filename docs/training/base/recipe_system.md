@@ -137,9 +137,7 @@ line, not two. An SFT recipe (`sft.enabled`) is checked against its prepared `sf
 through the F1 loader, so the manifest kind, the chat-template version, the file hashes and
 the example counts are the trainer's own checks; its `data.source` is not read, because the
 reference and organism recipes point it at the same directory (KB-81). Run preflight
-immediately before a long job. The distinction is documented with
-the container in
-[../sandbox/docker_training_overview.md](../../sandbox/docker_training_overview.md#validate-compared-with-preflight).
+immediately before a long job.
 
 ## Testing
 

@@ -112,6 +112,5 @@ invokes is not free, it still has to be kept true.
 ## Related documentation
 
 - [../../AGENTS.md](../../AGENTS.md) — the operating rules an agent works under, and the router to the rest
-- [../sandbox/agent-sandbox.md](../sandbox/agent-sandbox.md) — the container image, its mounts and the egress allowlist
 - [../../scripts/agents/README.md](../../scripts/agents/README.md) — the hooks and checks as scripts
 - [../../tests/agents/README.md](../../tests/agents/README.md) — the deterministic tests and the role acceptance tests

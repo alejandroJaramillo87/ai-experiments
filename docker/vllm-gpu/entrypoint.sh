@@ -1,8 +1,7 @@
 #!/bin/bash
 set -e
 
-# The vllm-gpu service's entrypoint: starts the vLLM server from the environment, with
-# optional nsys profiling.
+# The vllm-gpu service's entrypoint: starts the vLLM server from the environment.
 
 # Color and helper setup (following BASH_OUTPUT_STYLE.md)
 RED='\033[0;31m' GREEN='\033[0;32m' YELLOW='\033[1;33m'
@@ -36,10 +35,6 @@ QUANTIZATION=${QUANTIZATION:-}
 # Blackwell; pin it explicitly via the CLI flag (the VLLM_ATTENTION_BACKEND
 # env var is deprecated since vLLM v0.13.0).
 ATTENTION_BACKEND=${ATTENTION_BACKEND:-flashinfer}
-
-# Nsight Systems profiling (set NSYS_PROFILE=true to enable)
-NSYS_PROFILE=${NSYS_PROFILE:-false}
-NSYS_OUTPUT=${NSYS_OUTPUT:-"/app/nsys_output/profile"}
 
 # NOTE: Prefix caching and chunked prefill are default-on in the vLLM V1
 # engine; the former --enable-prefix-caching / --enable-chunked-prefill
@@ -93,22 +88,5 @@ CMD_ARGS=(
 [[ "$TRUST_REMOTE_CODE" == "true" ]] && CMD_ARGS+=("--trust-remote-code")
 [[ "$DISABLE_LOG_STATS" == "true" ]] && CMD_ARGS+=("--disable-log-stats")
 
-# Execute with optional nsys profiling
-if [[ "$NSYS_PROFILE" == "true" ]]; then
-    echo "=== NSYS Profiling Enabled ==="
-    echo "  Output: ${NSYS_OUTPUT}"
-    echo "  Stop container to finalize report"
-    echo
-
-    exec nsys profile \
-        --trace=cuda,nvtx,osrt \
-        --cuda-memory-usage=true \
-        --sample=cpu \
-        --output="$NSYS_OUTPUT" \
-        --force-overwrite=true \
-        --stats=true \
-        -- "${CMD_ARGS[@]}"
-else
-    print_run "Starting vLLM server"
-    exec "${CMD_ARGS[@]}"
-fi
+print_run "Starting vLLM server"
+exec "${CMD_ARGS[@]}"

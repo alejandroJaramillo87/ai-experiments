@@ -132,7 +132,6 @@ KNOWN_ABSENT = {
         "docs/observability/debugging-runs.md",
     ),
     # A hypothetical malicious plugin, used to describe what the sandbox blocks.
-    ("docs/sandbox/agent-sandbox.md", ".opencode/plugin/evil.ts"),
     ("docs/agents/tooling-parity.md", ".opencode/plugin/evil.ts"),
     # Written at run time by the usage ledger; .gitignore excludes .agent-state/.
     ("docs/agents/workflows.md", ".agent-state/usage.jsonl"),

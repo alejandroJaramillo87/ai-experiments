@@ -68,8 +68,6 @@ for OpenCode sessions.
 
 `CLAUDE_THEME` (default `dark`) and `EFFORT` (default `low`) preseed the Claude Code theme
 and default reasoning effort each session, because the sandbox home is ephemeral tmpfs.
-The persistent settings are described in
-[../sandbox/agent-sandbox.md](../sandbox/agent-sandbox.md).
 
 ## Sandbox docker resources
 

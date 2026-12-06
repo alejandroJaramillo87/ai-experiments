@@ -12,7 +12,6 @@
 # - transformers 5.16.1, pinned beside vLLM: the model config contract the
 #   two share is the one a Gemma 4 load exercises (KB-100)
 # - FlashInfer 0.6.18.post1 attention kernels (default backend on Blackwell)
-# - Nsight Systems for optional profiling
 #
 # References:
 # - vLLM releases: https://github.com/vllm-project/vllm/releases
@@ -44,7 +43,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
 
 # Install runtime dependencies
-# nsight-systems for optional deep profiling (NSYS_PROFILE=true)
 # nvcc + cudart headers retained for torch.compile JIT compilation
 # ffmpeg provides libavutil/libavcodec: vLLM loads torchcodec unconditionally
 #   at startup, which dlopens these libs and crash-loops if they are absent
@@ -64,7 +62,6 @@ RUN apt-get update && \
         cuda-nvtx-13-0 \
         cuda-nvrtc-13-0 \
         libnccl2 \
-        nsight-systems-2025.3.2 \
         cuda-nvcc-13-0 \
         cuda-cudart-dev-13-0 && \
     rm -rf /var/lib/apt/lists/*
@@ -203,7 +200,7 @@ ENV CUDA_CACHE_MAXSIZE=2147483648
 RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser
 
 # Create all directories the app user will need to write to
-RUN mkdir -p /tmp/cuda_cache /app/logs /app/cache /app/nsys_output
+RUN mkdir -p /tmp/cuda_cache /app/logs /app/cache
 
 # Set environment variables for cache locations
 ENV HF_HOME=/app/cache

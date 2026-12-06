@@ -14,7 +14,7 @@ source of truth; this directory is what that definition builds from.
 | File | Purpose |
 |------|---------|
 | `Dockerfile.vllm-gpu` | The vllm-gpu inference image: the official vLLM cu130 wheel on the RTX 5090 (Blackwell). |
-| `entrypoint.sh` | The vllm-gpu service's entrypoint: starts the vLLM server from the environment, with optional nsys profiling. |
+| `entrypoint.sh` | The vllm-gpu service's entrypoint: starts the vLLM server from the environment. |
 
 <!-- inventory:build:end -->
 
@@ -33,5 +33,3 @@ acceptance check, never a functional change in the same step.
   stack.
 - `common/serving.py` is the host-side client: teacher generation and the judge callers
   reach the service on `127.0.0.1:8003` through it.
-- [../../docs/sandbox/docker_vllm_gpu_overview.md](../../docs/sandbox/docker_vllm_gpu_overview.md)
-  explains the image in detail.

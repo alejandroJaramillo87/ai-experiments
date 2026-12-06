@@ -1,9 +1,7 @@
 # JSON report schema
 
-The shared header convention for every JSON report the repository emits. The
-D8 benchmark harness was never implemented; this convention existed as a
-pattern followed by the implemented report emitters and is now extracted
-into one documented schema with a shared validator, `common/reports.py`.
+The shared header convention for every JSON report the repository emits: one
+documented schema with a shared validator, `common/reports.py`.
 
 This is not the run-record contract. The event and catalog records that
 `python -m training` and `python -m interp` write, and that the Rust harness

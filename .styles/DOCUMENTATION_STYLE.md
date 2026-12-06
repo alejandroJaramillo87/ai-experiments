@@ -168,7 +168,7 @@ Unordered lists use `-`; ordered lists use `1. 2. 3.`.
 Internal links use relative paths; external links provide context:
 
 ```markdown
-See [vLLM image overview](../docs/sandbox/docker_vllm_gpu_overview.md)
+See [vLLM image](../docker/vllm-gpu/README.md)
 Uses [vLLM](https://github.com/vllm-project/vllm) for inference
 ```
 

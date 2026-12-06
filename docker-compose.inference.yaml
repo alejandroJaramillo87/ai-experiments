@@ -2,8 +2,8 @@ services:
   # vLLM GPU Service - Optimized for RTX 5090
   # Note: No memlock/IPC_LOCK needed - vLLM uses pure GPU inference (PagedAttention in VRAM)
   vllm-gpu:
-    init: true  # Use tini as PID 1 for proper signal forwarding (required for nsys)
-    user: "${UID:-1000}:${GID:-1000}"  # Match host user for volume write access (nsys)
+    init: true  # Use tini as PID 1 for proper signal forwarding
+    user: "${UID:-1000}:${GID:-1000}"  # Run as the host user, not the image default
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -17,9 +17,6 @@ services:
       - NVIDIA_VISIBLE_DEVICES=0
       - CUDA_VISIBLE_DEVICES=0
       - MODEL_PATH=${VLLM_GPU_MODEL}
-      # Nsight Systems profiling (set NSYS_PROFILE=true to enable)
-      - NSYS_PROFILE=${NSYS_PROFILE:-false}
-      - NSYS_OUTPUT=${NSYS_OUTPUT:-/app/nsys_output/profile}
     deploy:
       resources:
         reservations:
@@ -43,8 +40,6 @@ services:
     volumes:
       # Model storage mount
       - /mnt/ai-data/models/:/app/models:ro
-      # Nsys profiling output (only used when NSYS_PROFILE=true)
-      - /mnt/ai-data/benchmarks/nsys:/app/nsys_output
     networks:
       - ai-network
     healthcheck:

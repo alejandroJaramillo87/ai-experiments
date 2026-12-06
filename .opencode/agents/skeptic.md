@@ -36,7 +36,7 @@ catch.
 
 1. Restate the claim precisely, including the success criteria it implicitly promises.
 2. Try to REFUTE it. Reproduce repo-local checks yourself: read the relevant files, run
-   the command, inspect the output. For host-side evidence (services, GPU, benchmarks) —
+   the command, inspect the output. For host-side evidence (services, GPU) —
    which the sandbox cannot reach — request the exact command from the human and judge
    the reported output. Prefer direct or human-reported evidence over the author's
    summary.

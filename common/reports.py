@@ -17,8 +17,8 @@ Artifact manifests written through interp/manifest.py share the artifact
 discriminator but are contracts of their own directories; this module is
 the report-side validator.
 
-The future D8 benchmark harness and any JSON-emitting inference benchmark
-must adopt this envelope (build it with report_header()).
+Any new JSON report must adopt this envelope (build it with
+report_header()).
 """
 
 from __future__ import annotations
@@ -80,8 +80,7 @@ def validate_report(report: dict) -> None:
 def report_header(report_type: str, schema_version: int = 1) -> dict:
     """A conforming header for a new report; the emitter merges its payload.
 
-    New emitters (the future D8 train bench, inference benchmarks) start
-    here instead of hand-rolling the envelope.
+    New emitters start here instead of hand-rolling the envelope.
     """
     from common.provenance import git_sha
 

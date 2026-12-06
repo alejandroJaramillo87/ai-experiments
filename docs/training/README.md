@@ -88,8 +88,8 @@ documentation.
 
 - [../../training/README.md](../../training/README.md) — the source tree: what consumes what,
   entry points, and the traps
-- [../sandbox/docker_training_overview.md](../sandbox/docker_training_overview.md) — the
-  training container, its dependency source of truth, and the smoke test (D1)
+- [../../docker/training/README.md](../../docker/training/README.md) — the training
+  container's build context
 - [../interp/README.md](../interp/README.md) — the interpretability tier, which shares the
   recipe system and the observability stack
 - [../observability/README.md](../observability/README.md) — reading logs, finding a run, and

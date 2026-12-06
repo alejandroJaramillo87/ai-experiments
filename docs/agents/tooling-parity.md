@@ -305,8 +305,7 @@ via the `CLAUDE_PERM` make variable.
 The Phase 1 permissions and the Phase 4 hooks are UX/backstop guardrails, not a security
 boundary — OpenCode ships no Linux sandbox and has known bash-escape gaps, and both tools
 auto-load repo-local supply-chain vectors with full user privileges. The boundary is
-**OS-level containment**. Full threat model, tier split, and the quarterly review checklist
-live in `docs/sandbox/agent-sandbox.md`; the parity-relevant wiring:
+**OS-level containment**. The parity-relevant wiring:
 
 - **Containment (both tools, one image).** `docker/agents/Dockerfile.agents` pins both CLIs
   (`opencode-ai@1.17.18`, `@anthropic-ai/claude-code@2.1.207`); `docker-compose.agents.yaml`

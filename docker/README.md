@@ -47,6 +47,5 @@ make agent-sandbox-build # rebuild the agent sandbox
 
 ## Where the real docs live
 
-[../docs/sandbox/](../docs/sandbox/) documents the compose topology and one overview per
-service, including [../docs/sandbox/agent-sandbox.md](../docs/sandbox/agent-sandbox.md) for
-the contained agent environment.
+The compose files and Dockerfiles are the source of truth, and each directory's README
+says what its files do and what consumes them.

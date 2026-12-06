@@ -1255,14 +1255,6 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing",
         "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
     ),
-    "docker_llama_cpu_overview.md": (
-        "docker/vllm-gpu/README.md",
-        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
-    ),
-    "docker_llama_gpu_overview.md": (
-        "docker/vllm-gpu/README.md",
-        "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
-    ),
     "LLAMA_CPU_MODEL": (
         "nothing",
         "llama.cpp left the tree on 2026-12-06 with its two services; vllm-gpu is the one inference service, serving the teacher and the judge, and the rust harness serves the model under study",
@@ -1466,6 +1458,58 @@ RETIRED: dict[str, tuple[str, str]] = {
     "vllm-parameters.md": (
         "nothing",
         "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docker_llama_cpu_overview.md": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services",
+    ),
+    "docker_llama_gpu_overview.md": (
+        "nothing",
+        "llama.cpp left the tree on 2026-12-06 with its two services",
+    ),
+    "docs/sandbox/README.md": (
+        "docker/README.md",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "agent-sandbox.md": (
+        "nothing",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "security-architecture.md": (
+        "nothing",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docker_compose_overview.md": (
+        "docker/README.md",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docker_vllm_gpu_overview.md": (
+        "docker/vllm-gpu/README.md",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docker_training_overview.md": (
+        "docker/training/README.md",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docker_interp_overview.md": (
+        "docker/interp/README.md",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docker_rust_harness_overview.md": (
+        "docker/rust-harness/README.md",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docker_agents_overview.md": (
+        "nothing",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "NSYS_PROFILE": (
+        "nothing",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "NSYS_OUTPUT": (
+        "nothing",
+        "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
     ),
     "site/README.md": (
         "docs/README.md",

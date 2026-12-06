@@ -107,7 +107,7 @@ SERVICES = {
     #
     # A CPU consumer, not a GPU one, so the one-GPU-consumer policy does not
     # cover it -- but it holds ~14 GiB resident and saturates the cores, so
-    # treat it as exclusive with training and benchmark runs.
+    # treat it as exclusive with training runs.
     #
     # start_budget_s is set from RH.14's 2026-09-06 re-run: the server printed
     # `Model load: 3.71 s` for gemma-4-E2B-it (8.62 GiB of weights) from a

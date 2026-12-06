@@ -40,8 +40,8 @@ are executed.
 - Do not edit expected signals to match observations. A mismatch is a
   finding: either the code has a bug or the runbook entry was wrong, and
   either way the discrepancy is recorded before it is resolved.
-- One GPU consumer at a time: no entry runs while another GPU job,
-  benchmark, or inference service the entry does not name is active.
+- One GPU consumer at a time: no entry runs while another GPU job
+  or inference service the entry does not name is active.
 
 ## Entry identifiers
 
