@@ -116,20 +116,17 @@ model steps are a Hugging Face forward on gpt2 with a forward hook on decoder
 block 6 (`[OK] hf-hook: ...`) and the bf16 forward on the same model; the
 import step lists transformers, datasets, einops and pynvml.
 
-The block below is of the six-step smoke of 2026-09-18, which carried a gated
-fifth step (Gemma-2-2B plus a Gemma Scope SAE) that the run skipped for want of
-`HF_TOKEN`. That step left the tree on 2026-12-06, so the `[WARN] gemma-scope`
-line and the `sae_lens` import line in the block belong to a step the smoke no
-longer has; every step it has now is one the block shows passing.
+The six-step smoke's observation of 2026-09-18 on 3451279 is in git history;
+the block below is of the five-step smoke that replaced it on 2026-12-06, when
+the gated Gemma Scope step left the tree.
 
-Observed (2026-09-18, on 3451279, without `HF_TOKEN`):
+Observed (2026-12-05, on 9e75683, after `make interp-build`):
 
 ```
 $ make interp-smoke
 docker compose -f docker-compose.interp.yaml run --rm interp python -m interp smoke
-WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-Container ai-experiments-interp-run-baf603ae13ef Creating
-Container ai-experiments-interp-run-baf603ae13ef Created
+[+] run 1/1
+ ✔ Container ai-experiments-interp-run-c918296bf9ed Created
 === Interpretability workbench ===
 
 Environment:
@@ -144,24 +141,20 @@ Environment:
 === Interpretability workbench smoke test ===
 
 [OK] torch 2.13.0+cu130: CUDA available, NVIDIA GeForce RTX 5090 sm_120
-[OK] import sae_lens: 6.46.0
 [OK] import transformers: 5.13.1
 [OK] import datasets: 5.0.0
 [OK] import einops: 0.8.2
 [OK] import pynvml: 12.575.51
 [OK] torch pin intact: 2.13.0+cu130
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Loading weights: 100%|...| 148/148 [00:00<00:00, 9734.62it/s]
+Loading weights: 100%|...| 148/148 [00:00<00:00, 690.64it/s]
 [OK] hf-hook: gpt2 forward, block 6 forward hook fired
 [OK] bf16: gpt2 forward, finite logits
-[WARN] gemma-scope: skipped, HF_TOKEN not set (required for Phase 0 acceptance)
-  Solution: accept the Gemma license on Hugging Face, set HF_TOKEN in .env.interp
 
 Versions manifest:
 {
   "packages": {
     "torch": "2.13.0+cu130",
-    "sae_lens": "6.46.0",
     "transformers": "5.13.1",
     "datasets": "5.0.0",
     "einops": "0.8.2",
@@ -173,21 +166,22 @@ Versions manifest:
     12,
     0
   ],
-  "driver": "580.173.02"
+  "driver": "580.196.07"
 }
 [OK] manifest written: /mnt/ai-data/interp/versions.json
 
 [OK] ALL SMOKE STEPS PASSED
 ```
 
-Every step the smoke still has passed on the RTX 5090 at sm_120: both
-model steps, the torch pin held, and the manifest landed. The
-unauthenticated-Hub warning is transformers fetching gpt2 without a token,
-and the orphan container warning is compose noting services of the other
-stacks under the same project name; neither is a smoke result. The weight
+Every step passed on the RTX 5090 at sm_120 with no `[SKIP]` line: the
+imports, the torch pin, both model steps and the manifest. The image was
+built from the lock of 9e75683, so the import step and the manifest list no
+`sae_lens`. The host ran Ubuntu 26.04 with driver 580.196.07, reinstalled
+after the release upgrade removed it. The unauthenticated-Hub warning is
+transformers fetching gpt2 without a token, not a smoke result. The weight
 progress bar is abbreviated.
 
-Status: VERIFIED 2026-09-18
+Status: VERIFIED 2026-12-05
 
 ## I.workbench-build Workbench image build and the run browser (I1)
 
