@@ -114,19 +114,19 @@ STEPS PASSED` with no `[SKIP]` line; the versions manifest lands at
 `/mnt/ai-data/interp/versions.json`. The two
 model steps are a Hugging Face forward on gpt2 with a forward hook on decoder
 block 6 (`[OK] hf-hook: ...`) and the bf16 forward on the same model; the
-import step lists transformers, datasets, einops and pynvml.
+import step lists transformers, datasets and pynvml.
 
-The six-step smoke's observation of 2026-09-18 on 3451279 is in git history;
-the block below is of the five-step smoke that replaced it on 2026-12-06, when
-the gated Gemma Scope step left the tree.
+Earlier observations are in git history: the six-step smoke of 2026-09-18 on
+3451279, and the five-step smoke of 2026-12-05 on 9e75683, whose import step
+still listed einops.
 
-Observed (2026-12-05, on 9e75683, after `make interp-build`):
+Observed (2026-12-06, on ee8cc47, after `make interp-build`):
 
 ```
 $ make interp-smoke
 docker compose -f docker-compose.interp.yaml run --rm interp python -m interp smoke
 [+] run 1/1
- ✔ Container ai-experiments-interp-run-c918296bf9ed Created
+ ✔ Container ai-experiments-interp-run-07e2278681da Created
 === Interpretability workbench ===
 
 Environment:
@@ -143,11 +143,10 @@ Environment:
 [OK] torch 2.13.0+cu130: CUDA available, NVIDIA GeForce RTX 5090 sm_120
 [OK] import transformers: 5.13.1
 [OK] import datasets: 5.0.0
-[OK] import einops: 0.8.2
 [OK] import pynvml: 12.575.51
 [OK] torch pin intact: 2.13.0+cu130
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Loading weights: 100%|...| 148/148 [00:00<00:00, 690.64it/s]
+Loading weights: 100%|...| 148/148 [00:00<00:00, 659.12it/s]
 [OK] hf-hook: gpt2 forward, block 6 forward hook fired
 [OK] bf16: gpt2 forward, finite logits
 
@@ -157,7 +156,6 @@ Versions manifest:
     "torch": "2.13.0+cu130",
     "transformers": "5.13.1",
     "datasets": "5.0.0",
-    "einops": "0.8.2",
     "pynvml": "12.575.51"
   },
   "cuda": "13.0",
@@ -175,13 +173,13 @@ Versions manifest:
 
 Every step passed on the RTX 5090 at sm_120 with no `[SKIP]` line: the
 imports, the torch pin, both model steps and the manifest. The image was
-built from the lock of 9e75683, so the import step and the manifest list no
-`sae_lens`. The host ran Ubuntu 26.04 with driver 580.196.07, reinstalled
-after the release upgrade removed it. The unauthenticated-Hub warning is
+built from the lock of ee8cc47, which carries no einops, torchvision or plot
+package, so the import step and the manifest list three packages beside
+torch. The host ran Ubuntu 26.04 with driver 580.196.07. The unauthenticated-Hub warning is
 transformers fetching gpt2 without a token, not a smoke result. The weight
 progress bar is abbreviated.
 
-Status: VERIFIED 2026-12-05
+Status: VERIFIED 2026-12-06
 
 ## I.workbench-build Workbench image build and the run browser (I1)
 

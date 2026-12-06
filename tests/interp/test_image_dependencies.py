@@ -43,7 +43,6 @@ DIST_NAME = {
     "yaml": "pyyaml",
     "huggingface_hub": "huggingface-hub",
     "hydra": "hydra-core",
-    "sentence_transformers": "sentence-transformers",
     "flash_attn": "flash-attn",
     "lm_eval": "lm-eval",
     "PIL": "pillow",
@@ -53,7 +52,7 @@ DIST_NAME = {
 # by a pin of our own. Declaring them would be a second source of truth for a
 # version the parent already fixes.
 TRANSITIVE = {
-    "numpy": "torch, pandas, and scipy all require it",
+    "numpy": "torch and scipy both require it",
     "tokenizers": "a transformers dependency",
     "yaml": "a transformers and datasets dependency",
     "safetensors": "a transformers dependency",

@@ -2,9 +2,9 @@
 
 .PHONY: install shell
 
-install: ## Sync the uv environment (all groups and extras)
+install: ## Sync the uv environment (all groups)
 	@echo "$(CYAN)Syncing uv environment (MAX_JOBS=$(MAX_JOBS))...$(RESET)"
-	MAX_JOBS=$(MAX_JOBS) NVCC_THREADS=$(NVCC_THREADS) uv sync --all-groups --all-extras
+	MAX_JOBS=$(MAX_JOBS) NVCC_THREADS=$(NVCC_THREADS) uv sync --all-groups
 	@echo "$(GREEN)Environment synced.$(RESET)"
 
 shell: ## Show how to activate the project environment

@@ -95,7 +95,6 @@ def cmd(args: argparse.Namespace) -> int:
     import_targets = [
         "transformers",
         "datasets",
-        "einops",
         "pynvml",
     ]
     for mod in import_targets:
