@@ -27,9 +27,8 @@ SANDBOX_TMP = REPO_ROOT / ".pytest-tmp"
 def _tmpdir_is_noexec() -> bool:
     """Whether a file written under the default temp base can be executed.
 
-    In a contained agent sandbox /tmp is a tmpfs mounted noexec while /work is
-    not, so any test that writes an executable stub into tmp_path -- a fake
-    `docker`, a fake `llama-quantize` -- dies with `Permission denied` rather
+    Where /tmp is mounted noexec and the checkout is not, any test that
+    writes an executable stub into tmp_path -- a fake `docker` -- dies with `Permission denied` rather
     than exercising anything. That is an environment limitation, not a defect in
     the test, and it silently reads as a red suite. Probe once and relocate.
     """
@@ -65,9 +64,7 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
             "than ran. This is a partial run, not a pass.",
             yellow=True,
         )
-        terminalreporter.write_line(
-            "        Full extent: make worktree-<name> TIER=full"
-        )
+        terminalreporter.write_line("        Full extent: make install, then make test")
     else:
         terminalreporter.write_line(
             "[TIER] full: torch present, the whole suite was in scope."

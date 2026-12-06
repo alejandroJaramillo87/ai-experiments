@@ -22,8 +22,7 @@ the source of truth; this directory is what that definition builds from.
 
 **The container is for reproducibility, not containment.** The same pinned toolchain and
 `Cargo.lock` produce the same binary on any machine, which is what runbook entry RH.12
-verifies; the agent sandbox under [../agents/](../agents/README.md) is the contained
-environment.
+verifies.
 
 **Only the serving service uses the entrypoint.** The interactive `harness` service keeps
 the bare binary as its entrypoint and takes its arguments on the command line; the

@@ -110,8 +110,8 @@ sandbox = [
     "requests==2.34.2",
     "gguf==0.19.0",
     # Direct pin rather than a transitive of transformers: tests/models reads
-    # safetensors headers with it, and docker/agents/Dockerfile.agents bakes the
-    # sandbox group into the agent image, where transformers is absent. 0.8.0 is
+    # safetensors headers with it, and a torch-free environment installs the
+    # sandbox group alone, where transformers is absent. 0.8.0 is
     # the version uv.lock already resolves, so this records the existing
     # resolution rather than moving it.
     "safetensors==0.8.0",
@@ -186,9 +186,10 @@ package = false
 # full environment it would also drop torch and flash-attn, whose rebuild costs
 # hours. Naming all four groups makes the reflexive repair command safe in every
 # tier, which is why no document has to warn about it.
-# The tradeoff, deliberate: a bare `uv sync` in a torch-free worktree now
+# The tradeoff, deliberate: a bare `uv sync` in a torch-free environment now
 # installs torch rather than leaving it out. It adds rather than removes, and
-# the tier provisioner keeps narrowing explicitly (make/agents.mk, --only-group).
+# a torch-free environment is provisioned by narrowing explicitly
+# (`uv sync --frozen --only-group dev --only-group sandbox`).
 # `make install` remains the fuller form: it adds --all-extras (the `quant` extra).
 default-groups = ["dev", "sandbox", "interp", "training"]
 

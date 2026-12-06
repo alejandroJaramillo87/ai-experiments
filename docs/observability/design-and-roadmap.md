@@ -314,7 +314,7 @@ later item ids stay stable. There is no work to execute under this id.
   - `configure` treats the file handler as best-effort: when the log root
     cannot be created or the file cannot be opened, the file handler is
     skipped silently and the command runs with console output only. A
-    machine without `/mnt/ai-data` (for example an agent sandbox) therefore
+    machine without `/mnt/ai-data` (for example a sandbox) therefore
     runs every command normally and writes no event file.
   - Provide `phase(name)` as a context manager that emits `phase.start` and
     `phase.end` with the elapsed duration. It is used by later items and by

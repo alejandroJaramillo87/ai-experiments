@@ -1,8 +1,7 @@
 # tests
 
 The whole-repository pytest suite: unit and branch tests for the three Python packages,
-the shell scripts under `scripts/` driven as subprocesses, the agent tooling and Make
-targets, the documentation gates, the model header transcripts, and a hardware tier that
+the shell scripts under `scripts/` driven as subprocesses, the documentation gates, the model header transcripts, and a hardware tier that
 runs only on the workstation. `make test` runs everything but the hardware tier, in the
 sandbox and on the workstation alike.
 
@@ -15,7 +14,6 @@ One directory per subject. The table is generated from each directory's README, 
 
 | Directory | Holds |
 |-----------|-------|
-| [agents/](agents/README.md) | Fixtures and tests for the agent guardrail and workflow scripts in `scripts/agents/`. |
 | [common/](common/README.md) | Unit tests for the `common/` package: the `Printer` status contract in `common/output.py` and the observability subpackage `common/obs/`. |
 | [docs/](docs/README.md) | Unit tests for the documentation gates in `scripts/docs/`, all of which run in `make quality` as standalone scripts as well as under pytest here. |
 | [hardware/](hardware/README.md) | The workstation tier: tests that need the RTX 5090, the Ryzen 9950X, host RAM, `/mnt/ai-data`, a real checkpoint or the built rust-harness binary, and are therefore deselected by default and run only where those exist. |
@@ -57,8 +55,7 @@ or `ssd`. `addopts` deselects all three tiers by default.
 ## Traps
 
 **A green suite is not automatically a passing suite.** Read the skip count and the
-`[TIER]` line. Provision with `make worktree-<name> TIER=full` when the training suite
-matters.
+`[TIER]` line. Provision with `make install` when the training suite matters.
 
 **`pythonpath = ["tests/training"]` in `pyproject.toml` is load-bearing.**
 `tests/training/support.py` is imported bare by conftest and about a dozen modules, and
@@ -83,9 +80,9 @@ pytest -m hw_smoke          # workstation only
 
 `make quality-full` is the only command that covers a hardware tier. It refuses to run in
 a sandbox, and refuses on a torch-free environment where the suite would skip its way to
-green. `make test` runs the same way in a contained agent sandbox as on the workstation:
-`make/quality.mk` branches on the `AI_SANDBOX` variable set by the sandbox image, dropping
-the `uv run --no-sync` prefix so pytest comes from `/opt/pyenv`, built from `uv.lock`.
+green. `make test` runs the same way in a sandbox as on the workstation:
+`make/quality.mk` branches on the `AI_SANDBOX` variable the caller sets, dropping the
+`uv run --no-sync` prefix so pytest comes from the environment already on `PATH`.
 
 ## Where the real docs live
 

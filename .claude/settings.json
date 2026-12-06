@@ -52,14 +52,11 @@
       "Bash(git diff*)",
       "Bash(git log*)",
       "Bash(git show*)",
-      "Bash(git worktree list*)",
-      "Bash(make worktree-*)",
       "Bash(gh pr view*)",
       "Bash(gh pr list*)",
       "Bash(gh issue view*)",
       "Bash(gh issue list*)",
       "WebSearch",
-      "WebFetch(domain:docs.runpod.io)",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:raw.githubusercontent.com)",
       "WebFetch(domain:objects.githubusercontent.com)",
@@ -82,39 +79,6 @@
       "Bash(gh pr merge*)",
       "Bash(rm * /mnt/ai-data/models*)",
       "WebFetch"
-    ]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash|Read|Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/scripts/agents/guard.sh"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/scripts/agents/runpod-idle-check.sh"
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/scripts/agents/runpod-idle-check.sh"
-          }
-        ]
-      }
     ]
   }
 }

@@ -5,7 +5,7 @@ and the observability subpackage `common/obs/`. The directory mirrors the packag
 tests, one module per source module.
 
 Nothing here touches the GPU, Docker, or a running service. Every test drives the real
-code against `tmp_path`, so the whole directory runs in a contained agent sandbox. Two
+code against `tmp_path`, so the whole directory runs in a sandbox. Two
 modules, `test_obs_catalog.py` and `test_obs_retention.py`, drive the training and interp
 CLIs in process to produce real catalog rows; that is the `common` contract exercised from
 its callers, not a test of either tier.

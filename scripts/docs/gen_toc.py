@@ -94,9 +94,9 @@ FROZEN_PARTS = ("investigations", "archive", "vendor")
 FROZEN_SUFFIX = "_investigation.md"
 
 # Trees the requirement does not reach, though a marker there is still
-# rendered: the agent and tool definitions under .claude/ and its .opencode/
-# mirror are read by the tools, not scanned by a reader.
-UNRULED_ROOTS = (".claude", ".opencode")
+# rendered: the agent and tool definitions under .claude/ are read by the
+# tools, not scanned by a reader.
+UNRULED_ROOTS = (".claude",)
 
 
 def is_frozen(rel: Path) -> bool:

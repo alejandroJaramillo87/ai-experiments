@@ -251,7 +251,7 @@ def header_paragraph(comments: list[str], path: Path, root: Path) -> str:
     line, where a bare comment line is an empty string. The paragraph is the
     lines up to the first blank one; a line that is only a filename is dropped
     and a line opening with a filename and a separator loses that prefix, so
-    `guard.sh - single-source guardrail` and a stale `old_name.sh` line above
+    `preflight.sh - concurrency preflight` and a stale `old_name.sh` line above
     the description both yield the description.
     """
     paragraph: list[str] = []
@@ -487,7 +487,7 @@ def ignored_dirs(root: Path) -> set[Path]:
     Those are outputs a command writes into the checkout (exported transcripts,
     harness sessions, generated ladder references), never a place a reader is
     sent, so a hub table lists none of them. Only the anchored, glob-free,
-    trailing-slash form is read: git is absent from a contained sandbox, and a
+    trailing-slash form is read: git is not usable everywhere the gate runs, and a
     pattern any more general than a path would need git to evaluate.
     """
     gitignore = root / ".gitignore"

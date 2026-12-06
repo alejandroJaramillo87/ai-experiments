@@ -7,11 +7,11 @@ costs a grep, a wrong target costs the afternoon spent believing the tool is
 broken. Renaming a target is cheap and touches one line of one .mk file, so the
 documentation that names it is exactly the thing nobody thinks to update.
 
-Target discovery is lexical. `make help` cannot be shelled out to from a contained
-agent sandbox without pulling in the whole Makefile's variable expansion, and the
+Target discovery is lexical. Shelling out to `make help` would pull in the whole
+Makefile's variable expansion, and the
 target set is a set of literal rule heads, so a regex over make/*.mk reproduces it
 exactly. Two shapes need care and are handled in collect_targets(): pattern rules
-(`worktree-%`), which stand for a family rather than a name, and rust-harness's own
+(`run-%`), which stand for a family rather than a name, and rust-harness's own
 Makefile, which carries no `##` comments and no help target at all.
 
 Reference extraction is the harder half, because `make` is an English verb. "make
@@ -170,24 +170,25 @@ KNOWN_ABSENT = {
     ("docs/verification/archive/ledger-archive.md", "harvest"),
     ("docs/verification/archive/ledger-archive.md", "sae-train"),
     ("docs/verification/archive/ledger-archive.md", "sae-eval"),
+    # A frozen record naming the contained agent session's target, which left
+    # with the agent tooling on 2026-12-06.
+    (
+        "docs/verification/archive/gemma-4-conformance_investigation.md",
+        "agent-sandbox",
+    ),
 }
 
-# Exempt by name, each for a stated reason.
-EXEMPT_FILES = {
-    # A fixture whose claims are wrong on purpose: the doc-auditor acceptance
-    # test grades an agent on finding the drift planted in it. Its own header
-    # says "do not correct the claims below". Gating it would force the fixture
-    # to be repaired, which destroys the test.
-    "tests/agents/drifted_doc.md",
-}
+# Exempt by name, each for a stated reason. Empty now; kept so an exemption has
+# one place to go.
+EXEMPT_FILES: set[str] = set()
 
 
 def collect_targets(root: Path) -> set[str]:
     """Every target name defined anywhere in the tree, plus pattern-rule prefixes.
 
-    A pattern rule (`worktree-%`) is returned as its literal head. Callers match
+    A pattern rule (`run-%`) is returned as its literal head. Callers match
     it through target_exists(), which treats the part before `%` as a prefix, so
-    `make worktree-mytask` resolves without enumerating names that do not exist
+    `make run-mytask` resolves without enumerating names that do not exist
     until someone types them.
     """
     sources = [root / name for name in MAKEFILES]
@@ -236,7 +237,7 @@ def extract_refs(text: str) -> list[tuple[int, str]]:
         haystacks = [line] if in_fence else CODE_SPAN.findall(line)
         for haystack in haystacks:
             for name, glob in INVOCATION.findall(haystack):
-                # `make interp-*` and the placeholder form `make worktree-<name>`
+                # `make interp-*` and the placeholder form `make run-<name>`
                 # name a family, not a target. Both reach here truncated at the
                 # metacharacter, so a trailing hyphen is the same signal.
                 if glob or name.endswith("-"):

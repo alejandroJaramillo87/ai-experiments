@@ -67,7 +67,7 @@ serde_json = "1.0"
 #
 # The feature set is load-bearing, not tidiness. The defaults are
 # ["progressbar", "onig", "esaxx_fast"]; onig and esaxx_fast are C/C++, and
-# neither the agent image nor the release builder carries a C++ toolchain.
+# the release builder carries no C++ toolchain.
 # fancy-regex is the pure-Rust regex engine tokenizers offers in place of onig,
 # and it is mandatory rather than optional: with no engine selected the crate
 # fails to compile on an unresolved SysRegex. Leaving esaxx_fast off keeps

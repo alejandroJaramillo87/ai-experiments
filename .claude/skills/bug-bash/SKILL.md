@@ -12,10 +12,11 @@ This document is the shared vocabulary. When a `bug-hunter`, `triage-agent`,
 `remediator`, `integrator`, `perf-auditor`, or `skeptic` says "confirmed", "high", or
 "package", it means what is written here and nothing else.
 
-> Sandboxed execution: agent sessions cannot reach the host, its GPU, its Docker daemon,
-> `/mnt/ai-data`, or the running services. Repo-local work — building, unit tests, scratch
-> binaries, grep — runs in the sandbox. Anything host-side is prepared as an exact command
-> for the human, and the reported output is the evidence.
+> Execution environment: a session that is not running on the workstation cannot reach its
+> GPU, its Docker daemon, `/mnt/ai-data`, or the running services. Repo-local work — building,
+> unit tests, scratch binaries, grep, `git` — runs anywhere. Anything that needs the
+> workstation is prepared as an exact command for the human, and the reported output is the
+> evidence.
 
 ## Phase ladder
 
@@ -45,8 +46,7 @@ Run the phases in order. Do not start remediation while discovery is still open.
    build, one red-before claim re-verified independently, and a sweep for what fell
    between packages.
 8. **Record and push.** Append to the campaign log, commit, push. Then the next batch.
-   Git does not function in a sandbox, so the agent writes the log and the human runs the
-   commit and push; do not begin the next batch until they confirm it landed.
+   Do not begin the next batch until the push has reached the remote.
 
 ## What "confirmed" means
 

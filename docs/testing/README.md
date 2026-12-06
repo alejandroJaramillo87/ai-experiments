@@ -7,8 +7,8 @@ the pages below own the detail.
 ## The three commands
 
 There is no continuous integration and no git hook. Every check runs from `make`, on the
-workstation or in a contained agent sandbox, and `make quality` is mandatory before every
-push by convention, for humans and agents alike (`AGENTS.md`). The three commands cover
+workstation or in a sandbox (a machine without the workstation hardware, torch-free), and
+`make quality` is mandatory before every push by convention, for humans and agents alike (`AGENTS.md`). The three commands cover
 three different amounts of ground, and the cheapest is the one everyone reaches for:
 
 | Command | Runs | Proves | Where |
@@ -32,11 +32,10 @@ Each layer has one command and one owner. Read the owner, not this table.
 | Documentation gates | `scripts/docs/check_*.py` | every path, target, count, id, entry and generated table in the docs agrees with the tree | [doc-gates.md](doc-gates.md) |
 | Shell | `shellcheck --severity=warning` | every `*.sh` in the tree, enumerated with `find` | [quality-gate.md](quality-gate.md) |
 | Rust gate | `make -C rust-harness quality` | fmt, clippy, the lockfile, rustdoc and `cargo test`, including the cross-language contract tests | [../rust-harness/testing.md](../rust-harness/testing.md) |
-| The pytest suite | `make test` | unit and branch tests for `common/`, `training/` and `interp/`, the scripts driven as subprocesses, the model transcripts, the agent tooling, the documentation gates | [test-suite.md](test-suite.md) |
+| The pytest suite | `make test` | unit and branch tests for `common/`, `training/` and `interp/`, the scripts driven as subprocesses, the model transcripts, the documentation gates | [test-suite.md](test-suite.md) |
 | Hardware tiers | `make quality-full`, `HW=full`, `HW=e4b`; one subsystem at a time with `make hardware-tests SUITE=<subsystem>` | the workstation halves of the verification entries, on the real GPU, RAM, disk and checkpoints | [hardware-tiers.md](hardware-tiers.md) |
 | Correctness ladder | `make -C rust-harness ladder` | the harness's numbers against `transformers`, rung by rung | [hardware-tiers.md](hardware-tiers.md) |
 | Verification runbooks | executed by hand, pasted verbatim | evidence, not tests: what the workstation was observed to do, with a ledger of the bugs it surfaced | [../verification/README.md](../verification/README.md) |
-| Agent role acceptance | `make agent-role-tests` | each QA subagent role refuses the plausible wrong answer; spends tokens, outside pytest | [../../tests/agents/README.md](../../tests/agents/README.md) |
 
 ## Principles that recur
 
@@ -51,10 +50,10 @@ test found no Python to run against; `quality` prints `[SKIP]` for the one step 
 cannot run. A green run with skips in it is the weaker result.
 
 **One variable per question.** `HW=smoke|full|e4b` selects which hardware tier
-`quality-full` runs; `TIER=sandbox|full` selects how `make worktree-<name>` provisions a
-venv; `SIZE=quick|standard|deep` selects how much work the ladder does. They look alike
-and mean different things, and each Makefile explains why a second `?=` would be resolved
-silently by include order.
+`quality-full` runs; `SIZE=quick|standard|deep` selects how much work the ladder does;
+`AI_SANDBOX=1` selects the sandbox mode of `make quality`. Neither `HW` nor `SIZE` is named
+`TIER`, because the test summary's `[TIER]` line already uses that word for whether torch is
+installed. The Makefile that owns each variable states why it carries its own name.
 
 **The documentation is gated like the code.** A fact is stated once, by its owner; a
 rename adds a retired name; a table that lists files is generated from them. The strategy
@@ -92,5 +91,5 @@ for what was deliberately left untested and why, not for the current state of th
   directories
 - [../../scripts/docs/README.md](../../scripts/docs/README.md) — the documentation gates
   as scripts: conventions and what to edit when
-- [../agents/README.md](../agents/README.md) — the sandbox, and how it is provisioned from
+- [quality-gate.md](quality-gate.md) — the sandbox, and how it is provisioned from
   `uv.lock`

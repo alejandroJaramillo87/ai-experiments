@@ -1,7 +1,6 @@
 """Fixture builders and transcript readers for the header-transcriber tests.
 
-Not named ``test_*`` so pytest does not collect it (same reason as
-``tests/agents/planted_defect/suite.py``).
+Not named ``test_*`` so pytest does not collect it.
 
 The suite's ground rule is that a fixture and its expected values both derive
 from one declarative spec. A golden string pasted from a previous run of the

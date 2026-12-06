@@ -18,7 +18,7 @@ the artifact seams it shares with the Python tiers are tested across the two tre
 ## Layout
 
 `Cargo.toml` is the workspace: three members, one lockfile, the toolchain pinned in
-`rust-toolchain.toml` for the workstation and the agent sandbox alike.
+`rust-toolchain.toml` for the workstation and a sandbox alike.
 
 <!-- inventory:dirs:start -->
 

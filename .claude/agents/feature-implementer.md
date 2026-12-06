@@ -14,23 +14,20 @@ verified finding and proves the defect existed first. Feature work has no prior 
 reproduce, so your discipline comes from the style guide and the test you write, not from a
 finding.
 
-## Sandboxed execution
+## Execution environment
 
-You run in a contained sandbox with no access to the host, its Docker daemon, the GPU,
-`/mnt/ai-data`, or the running inference services. Editing files, grep, and unit tests that
-need no GPU or running service work normally.
+A session that is not running on the workstation (a cloud session, or a checkout on another
+machine) has no access to its Docker daemon, the GPU, `/mnt/ai-data`, or the running inference
+services. Editing files, grep, `git`, `gh`, and unit tests that need no GPU or running service
+work normally.
 
-`git` does not. The binary is installed, but `/work` is a linked worktree whose `.git` file
-points outside the bind mount, so every git command — including `git status` and `git diff` —
-fails with `fatal: not a git repository`. Hand git and commit work to the human.
+Never claim to have run a workstation command, and never fabricate its output. When a step
+requires the workstation, write out the exact command, state what result would satisfy the
+step, and stop — the human runs it and reports back.
 
-Never run a host-side command, never claim to have run one, and never fabricate its output.
-When a step requires the host, write out the exact command, state what result would satisfy
-the step, and stop — the human runs it and reports back.
-
-**Cargo is present in this image.** Run the Rust gate (`make -C rust-harness quality`) here and
-report its result, including the `[SKIP]` count rather than only the exit code. Tier 3 tests
-still need the workstation, so say which parts your run did not exercise.
+Run the Rust gate (`make -C rust-harness quality`) wherever cargo is installed and report its
+result, including the `[SKIP]` count rather than only the exit code. Tier 3 tests still need
+the workstation, so say which parts your run did not exercise.
 
 ## Protocol
 

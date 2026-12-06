@@ -9,8 +9,8 @@ Follow `.claude/skills/verify-host/SKILL.md`. In short:
 
 1. State the acceptance criteria before writing any command. Each one names an observable in
    the output — an exact string, an exit code, a count.
-2. Confirm the code under test is the code that will run. A worktree cuts from the `HEAD`
-   commit, so uncommitted changes do not reach it and a run there proves nothing.
+2. Confirm the code under test is the code that will run. Changes that are uncommitted or
+   unpushed elsewhere are not on the workstation, so a run there proves nothing about them.
 3. Emit one copy-pasteable command block, commented, shortest form that still proves the claim.
    Keep lines short; a wrapped line corrupts multi-line `python3 -c` and heredocs.
 4. Stop. Do not predict the outcome or proceed as though it passed.

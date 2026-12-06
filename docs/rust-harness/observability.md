@@ -473,7 +473,7 @@ in the `hw_full` tier. The check matters because the reader is permissive by des
 empty runs table rather than an error. The catalog line is also formatted by
 hand rather than through serde, so nothing in the type system holds it to the
 Python writer's shape. Degradation matches the Python contract: without a
-writable `${OBS_LOG_DIR}` (the agent sandbox), the writer is a silent
+writable `${OBS_LOG_DIR}` (a sandbox), the writer is a silent
 no-op, and usage errors exit before a run id exists. Cross-process
 propagation is specified from the receiving side: when a parent process
 sets `OBS_RUN_ID`, the harness records it as `parent_run_id` on

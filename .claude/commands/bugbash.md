@@ -30,14 +30,13 @@ Run the phases in order. Do not start a later phase while an earlier one is open
    unverified, seams, dedupe map.
 6. Persist — write the ledger into the campaign log under `docs/verification/` and get it
    **committed and pushed before spending any budget on fixes**. Discovery that exists only
-   in a session is lost when the session is. Git does not function in a sandbox (`/work` is
-   a linked worktree whose gitdir is outside the bind mount), so print the exact commit and
-   push commands, state that the ledger file is written and staged-in-working-tree, and stop
-   until the human confirms the push. The write is yours; the push is theirs.
+   in a session is lost when the session is. Commit the ledger file alone, push it, and
+   confirm the push reached the remote before phase 7. Follow the git conventions in
+   `/AGENTS.md` for the commit message.
 7. Remediate — per batch: one `remediator` per package on the shared tree, then one
-   `integrator` over the merged result, then the gate. One concern per commit. Then hand the
-   batch's commits and push to the human the same way as phase 6, and **wait for confirmation
-   before beginning the next batch**. Do not queue a second batch on an unpushed first — the
+   `integrator` over the merged result, then the gate. One concern per commit. Then commit
+   and push the batch the same way as phase 6, and **confirm the push before beginning the
+   next batch**. Do not queue a second batch on an unpushed first — the
    whole point of the cadence is that a lost session costs one batch, not the campaign.
 8. Close — append dispositions, verification evidence, and followups to the campaign log.
    Every confirmed finding gets a disposition: fixed, waived with measurement, or deferred

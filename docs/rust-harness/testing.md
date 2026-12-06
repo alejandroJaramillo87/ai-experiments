@@ -41,8 +41,8 @@ Testing is test-first and tiered, and each tier answers a different question:
 | The E4B checks | `make -C rust-harness test-e4b` | the real checkpoint | the tests whose question is the released checkpoint itself |
 | The workstation runbook | `docs/verification/rust-harness/rust-harness.md` | the workstation | what the hardware was observed to do, with pasted output as evidence |
 
-Every tier but the last three runs in the agent sandbox, and every one of those runs in
-`make quality`.
+Every tier but the last three runs in a sandbox, a machine without the workstation hardware,
+and every one of those runs in `make quality`.
 
 ## What each command runs
 
@@ -148,8 +148,8 @@ a second Rust implementation, because a Rust re-read would reproduce a Rust
 misunderstanding of the format. The interpreter they spawn is part of the contract, and
 the workstation and the sandbox disagree about where the right one lives: on the
 workstation `python3` usually leads to a pyenv shim with none of the project's
-dependencies while the environment sits in `.venv`; in the sandbox `.venv` is masked and
-`/opt/pyenv`, built from `uv.lock`, is first on `PATH`. `runtime/src/pyenv.rs` therefore
+dependencies while the environment sits in `.venv`; in a sandbox the torch-free environment
+built from `uv.lock` may sit in `.venv` or wherever the caller put it first on `PATH`. `runtime/src/pyenv.rs` therefore
 probes `$HARNESS_PYTHON`, then `<repo>/.venv/bin/python3`, then `python3` on `PATH`, and
 takes the first that can import what the caller names. A missing optional dependency
 reports `[SKIP]` and passes; numpy is mandatory in `npz.rs`, because a shard nothing

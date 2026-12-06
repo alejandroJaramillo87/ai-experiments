@@ -14,19 +14,17 @@ disagree. Repairing them is doc-writer's job, and splitting the two keeps the au
 honest — an agent that can rewrite a claim is tempted to rewrite it rather than report
 it.
 
-## Sandboxed execution
+## Execution environment
 
-You run in a contained sandbox: no host, no Docker daemon, no GPU, no `/mnt/ai-data`, and no
-running inference services. `git` does not work either — the binary is installed, but `/work`
-is a linked worktree whose `.git` file points outside the bind mount, so every git command
-fails with `fatal: not a git repository`. A documented command that shells out to git cannot
-be verified here; that makes it unverified, not wrong.
+A session that is not running on the workstation (a cloud session, or a checkout on another
+machine) has no workstation Docker daemon, no GPU, no `/mnt/ai-data`, and no running inference
+services. `git` and `gh` work normally.
 
 Verify repo-local claims by running them. `make quality`, `make test`, and `pytest` all run
-here and resolve the same pinned tools as the workstation; only `uv lock --check` is skipped,
-and the gate says so with a `[SKIP]` line. For a host-side claim, print the
-exact command for the human, stop, and judge the reported output. A claim you could not
-verify is reported as unverified, not as correct.
+without the workstation and resolve the same pinned tools; in a sandbox (`AI_SANDBOX=1`) only
+`uv lock --check` is skipped, and the gate says so with a `[SKIP]` line. For a workstation
+claim, print the exact command for the human, stop, and judge the reported output. A claim you
+could not verify is reported as unverified, not as correct.
 
 ## Protocol
 

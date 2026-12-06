@@ -55,8 +55,8 @@ entry points and its traps.
 | [make/](make/README.md) | The Makefile fragments, one per subject, that the root `Makefile` includes. |
 | [rust-harness/](rust-harness/README.md) | The Rust workspace: a single binary that answers a prompt, holds a chat or serves an OpenAI-shaped endpoint, with the Gemma 4 inference runtime linked in as a library crate, and the correctness ladder that holds that runtime to `transformers`. |
 | [schemas/](schemas/README.md) | The contracts the Rust harness (`/rust-harness/`) and the Python tiers (`/interp/`, `/common/`, `/training/`) agree on, one JSON file each, with the tests that enforce it named inside. |
-| [scripts/](scripts/README.md) | Host-side operational tooling: the GPU preflight gates, agent-tooling checks, model header transcripts, long-running verification entries, the documentation gates and one browser check. |
-| [tests/](tests/README.md) | The whole-repository pytest suite: unit and branch tests for the three Python packages, the shell scripts under `scripts/` driven as subprocesses, the agent tooling and Make targets, the documentation gates, the model header transcripts, and a hardware tier that runs only on the workstation. |
+| [scripts/](scripts/README.md) | Host-side operational tooling: the GPU preflight gates, model header transcripts, long-running verification entries, the documentation gates and one browser check. |
+| [tests/](tests/README.md) | The whole-repository pytest suite: unit and branch tests for the three Python packages, the shell scripts under `scripts/` driven as subprocesses, the documentation gates, the model header transcripts, and a hardware tier that runs only on the workstation. |
 | [training/](training/README.md) | The training tier: the Python package that fine-tunes a Gemma 4 base on this workstation, exports the result as the merged HF checkpoint the rust harness serves and the interp tier captures from, and evaluates it against its base. |
 
 <!-- inventory:dirs:end -->

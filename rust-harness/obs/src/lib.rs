@@ -17,7 +17,7 @@
  * ${OBS_LOG_DIR}/harness/<run_id>.jsonl and a catalog line appended to
  * ${OBS_LOG_DIR}/harness/runs.jsonl at run end. Every obs failure degrades
  * silently to a no-op, matching the Python behavior in environments without
- * the log root (agent sandbox).
+ * the log root (sandbox).
  */
 
 use std::fs::{File, OpenOptions};

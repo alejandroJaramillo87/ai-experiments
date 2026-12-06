@@ -1,12 +1,12 @@
 # Rust harness quality assurance campaign
 
-**Operational runbook. Executed in an agent sandbox rather than against the host, so it needs no GPU or model data. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
+**Operational runbook. Executed in a sandbox rather than against the host, so it needs no GPU or model data. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
 Sandbox-executable quality review of the `rust-harness/` workspace,
 structured as phases a Claude Code session runs in order. Complementary to
 the [workstation runbook](../rust-harness/rust-harness.md): the runbook (RH.0 through
 RH.13) verifies behavior on real weights and hardware; this campaign
-verifies code quality, and every step runs in an agent sandbox with no GPU
+verifies code quality, and every step runs in a sandbox with no GPU
 and no model data.
 
 ## Table of Contents

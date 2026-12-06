@@ -42,8 +42,8 @@ make hardware-tests HW=full SUITE=training                 # one tier of one sub
 make quality-full HW=e4b HARNESS_E4B_MODEL=/mnt/ai-data/models/hf/gemma-4-E4B-it
 ```
 
-Everything here is a GPU consumer, so the one-job-at-a-time rule in `AGENTS.md` applies
-across every worktree. `--no-sync` is deliberate: a plain `uv run` resyncs the environment
+Everything here is a GPU consumer, so the one-GPU-consumer-at-a-time rule in `AGENTS.md`
+applies across every session and checkout. `--no-sync` is deliberate: a plain `uv run` resyncs the environment
 and triggers a from-source flash-attn build. Its cost is that nothing reconciles `.venv`
 with `uv.lock` either, so a pin that leaves the lock stays installed; `test_venv_lock.py`
 is the smoke-tier check that names such a stray, and `make install` is the repair.

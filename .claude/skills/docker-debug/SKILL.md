@@ -7,8 +7,8 @@ description: Container debugging runbook for this inference stack — per-servic
 For the inference stack defined in `docker-compose.inference.yaml`: one service,
 `vllm-gpu`, which serves the teacher and the judge.
 
-> Sandboxed execution: agents cannot reach the host Docker daemon, the services, or the
-> GPU. Every diagnostic and restart command in this runbook is executed by the human on
+> Execution environment: a session that is not running on the workstation cannot reach its
+> Docker daemon, the services, or the GPU. Every diagnostic and restart command in this runbook is executed by the human on
 > the workstation. The agent supplies the exact command, waits for the pasted output or
 > logs, and matches the failure signatures below against what the human reports.
 

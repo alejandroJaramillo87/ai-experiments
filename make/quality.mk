@@ -8,9 +8,9 @@
 #
 #   workstation  .venv provisioned from the dev group; --no-sync runs what is
 #                already there instead of re-resolving (no network, no writes).
-#   sandbox      the image bakes uv, CPython, and the dev-group pins onto PATH,
-#                and docker-compose.agents.yaml masks .venv precisely so no one
-#                resolves the workstation's. AI_SANDBOX is set by the image.
+#   sandbox      a machine without the workstation's hardware, with the dev and
+#                sandbox group pins already on PATH and no torch. The caller
+#                sets AI_SANDBOX=1 to select it.
 #
 # The consequence worth stating: `make quality` is the same command in both, so
 # nothing downstream needs to know which one it is running in.
@@ -135,18 +135,18 @@ format: ## Format code with ruff
 # outside both rules, by the same paths every other gate exempts, because a frozen
 # record is never edited. It reads the files' own lines, so it runs in the sandbox.
 #
-# Shell files are enumerated with find, not `git ls-files`. The git form fails in a
-# contained agent sandbox (/work is a linked worktree whose gitdir is outside the bind
-# mount), and because it sat on the left of a pipe the recipe's status came from xargs --
-# shellcheck ran on zero files and the gate reported success having linted nothing. The
-# empty-set guard below makes that failure mode loud instead of silent.
+# Shell files are enumerated with find, not `git ls-files`. The git form fails wherever
+# the tree is not a repository git can discover, and because it sat on the left of a pipe
+# the recipe's status came from xargs -- shellcheck ran on zero files and the gate
+# reported success having linted nothing. The empty-set guard below makes that failure
+# mode loud instead of silent.
 #
 # The preflight exists because uv's response to a venv whose interpreter has gone
 # missing is to delete and recreate it empty, not to fail. With --no-sync nothing
 # is then installed, so the first step wipes the environment and every later step
 # dies on a missing tool -- and the gate has to be followed by `make install` to
 # undo what it did. Checking first turns that into a named error that changes
-# nothing. Skipped in a sandbox, which has no .venv by design.
+# nothing. Skipped under AI_SANDBOX, where the tools are on PATH and no .venv is read.
 quality: ## Run the full quality gate (format check, lint, mypy, lock check, doc refs, retired names, make targets, doc counts, KB refs, pin parity, command prompts, inventory, toc, shellcheck, rust gate)
 ifndef AI_SANDBOX
 	@if [ ! -x .venv/bin/ruff ] || [ ! -e "$$(readlink -f .venv/bin/python 2>/dev/null)" ]; then \
@@ -166,7 +166,7 @@ endif
 	$(RUN_PY) ruff check .
 	$(RUN_PY) mypy
 ifdef AI_SANDBOX
-	@printf '[SKIP] uv lock --check: resolving the lock reaches the pytorch cu130 index, which the sandbox egress allowlist does not carry. The workstation gate covers it.\n'
+	@printf '[SKIP] uv lock --check: resolving the lock reaches the pytorch cu130 index, which a sandbox may not reach. The workstation gate covers it.\n'
 else
 	uv lock --check
 endif
@@ -205,9 +205,8 @@ endif
 # reason the marker is deselected by default -- no sandbox has the checkpoint, and a tier
 # that fails for an absent file teaches everyone to ignore it.
 #
-# Deliberately not named TIER. make/agents.mk:86 already owns that variable with a different
-# accepted set (sandbox|full) and a `?=` default; a second `?=` in this file would win by
-# include order and silently hand `worktree-%` a value it rejects.
+# Deliberately not named TIER: the test summary's `[TIER]` line already uses that word for
+# sandbox|full, which says whether torch is installed, not which hardware tier ran.
 HW ?= smoke
 # Which subsystem's hardware tests `hardware-tests` runs: one of the four subsystem
 # markers pyproject.toml registers, or every test of the tier. Only that target reads it;
@@ -240,7 +239,7 @@ else
 	     printf '  Command: make quality-full HW=full\n'; \
 	     exit 1;; \
 	esac
-	@printf '[INFO] GPU work stays serialized across all worktrees (see AGENTS.md)\n'
+	@printf '[INFO] GPU work stays serialized: one GPU consumer at a time (see AGENTS.md)\n'
 	@$(RUN_PY) python -c 'import torch' 2>/dev/null || { \
 	  printf '[ERROR] quality-full: torch is not importable, so the suite would skip its way to green\n'; \
 	  printf '  Found: the environment is the torch-free sandbox tier; the run would report [TIER] sandbox\n'; \
@@ -301,7 +300,7 @@ else
 	     printf '  Command: make hardware-tests HW=full SUITE=training\n'; \
 	     exit 1;; \
 	esac
-	@printf '[INFO] GPU work stays serialized across all worktrees (see AGENTS.md)\n'
+	@printf '[INFO] GPU work stays serialized: one GPU consumer at a time (see AGENTS.md)\n'
 	@$(RUN_PY) python -c 'import torch' 2>/dev/null || { \
 	  printf '[ERROR] hardware-tests: torch is not importable, so the suite would skip its way to green\n'; \
 	  printf '  Found: the environment is the torch-free sandbox tier; the run would report [TIER] sandbox\n'; \

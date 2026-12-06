@@ -989,7 +989,7 @@ moved to [`layer_scalar`](#layer_scalar).
 ## Reproducing this document
 
 Every value above regenerates from the pinned revisions with no GPU and no model download
-beyond a few hundred kilobytes. These run in a contained agent sandbox as well as on the
+beyond a few hundred kilobytes. These run in a sandbox as well as on the
 workstation: `huggingface.co` and `raw.githubusercontent.com` are both on the sandbox proxy
 allowlist. Only the header transcripts need the workstation, because they read `/mnt/ai-data`.
 

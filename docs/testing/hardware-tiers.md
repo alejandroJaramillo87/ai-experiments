@@ -3,7 +3,8 @@
 The workstation's share of the gate. It covers `make quality-full`, the three hardware
 tiers it selects between, the rule that a hardware test fails rather than skips, how each
 workstation test pairs with a sandbox half, and the correctness ladder. Everything here is
-a GPU consumer, so the one-job-at-a-time rule in `AGENTS.md` applies across every worktree.
+a GPU consumer, so the one-GPU-consumer-at-a-time rule in `AGENTS.md` applies across every
+session and checkout.
 
 ## Table of Contents
 
@@ -30,9 +31,10 @@ make quality-full HW=full    # ... and the hw_full tier as well
 make quality-full HW=e4b HARNESS_E4B_MODEL=/mnt/ai-data/models/hf/gemma-4-E4B-it
 ```
 
-`HW` selects the tier and is deliberately not named `TIER`, which `make worktree-<name>`
-uses to mean how a venv is provisioned. Three refusals, all before any work is done. In a
-contained agent sandbox the target does not run at all:
+`HW` selects the tier and is deliberately not named `TIER`, which the test summary's
+`[TIER]` line already uses for `sandbox|full`, that is, whether torch is installed. Three
+refusals, all before any work is done. In a sandbox (`AI_SANDBOX=1`) the target does not run
+at all:
 
 ```
 [ERROR] quality-full: this target requires the workstation
@@ -170,7 +172,8 @@ either. `TEXT_ONLY=0` restores the refusal for a checkpoint that is text-only al
 prefixes of one corpus, so a `deep` run reproduces a `quick` run's number on its first
 tokens exactly.
 
-Like `quality-full`, the target refuses in a contained sandbox before doing any work. See
+Like `quality-full`, the target refuses in a sandbox (`AI_SANDBOX=1`) before doing any
+work. See
 [../rust-harness/correctness-ladder.md](../rust-harness/correctness-ladder.md) for the rungs
 and the reference artifacts.
 
