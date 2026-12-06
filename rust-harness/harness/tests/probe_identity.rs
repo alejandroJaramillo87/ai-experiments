@@ -124,9 +124,7 @@ impl Run {
 
 /// Run the harness over the fixture model with a probe recording
 /// `model_hash` as --probe, in a fresh working directory. One token of a
-/// trivial task keeps an accepted run short; stdin is closed because a
-/// missing permissions.yaml routes any tool call to the interactive prompt,
-/// which must not block the test.
+/// trivial prompt keeps an accepted run short.
 fn run_with_probe(model_hash: &str) -> Run {
     run_with_probe_args(model_hash, &[])
 }

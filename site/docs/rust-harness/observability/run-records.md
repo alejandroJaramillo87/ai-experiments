@@ -37,7 +37,8 @@ export OBS_LOG_DIR=/tmp/harness-demo/obs
 One JSON object per line. Every line carries `ts` (ISO 8601 with an explicit `+00:00`
 offset), `level`, `run_id`, `cli` (always `harness`), `command` (`task`, `chat`, `serve`,
 `ladder`, `activation-capture`, `attention-capture`, or `layer-diff`), `pid`, `event`, and
-`msg`. The events, in the order they appear:
+`msg`. A one-prompt run is recorded with `command` `task`. The events, in the order they
+appear:
 
 | Event | Extra fields | Meaning |
 |-------|--------------|---------|
@@ -56,8 +57,8 @@ loaded, `probe` and `probe_layer`. The terminal's status header prints the same 
 same struct, so the two cannot disagree; the record carries them as JSON numbers rather than
 formatted strings.
 
-A run that fails before loading still leaves a complete file. A task against a checkpoint
-path that does not exist:
+A run that fails before loading still leaves a complete file. A one-prompt run against a
+checkpoint path that does not exist:
 
 ```text
 {"ts":"2026-09-06T15:11:24.530+00:00","level":"info","run_id":"R-20260906-151124-b5ddbd","cli":"harness","command":"task","pid":2073151,"event":"cmd.start","msg":"","argv":["--model","/nonexistent-checkpoint","task"]}
@@ -80,7 +81,7 @@ not once per token, so a server's event file grows with requests rather than wit
 
 `runs.jsonl` gets one line per finished run, appended whole so concurrent writers interleave
 whole lines: `run_id`, `command`, `timestamp`, `duration_s`, `exit_code`, and `run_dir`, the
-path of the run directory below. A successful task on `gemma-4-E2B-it` and the failure above:
+path of the run directory below. A successful one-prompt run on `gemma-4-E2B-it` and the failure above:
 
 ```text
 {"run_id":"R-20260906-151052-759f47","command":"task","timestamp":"2026-09-06T15:11:07.934+00:00","duration_s":15.59,"exit_code":0,"run_dir":"/mnt/ai-data/logs/harness/R-20260906-151052-759f47"}
@@ -106,7 +107,7 @@ records of its own and prunes nothing.
 (`run_metrics`), `timestamp`, `git_sha`, `run_id`, `cli`, and `command`, merged with the same
 fields as `run.header`. Every later record carries `step` and `ts` plus emitter-chosen series:
 
-- Task and chat write one record per decoded token with `tokens_per_s` and `rss_gb`, bounded
+- A one-prompt run and a chat write one record per decoded token with `tokens_per_s` and `rss_gb`, bounded
   by `--max-tokens`.
 - Serve writes one per completed request, because a server has no run boundary to bound a
   per-token file against.

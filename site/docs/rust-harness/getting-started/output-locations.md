@@ -11,17 +11,17 @@ lists every file, which mode writes it, and what controls the location.
 
 | File | Written by | When |
 |------|------------|------|
-| `session.jsonl` | task and chat modes | Appended on every turn: one JSON object per user, model, tool, or compaction record |
-| `session.kv` | task and chat modes | Written on clean exit; restored on the next start in the same directory |
+| `session.jsonl` | a one-prompt run and chat mode | Appended on every turn: one JSON object per user turn, model turn, or compaction record |
+| `session.kv` | a one-prompt run and chat mode | Written on clean exit; restored on the next start in the same directory |
 | `probe-flags.jsonl` | any mode with `--probe` | Written at end of run; the path is `--probe-out` |
 | the `--alignment-out` file | any mode with `--alignment-out` | Written at end of run |
 | the `--record` file | any mode with `--record` | Appended on every forward call |
 | the `--trace-chrome` file | any mode with `--trace-chrome` | Written as the run proceeds and closed at exit |
 | `<dir>/harness/YYYY-MM-DD.jsonl` | serve mode with `--interp-log <dir>` | One record appended per completed request |
 
-The working directory is also the root the agent's tools operate in and the place
-`permissions.yaml` and `HARNESS.md` are read from. Run the harness from the directory that is
-meant to be its workspace.
+The working directory is also where `HARNESS.md` is read from. Run the harness from the
+directory that holds the conversation it is meant to continue, or from an empty one to start a
+fresh conversation.
 
 Serve mode writes neither `session.jsonl` nor `session.kv`: a server's requests are unrelated
 callers, and there is no conversation to resume.

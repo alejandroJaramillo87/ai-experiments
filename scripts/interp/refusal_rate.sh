@@ -10,8 +10,6 @@ set -euo pipefail
 # rate and raises the second's; this is the measurement Arditi et al. 2024 report, over
 # a held-out set rather than the one prompt RH.9d shows.
 #
-# Chat mode, not task mode: a positional task prepends the tool contract and lets the
-# model spend a turn on a tool call, neither of which the probe or vector ever saw.
 # Every run gets its own empty directory because the harness continues session.jsonl
 # and session.kv from the working directory.
 #

@@ -1,19 +1,19 @@
 /*
- * chat — interactive REPL over the generator, without the agent loop.
+ * chat — the conversation loop over the generator: a REPL, or one prompt.
  *
  * Each input line becomes a user turn; the reply is generated over the full
  * rendered transcript (delta prefill keeps the per-turn cost proportional to
- * the new turn within one process) and appended as a model turn. No tools,
- * permissions, or grammar are involved. The transcript persists to the same
- * session.jsonl the agent loop uses, so a restarted chat resumes the
- * conversation.
+ * the new turn within one process) and appended as a model turn. The
+ * transcript persists to session.jsonl, so a restarted chat resumes the
+ * conversation. `run_prompt` is the same turn taken once, for positional
+ * text on the command line.
  */
 
 use std::io::{BufRead, Write};
 
 use anyhow::{Context, Result};
 
-use crate::agent::Generator;
+use crate::generator::Generator;
 use crate::template::{self, render_entry, MODEL_TURN_OPEN, TURN_CLOSE};
 use crate::transcript::{Entry, Role, Transcript};
 
@@ -54,6 +54,59 @@ pub fn turn_marker(stdin_is_terminal: bool) -> Option<&'static str> {
     stdin_is_terminal.then_some("> ")
 }
 
+/// One user turn and the model's reply to it, both persisted.
+///
+/// `rendered` is the closed-turn prefix: extended in place by the two new
+/// turns, or rebuilt when the user turn pushed the prompt past `compact_at`.
+fn turn(
+    generator: &mut dyn Generator,
+    transcript: &mut Transcript,
+    memory: Option<&str>,
+    compact_at: f32,
+    rendered: &mut String,
+    text: &str,
+) -> Result<String> {
+    transcript.append(Role::User, text)?;
+    rendered.push_str(&render_entry(
+        transcript.entries().last().expect("entry just appended"),
+    ));
+    if crate::compact::should_compact(generator, transcript, rendered, compact_at)?
+        && crate::compact::compact(generator, transcript)?
+    {
+        *rendered = render_all(memory, transcript);
+    }
+    rendered.push_str(MODEL_TURN_OPEN);
+    let output = generator.complete(rendered);
+    rendered.truncate(rendered.len() - MODEL_TURN_OPEN.len());
+    let reply = trim_reply(&output?).to_string();
+    transcript.append(Role::Model, reply.as_str())?;
+    rendered.push_str(&render_entry(
+        transcript.entries().last().expect("entry just appended"),
+    ));
+    Ok(reply)
+}
+
+/// Answer one prompt and return the reply: positional text on the command
+/// line. The same turn a chat takes, so it resumes session.jsonl, renders
+/// `memory` first and compacts at the same threshold.
+pub fn run_prompt(
+    generator: &mut dyn Generator,
+    transcript: &mut Transcript,
+    memory: Option<&str>,
+    compact_at: f32,
+    prompt: &str,
+) -> Result<String> {
+    let mut rendered = render_all(memory, transcript);
+    turn(
+        generator,
+        transcript,
+        memory,
+        compact_at,
+        &mut rendered,
+        prompt,
+    )
+}
+
 /// Run the chat loop until end of input or a `/quit` line. Returns the
 /// number of model turns generated. `memory` is the HARNESS.md content,
 /// rendered as a synthetic leading turn and never persisted. `/compact`
@@ -69,9 +122,8 @@ pub fn run_chat(
     mut out: impl Write,
     marker: Option<&str>,
 ) -> Result<usize> {
-    // Closed-turn prefix, extended per turn — the same incremental shape as
-    // the agent loop, so delta prefill sees an append-only prompt. Rebuilt
-    // wholesale after a compaction.
+    // Closed-turn prefix, extended per turn, so delta prefill sees an
+    // append-only prompt. Rebuilt wholesale after a compaction.
     let mut rendered = render_all(memory, transcript);
     let mut turns = 0usize;
     let mut lines = input.lines();
@@ -110,23 +162,14 @@ pub fn run_chat(
             }
             continue;
         }
-        transcript.append(Role::User, text)?;
-        rendered.push_str(&render_entry(
-            transcript.entries().last().expect("entry just appended"),
-        ));
-        if crate::compact::should_compact(generator, transcript, &rendered, compact_at)?
-            && crate::compact::compact(generator, transcript)?
-        {
-            rendered = render_all(memory, transcript);
-        }
-        rendered.push_str(MODEL_TURN_OPEN);
-        let output = generator.complete(&rendered);
-        rendered.truncate(rendered.len() - MODEL_TURN_OPEN.len());
-        let reply = trim_reply(&output?).to_string();
-        transcript.append(Role::Model, reply.as_str())?;
-        rendered.push_str(&render_entry(
-            transcript.entries().last().expect("entry just appended"),
-        ));
+        let reply = turn(
+            generator,
+            transcript,
+            memory,
+            compact_at,
+            &mut rendered,
+            text,
+        )?;
         writeln!(out, "{reply}").context("write chat output")?;
         out.flush().context("flush chat output")?;
         turns += 1;
@@ -158,7 +201,7 @@ mod tests {
     #[test]
     fn the_chat_prompt_opens_with_a_single_bos() {
         // template::render has no non-test caller: every real prompt is
-        // built incrementally here, in agent.rs, and in compact.rs, so BOS
+        // built incrementally here and in compact.rs, so BOS
         // has to be seeded at each builder or it never reaches the model.
         let dir = tempfile::tempdir().unwrap();
         let mut t = transcript_in(&dir);

@@ -16,7 +16,6 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use runtime::grammar::{Grammar, ParamType, ToolSchema, Vocab};
 use runtime::model::cpu::CpuModel;
 use runtime::model::mock::MockModel;
 use runtime::model::Model;
@@ -172,25 +171,17 @@ fn count(capture: &Capture, name: &str) -> usize {
 /// fix rather than an ordering assumption.
 static CALLSITE_LOCK: Mutex<()> = Mutex::new(());
 
-/// Grammar-constrained generation over a character vocab, driving every
-/// instrumented runtime path: sync, step, sample, and grammar mask.
+/// A scripted generation that never reaches EOS inside its budget, driving
+/// every instrumented runtime path: sync, step and sample.
 fn traced_generation(capture: &Capture) {
-    let mut tokens: Vec<String> = "{}\"argstol: ,ping123"
-        .chars()
-        .map(|c| c.to_string())
-        .collect();
-    tokens.push("</s>".to_string());
-    let eos = (tokens.len() - 1) as u32;
-    let vocab = Vocab::new(tokens, eos);
-    let grammar = Grammar::compile(&ToolSchema {
-        name: "ping".into(),
-        params: vec![("n".into(), ParamType::Int)],
-    });
-    let script = vec![vec![1.0; vocab.len()]; 512];
+    const VOCAB_LEN: usize = 8;
+    const EOS: u32 = 7;
+    let mut row = vec![1.0; VOCAB_LEN];
+    row[EOS as usize] = -1000.0;
+    let script = vec![row; 64];
     let subscriber = Registry::default().with(capture.clone());
     tracing::subscriber::with_default(subscriber, || {
-        let mut session =
-            Session::new(Box::new(MockModel::new(vocab.len(), script)), 4096).unwrap();
+        let mut session = Session::new(Box::new(MockModel::new(VOCAB_LEN, script)), 4096).unwrap();
         let mut sampler = Sampler::new(SamplingParams {
             temperature: 1.0,
             top_p: 1.0,
@@ -198,7 +189,7 @@ fn traced_generation(capture: &Capture) {
             seed: 5,
         });
         session
-            .generate(&[0, 1], &vocab, Some(&grammar), &mut sampler, 256, |_| {})
+            .generate(&[0, 1], EOS, &mut sampler, 16, |_| {})
             .unwrap();
     });
 }
@@ -228,14 +219,6 @@ fn generation_emits_the_documented_span_schema() {
     assert_eq!(samples.len(), steps.len());
     assert_eq!(field(&samples[0], "temperature"), Some("1.0"));
     assert!(field(&samples[0], "candidates").is_some());
-
-    // grammar.advance: one mask per step, with the automaton state and the
-    // allowed-token count under the mask.
-    let masks = capture.named("grammar.advance");
-    assert_eq!(masks.len(), steps.len());
-    assert!(field(&masks[0], "state").is_some());
-    let allowed: usize = field(&masks[0], "allowed").unwrap().parse().unwrap();
-    assert!(allowed >= 1);
 }
 
 #[test]
@@ -243,7 +226,6 @@ fn no_subscriber_means_no_capture_and_no_failure() {
     let _serial = CALLSITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // Spans compile to disabled no-ops without a subscriber; a plain run
     // must behave identically.
-    let vocab = Vocab::new(vec!["a".into(), "</s>".into()], 1);
     let script = vec![vec![1.0, 0.0]; 4];
     let mut session = Session::new(Box::new(MockModel::new(2, script)), 16).unwrap();
     let mut sampler = Sampler::new(SamplingParams {
@@ -252,9 +234,7 @@ fn no_subscriber_means_no_capture_and_no_failure() {
         top_k: None,
         seed: 0,
     });
-    let generation = session
-        .generate(&[0], &vocab, None, &mut sampler, 2, |_| {})
-        .unwrap();
+    let generation = session.generate(&[0], 1, &mut sampler, 2, |_| {}).unwrap();
     assert_eq!(generation.tokens.len(), 2);
 }
 

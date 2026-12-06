@@ -1,7 +1,7 @@
 # Known bugs archive
 
 **Frozen record — 2026-08-08. Drift against the current repository is expected and correct;
-the rows are never edited. Three sections were appended whole on 2026-12-06, when the features
+the rows are never edited. Four sections were appended whole on 2026-12-06, when the features
 they describe left the tree.**
 
 Defect rows moved out of [bugs/known-bugs.md](../bugs/known-bugs.md) when the ledger was reset on
@@ -12,6 +12,20 @@ Every defect below is closed. The regression tests written with each fix are the
 record of the behaviour; this file records what was found, and why. The evaluated-and-not-filed
 table is the one to read before filing a new bug in the same area — it names seven candidates
 the adversarial panel refuted, along with the reason.
+
+## Table of Contents
+
+<!-- toc:start -->
+
+1. [Resolved in the sandbox pre-fix pass (36)](#resolved-in-the-sandbox-pre-fix-pass-36)
+2. [Resolved with PR #54 (5)](#resolved-with-pr-54-5)
+3. [Evaluated and not filed (7)](#evaluated-and-not-filed-7)
+4. [Moved on 2026-12-06 with activation harvesting and sparse autoencoders (10)](#moved-on-2026-12-06-with-activation-harvesting-and-sparse-autoencoders-10)
+5. [Closed as moot on 2026-09-18 (3)](#closed-as-moot-on-2026-09-18-3)
+6. [Moved on 2026-12-06 with training from scratch and continual pretraining (3)](#moved-on-2026-12-06-with-training-from-scratch-and-continual-pretraining-3)
+7. [Moved on 2026-12-06 with the harness coding agent (1)](#moved-on-2026-12-06-with-the-harness-coding-agent-1)
+
+<!-- toc:end -->
 
 ## Resolved in the sandbox pre-fix pass (36)
 
@@ -128,3 +142,14 @@ longer exist.
 | KB-52 | P0.1 | `training/data/prepare.py:210` | teardown | 3/3 | Streaming prepare-data crashes at interpreter finalization (PyGILState_Release fatal error) after all shards and the manifest are flushed: a datasets/aiohttp background download thread is still alive at exit, so the process returns nonzero on an otherwise successful run (observed on the workstation 2026-08-01, P0.1). The observation is recorded in `docs/verification/archive/training-phase0.md` P0.1, whose Observed block closes "Verified with the KB-52 caveat" — this is a confirmed defect with hardware evidence, not a review claim |
 | KB-30 | P2.6 | `training/runtime/offload.py:119` | correctness | 3/3 | build_ds_config's steps_per_print: 0 makes DeepSpeed 0.19.2 raise ZeroDivisionError on the first optimizer step, crashing every real ZeRO-Offload run. The location above is the pre-fix site: `offload.py:124` now sets `steps_per_print: None` with the reasoning recorded at `:122-123`, so the defect appears repaired in the tree. Kept open pending a workstation ZeRO-Offload run, which is the only thing that can confirm it |
 | KB-67 | P0.5 | `tests/hardware/test_ssd.py:87` | test-defect | n/a | The `hw_full` checkpoint round-trip test could never have passed. It built a bare `torch.nn.Linear(32, 32)` and handed it to `save_checkpoint`, which writes `model/` with `save_pretrained` (`training/runtime/checkpoint.py:144`); `load_checkpoint` then calls `tie_weights` (`:331`). Both are `PreTrainedModel` APIs an `nn.Module` does not carry, so the test died on `AttributeError: 'Linear' object has no attribute 'save_pretrained'` at the first call. The HF format is deliberate rather than incidental — D7 GGUF export consumes `model/` — and `tests/training/test_checkpoint.py:37` already encodes the contract with a `save_pretrained`-compatible `StubModel`, so the sandbox tier knew what the hardware tier did not. Observed on the workstation 2026-08-08 during the first execution of `make quality-full HW=full`, which is also the first time anything ran this tier: the test was written, never run, and shipped broken. Fix landed the same day — the test now builds a real tiny `LlamaForCausalLM` from a config (no download) and asserts the two instances differ before the round trip, so the equality check cannot pass vacuously. Confirmed on the workstation 2026-08-08: the second `make quality-full HW=full` run reported `15 passed, 1843 deselected, 3 warnings in 50.80s` at `[TIER] full`, with `TestSsdFull::test_checkpoint_write_restore_roundtrip PASSED` — the first time this test has ever passed |
+
+## Moved on 2026-12-06 with the harness coding agent (1)
+
+The coding agent loop, its tools and its permission rules left the rust harness on
+2026-12-06, and this row left the live ledger with them. It is recorded in the state it held
+that day, resolved during the hardware campaign. The prompt, the test and the runbook entry
+it names no longer exist.
+
+| ID | Step(s) | Location | Category | Confidence | Defect |
+|----|---------|----------|----------|------------|--------|
+| KB-74 | RHX.10 | `rust-harness/harness/src/main.rs:34` | usability | 3/3 | `ask_stdin` printed its `allow <tool> <target>? [y/N] ` prompt whether or not stdin was a terminal, so a run with stdin closed or piped put a question on stderr that nobody could answer and, the prompt having no newline, the next status line landed on its tail: `allow write copy.txt? [y/N] [INFO] Prefill: 17 tokens ...`. The denial itself was correct, from EOF. Observed on the workstation 2026-09-13 (RHX.10 step 2), where the runbook's expected signal had said no prompt is printed. Fix landed 2026-09-13: `ask_prompt` returns the text only when stdin is a terminal, and the line is read either way so a piped answer is honoured and a closed stdin denies silently; a unit test in `main.rs` pins both arms. Closes when `tests/hardware/test_permissions.py` runs: its closed-stdin case asserts no prompt on a real run. Confirmed on the workstation 2026-09-13: `test_permissions.py` passed 5 of 5, the closed-stdin case asserting no prompt on a real run |

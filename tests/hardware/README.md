@@ -69,7 +69,6 @@ is the smoke-tier check that names such a stray, and `make install` is the repai
 | `test_layer_diff.py` | 3 | RH.21, layer-diff against a transformers capture of the real E4B, as a test the E4B tier runs. |
 | `test_markers.py` | 3 | Marker invariants for the hardware suites (WI-3): every test in tests/hardware/ carries exactly one tier marker (hw_smoke or hw_full), at least one resource marker (gpu, cpu, ram, ssd) and exactly one subsystem marker (harness, training, interp, platform), and every hardware-gated marker declared in pyproject.toml is deselected by addopts. |
 | `test_obs_records.py` | 4 | RH.13, the run-level observability records on the workstation, as a test. |
-| `test_permissions.py` | 5 | RHX.10, the permissions layer on a model that makes the calls, as a test. |
 | `test_preflight.py` | 6 | RH.16, the preflight on the real checkpoint, as a test the hardware tiers run. |
 | `test_ram.py` | 2 | Host-RAM hardware suite (WI-3): huge pages and pinned buffers at the smoke tier. |
 | `test_recipe_gates.py` | 3 | FT.recipe-gates, the two gates a run passes before the GPU, as the hw_smoke tier runs it. |

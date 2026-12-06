@@ -125,7 +125,6 @@ paths. The table is what the pairing is; the entries themselves are in
 | RHX.2 cost lines | `status_streams.rs` pins one `Model load:` and one `Prefill:` line | `test_status_costs.py`: two turns of unequal length, the second prefill read as a delta | `hw_full` | `harness` |
 | RHX.5 a capture's run record | `capture_obs.rs` over the fixture | `test_capture_run_record.py` reads header, phase, catalog row and no run directory off a real capture | `hw_full` | `harness` |
 | RHX.6 a failure's remedy | `actionable_surface.rs` pins the three-line shape | `test_remedy_runs_as_printed.py` pastes each printed `Command:` into a shell | `hw_full` | `harness` |
-| RHX.10 permissions | `agent_e2e.rs` and `session_status.rs` over a scripted generator | `test_permissions.py` answers the prompt through a pipe on E2B-it, four ways | `hw_full` | `harness` |
 | RHX.11 resumed session | `session_status.rs` pins the `Session: resumed` line | `test_session_resume.py` runs two turns in one directory on E4B | `hw_full` | `harness` |
 | RHX.12 chat turn marker | `chat.rs` unit tests pin both arms | `test_chat_marker.py` drives a chat through a pseudo-terminal and a pipe | `hw_full` | `harness` |
 | Chrome trace | `trace_structure.rs` asserts the span relations on a fixture chat trace it writes | `make -C rust-harness trace-check TRACE=...`, by hand | none | none |

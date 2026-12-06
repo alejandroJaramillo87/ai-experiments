@@ -1,5 +1,5 @@
-# Reproducible build of the rust-harness binary (single-binary coding agent
-# with the integrated CPU inference runtime). The container exists for build
+# Reproducible build of the rust-harness binary (prompt, chat and server
+# over the integrated CPU inference runtime). The container exists for build
 # reproducibility, not sandboxing: the same pinned toolchain and locked
 # dependency graph produce the same binary on any machine. Verified by
 # runbook entry RH.12 (docs/verification/rust-harness/rust-harness.md).
@@ -30,7 +30,7 @@ RUN cd /build/rust-harness && cargo build --release -p harness --locked
 # --- Stage 2: The Final Runtime Image ---
 FROM ${BASE_IMAGE}
 
-LABEL description="rust-harness coding agent with integrated CPU inference runtime"
+LABEL description="rust-harness prompt, chat and server with integrated CPU inference runtime"
 
 # Create non-root user
 RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser

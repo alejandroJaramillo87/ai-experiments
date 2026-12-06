@@ -22,14 +22,14 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "docs" / "gen_site_reference.py"
 
 HARNESS_HELP = """\
-usage: harness --model <checkpoint-dir> [--trace-level <info|debug|trace>] (--chat | <task description>)
+usage: harness --model <checkpoint-dir> [--trace-level <info|debug|trace>] (--chat | <prompt>)
 
-Run a coding task, a chat REPL, or an HTTP server against a local
+Answer one prompt, run a chat REPL, or serve HTTP against a local
 Gemma 4 checkpoint on the CPU backend.
 
 Mode:
   --chat
-      interactive REPL instead of a one-shot task; takes no task text
+      interactive REPL instead of one prompt; takes no positional text
 
 Model:
   --model <checkpoint-dir>
@@ -40,11 +40,11 @@ Diagnostics:
   --trace-level <info|debug|trace>
       span verbosity (default info); requires --trace-chrome
 
-Everything after a bare -- is task text, even if it starts with a dash.
+Everything after a bare -- is prompt text, even if it starts with a dash.
 
 Other binaries in this workspace:
   harness
-      the coding agent loop, the chat REPL, and the OpenAI-shaped server
+      one prompt, the chat REPL, and the OpenAI-shaped server
   ladder
       the seven-rung correctness gate against a transformers reference
   retired-tool
@@ -94,11 +94,11 @@ class TestParseHelp:
         parsed = mod.parse_help(HARNESS_HELP)
         assert parsed.usage.startswith("usage: harness --model")
         assert parsed.summary == [
-            "Run a coding task, a chat REPL, or an HTTP server against a local "
+            "Answer one prompt, run a chat REPL, or serve HTTP against a local "
             "Gemma 4 checkpoint on the CPU backend."
         ]
         assert parsed.trailing == [
-            "Everything after a bare -- is task text, even if it starts with a dash."
+            "Everything after a bare -- is prompt text, even if it starts with a dash."
         ]
 
     def test_a_wrapped_description_joins_into_one_string(self, mod):

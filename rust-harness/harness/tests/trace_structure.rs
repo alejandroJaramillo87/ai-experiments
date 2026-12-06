@@ -420,14 +420,19 @@ fn chat_trace_over_the_fixture(dir: &Path) -> Trace {
     fold(&events(&trace_path))
 }
 
-/// One task over the fixture at `--trace-level trace`. The chat trace above
+/// Long enough to exceed one batch group once rendered and tokenized; the
+/// test that uses it asserts the split, so a shorter prompt fails there.
+const TRACED_PROMPT: &str = "list the layers of a transformer block in order, then say which \
+     of them read the residual stream and which of them write to it";
+
+/// One prompt over the fixture at `--trace-level trace`. The chat trace above
 /// runs at the default level and so carries no kernel span; this is the
-/// trace that puts the kernel relations in the gate. The task prompt is
+/// trace that puts the kernel relations in the gate. The prompt is
 /// wider than the batch, so its prefill splits into groups, which is the
 /// case a decode-only trace never shows: `model.lm_head` opens once per
 /// group and `kernel.lm_head` once per row it produces, and only the last
 /// group of a prefill produces one.
-fn traced_task_over_the_fixture(dir: &Path) -> Trace {
+fn traced_prompt_over_the_fixture(dir: &Path) -> Trace {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fixtures");
     let trace_path = dir.join("trace.json");
     let out = Command::new(env!("CARGO_BIN_EXE_harness"))
@@ -443,7 +448,7 @@ fn traced_task_over_the_fixture(dir: &Path) -> Trace {
             "4".as_ref(),
             "--seed".as_ref(),
             "0".as_ref(),
-            "say hi".as_ref(),
+            TRACED_PROMPT.as_ref(),
         ])
         .env("OBS_LOG_DIR", dir.join("obs"))
         .current_dir(dir)
@@ -452,16 +457,16 @@ fn traced_task_over_the_fixture(dir: &Path) -> Trace {
         .expect("the harness builds as a test binary");
     assert!(
         out.status.success(),
-        "traced task run failed: {}",
+        "traced prompt run failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     fold(&events(&trace_path))
 }
 
 #[test]
-fn a_trace_level_task_run_over_the_fixture_has_the_documented_span_shape() {
+fn a_trace_level_prompt_run_over_the_fixture_has_the_documented_span_shape() {
     let dir = tempfile::tempdir().expect("a scratch working directory");
-    let trace = traced_task_over_the_fixture(dir.path());
+    let trace = traced_prompt_over_the_fixture(dir.path());
     let groups: usize = trace
         .spans
         .iter()
@@ -470,14 +475,14 @@ fn a_trace_level_task_run_over_the_fixture_has_the_documented_span_shape() {
         .sum();
     assert!(
         groups > trace.count("model.forward"),
-        "the task prompt fits one batch group, so no prefill splits: \
+        "the prompt fits one batch group, so no prefill splits: \
          the relation this test exists for is not exercised"
     );
     assert!(
         trace.count("kernel.matmul") >= 1,
         "no kernel span: the run was not traced at trace level"
     );
-    check_shape(&trace, "the fixture task trace at trace level");
+    check_shape(&trace, "the fixture prompt trace at trace level");
 }
 
 #[test]

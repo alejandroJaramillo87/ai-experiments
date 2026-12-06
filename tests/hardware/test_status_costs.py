@@ -23,9 +23,9 @@ so the second prefill being smaller than the first is decisive, and the
 snapshot arithmetic bounds everything the cache holds beyond the two prefills
 by the two replies.
 
-The run is `--chat` with the turns on stdin, for the reason RH.37 recorded: a
-positional task puts the base model in coding-agent mode. The replies are the
-model's and are not asserted.
+The run is `--chat` with the turns on stdin, because the second turn's
+smaller prefill needs two turns in one process. The replies are the model's
+and are not asserted.
 
 `hw_full` rather than `hw_smoke`: the run resident-loads about 14 GiB and its
 event file and catalog row stay in the real obs root under `/mnt/ai-data`.

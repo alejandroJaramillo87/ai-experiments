@@ -639,7 +639,7 @@ class TestLoadHfManifest:
 
         monkeypatch.setattr(common_serving, "HOST_MODELS", str(tmp_path) + "/")
         hf, manifest = make_hf_export(tmp_path)
-        manifest["hf_dir"] = common_serving.CONTAINER_MODELS + "trained/x/hf"
+        manifest["hf_dir"] = common_serving.CONTAINER_MODELS + "trained/tiny/hf"
         (hf.parent / "manifest.json").write_text(json.dumps(manifest))
         assert manifest_mod.load_hf_manifest(str(hf)) == manifest
         # A different directory under the same tree is still refused.

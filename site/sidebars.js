@@ -26,7 +26,6 @@ const sidebars = {
       items: [
         'rust-harness/getting-started/build',
         'rust-harness/getting-started/first-run',
-        'rust-harness/getting-started/first-agent-session',
         'rust-harness/getting-started/output-locations',
       ],
     },
@@ -35,7 +34,7 @@ const sidebars = {
       label: 'Guides',
       collapsed: true,
       items: [
-        'rust-harness/guides/agent-session',
+        'rust-harness/guides/sessions',
         'rust-harness/guides/activation-capture',
         'rust-harness/guides/attention-capture',
         'rust-harness/guides/ladder',
@@ -73,7 +72,6 @@ const sidebars = {
         'rust-harness/reference/tiny-model',
         'rust-harness/reference/environment',
         'rust-harness/reference/exit-codes',
-        'rust-harness/reference/permissions-yaml',
       ],
     },
     'rust-harness/troubleshooting',

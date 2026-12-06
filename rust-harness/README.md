@@ -1,18 +1,17 @@
 # rust-harness
 
-The Rust workspace: a single-binary local coding harness with the Gemma 4 inference
-runtime linked in as a library crate, and the correctness ladder that holds that runtime
-to `transformers`. The harness adapts the agent architecture of the
-[claude-code-from-scratch](https://github.com/FareedKhan-dev/claude-code-from-scratch)
-tutorial; the runtime serves the Gemma 4 E-series from Hugging Face checkpoints, E4B as
-the model it is tuned and benchmarked against and E2B verified beside it, and gives the
-agent loop direct ownership of the KV cache across turns.
+The Rust workspace: a single binary that answers a prompt, holds a chat or serves an
+OpenAI-shaped endpoint, with the Gemma 4 inference runtime linked in as a library crate,
+and the correctness ladder that holds that runtime to `transformers`. The runtime serves
+the Gemma 4 E-series from Hugging Face checkpoints, E4B as the model it is tuned and
+benchmarked against and E2B verified beside it, and gives the session direct ownership
+of the KV cache across turns.
 
 The harness is an instrumented inference substrate for the training and interpretability
-tiers, with the coding-agent loop as its native workload. It does not compete with the
-llama.cpp and vLLM services on speed or model coverage; its value is the owned seams
-those services cannot offer (in-band activation capture, steering, probe monitoring, a
-flight recorder, deterministic KV restore), which make agent runs reproducible. This
+tiers. It does not compete with the llama.cpp and vLLM services on speed or model
+coverage; its value is the owned seams those services cannot offer (in-band activation
+capture, steering, probe monitoring, a flight recorder, deterministic KV restore), which
+make runs reproducible. This
 directory is a permanent part of the repository, not a staging area for extraction, so
 the artifact seams it shares with the Python tiers are tested across the two trees.
 
@@ -26,9 +25,9 @@ the artifact seams it shares with the Python tiers are tested across the two tre
 | Directory | Holds |
 |-----------|-------|
 | [fixtures/](fixtures/README.md) | The committed inputs the workspace's tests load, and the generators that wrote them. |
-| [harness/](harness/README.md) | The bin crate: the coding agent itself, wired over the `runtime` library. |
+| [harness/](harness/README.md) | The bin crate: one prompt, the chat REPL and the server, wired over the `runtime` library. |
 | [obs/](obs/README.md) | The run-level observability records, written in the same JSONL shapes as the Python `common/obs` package so the shared catalog, retention pruner and dashboard read a harness run unchanged. |
-| [runtime/](runtime/README.md) | The inference engine as a library crate: the checkpoint reader, the tokenizer, the KV cache, the sampler, grammar-constrained decoding, sessions, and the `Model` trait that separates all of that from the forward pass. |
+| [runtime/](runtime/README.md) | The inference engine as a library crate: the checkpoint reader, the tokenizer, the KV cache, the sampler, sessions, and the `Model` trait that separates all of that from the forward pass. |
 
 <!-- inventory:dirs:end -->
 

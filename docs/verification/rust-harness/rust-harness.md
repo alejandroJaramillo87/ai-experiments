@@ -2,7 +2,7 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 55 verified, 1 blocked, 3 pending, of 59.** RH.11 was blocked
+**Entries: 53 verified, 0 blocked, 3 pending, of 56.** RH.11 was blocked
 until 2026-09-05 on an instruction-tuned checkpoint; gemma-4-E2B-it unblocked
 it, and it closed on that checkpoint on 2026-09-06. RH.9d and RH.15 were
 blocked until the same day on a control vector this repository could not
@@ -10,9 +10,7 @@ produce; `steer-extract` now derives one from an RH.9a capture, RH.9d closed
 on it the same day and RH.15 the day after, once the scorecard's judge
 stopped reasoning its way past its own verdict. RH.7 was blocked until 2026-09-05 on the
 packaged rr 5.7.0, which does not recognize the 9950X; upstream 5.9.0 does,
-and the entry records the install step. RH.8 was blocked until the same day
-on the absence of an instruction-tuned checkpoint; gemma-4-E2B-it now closes
-it, and its entry records the two harness defects the first runs exposed.
+and the entry records the install step.
 
 RH.23 through RH.35 are **gate-backed** entries with no workstation block:
 each names the test function that asserts its expected signal, and one
@@ -36,10 +34,11 @@ set and the README's claims against every command block: it found the
 container chat REPL (`make harness-chat`) and the typed `/compact` command
 never run, and the README's claim that a restored session continues
 bit-identically pinned by no test and no entry. RH.38 and RH.39 are those;
-three roster rows record what the same audit found pinned by the sandbox and
-nothing else, and RH.40 is blocked: subagent fork and interleave is a library
-API no flag, tool or binary reaches, and the entry states what has to be
-implemented before it can run.
+a roster row records what the same audit found pinned by the sandbox and
+nothing else.
+
+Retired: RH.8, RH.40 and RHX.10 (2026-12-06, the coding agent loop, its
+tools, permissions and subagents removed from the harness).
 
 Workstation verification for the `rust-harness/` workspace: the CPU
 inference backend on the real Gemma 4 E4B checkpoint, the observability stack
@@ -72,13 +71,13 @@ exactly that on 2026-08-12 and cost two host round trips before the note was
 found. Instruction-shaped prompts still appear throughout this file, and in
 most entries they are inert — RH.5, RH.6, RH.10 and RH.12 care about the flight
 recorder, the trace, the profile or determinism, and any prompt of the right
-length would do. Three entries are different, because instruction following is
-their expected signal: **RH.9d** (steering, judged against a baseline reply),
-**RH.11** (`--chat`, "coherent and responsive to the conversation history"),
-and the agent loop (RH.8). Those cannot pass against a base checkpoint no
-matter how correct the backend, and closing them needs an `-it` variant.
-The E2B one, `gemma-4-E2B-it`, arrived on the workstation on 2026-09-05 and
-closed RH.8; RH.9d and RH.11 closed on it.
+length would do. Two entries are different, because instruction following is
+their expected signal: **RH.9d** (steering, judged against a baseline reply)
+and **RH.11** (`--chat`, "coherent and responsive to the conversation
+history"). Those cannot pass against a base checkpoint no matter how correct
+the backend, and closing them needs an `-it` variant. The E2B one,
+`gemma-4-E2B-it`, arrived on the workstation on 2026-09-05, and RH.9d and
+RH.11 closed on it.
 
 Recording protocol: the [protocol page](../protocol.md) rules apply. The human
 runs each command on the workstation and pastes command plus output
@@ -114,27 +113,26 @@ it rather than re-diagnosed from scratch.
 7. [RH.5 Flight recorder and sandbox replay](#rh5-flight-recorder-and-sandbox-replay)
 8. [RH.6 Chrome trace in Perfetto](#rh6-chrome-trace-in-perfetto)
 9. [RH.7 rr record, replay, reverse-continue](#rh7-rr-record-replay-reverse-continue)
-10. [RH.8 End-to-end coding task](#rh8-end-to-end-coding-task)
-11. [RH.9 Interp chain on real weights](#rh9-interp-chain-on-real-weights)
+10. [RH.9 Interp chain on real weights](#rh9-interp-chain-on-real-weights)
    1. [RH.9a Activation capture](#rh9a-activation-capture)
    2. [RH.9b Probe training on rust captures](#rh9b-probe-training-on-rust-captures)
    3. [RH.9c In-band probe monitor](#rh9c-in-band-probe-monitor)
    4. [RH.9d Steering on real weights](#rh9d-steering-on-real-weights)
    5. [RH.9e Refusal rate under steering](#rh9e-refusal-rate-under-steering)
-12. [RH.10 Flamegraph baseline](#rh10-flamegraph-baseline)
-13. [RH.11 Multi-turn chat on real weights](#rh11-multi-turn-chat-on-real-weights)
-14. [RH.12 Container build and reproducibility](#rh12-container-build-and-reproducibility)
-15. [RH.13 Run-level observability records](#rh13-run-level-observability-records)
-16. [RH.14 The endpoint answers the interp client](#rh14-the-endpoint-answers-the-interp-client)
+11. [RH.10 Flamegraph baseline](#rh10-flamegraph-baseline)
+12. [RH.11 Multi-turn chat on real weights](#rh11-multi-turn-chat-on-real-weights)
+13. [RH.12 Container build and reproducibility](#rh12-container-build-and-reproducibility)
+14. [RH.13 Run-level observability records](#rh13-run-level-observability-records)
+15. [RH.14 The endpoint answers the interp client](#rh14-the-endpoint-answers-the-interp-client)
    1. [RH.15 Steered scorecard through the harness endpoint](#rh15-steered-scorecard-through-the-harness-endpoint)
-17. [RH.16 The preflight answers before the model loads](#rh16-the-preflight-answers-before-the-model-loads)
-18. [RH.17 The CPU backend past E4B's real sliding window](#rh17-the-cpu-backend-past-e4bs-real-sliding-window)
-19. [RH.18 Attention capture on real weights](#rh18-attention-capture-on-real-weights)
-20. [RH.19 The alignment artifact on the real vocabulary](#rh19-the-alignment-artifact-on-the-real-vocabulary)
-21. [RH.20 Compaction past the rewind horizon](#rh20-compaction-past-the-rewind-horizon)
-22. [RH.21 Layer diff against a real reference capture](#rh21-layer-diff-against-a-real-reference-capture)
-23. [RH.22 checkpoint-info --check against the real E4B](#rh22-checkpoint-info---check-against-the-real-e4b)
-24. [Gate-backed entries](#gate-backed-entries)
+16. [RH.16 The preflight answers before the model loads](#rh16-the-preflight-answers-before-the-model-loads)
+17. [RH.17 The CPU backend past E4B's real sliding window](#rh17-the-cpu-backend-past-e4bs-real-sliding-window)
+18. [RH.18 Attention capture on real weights](#rh18-attention-capture-on-real-weights)
+19. [RH.19 The alignment artifact on the real vocabulary](#rh19-the-alignment-artifact-on-the-real-vocabulary)
+20. [RH.20 Compaction past the rewind horizon](#rh20-compaction-past-the-rewind-horizon)
+21. [RH.21 Layer diff against a real reference capture](#rh21-layer-diff-against-a-real-reference-capture)
+22. [RH.22 checkpoint-info --check against the real E4B](#rh22-checkpoint-info---check-against-the-real-e4b)
+23. [Gate-backed entries](#gate-backed-entries)
    1. [RH.23 layer-diff numerics are bracketed around a measured value](#rh23-layer-diff-numerics-are-bracketed-around-a-measured-value)
    2. [RH.24 The ladder table is invariant across the flags that may not change it](#rh24-the-ladder-table-is-invariant-across-the-flags-that-may-not-change-it)
    3. [RH.25 The fixture writers produce what they claim, reproducibly](#rh25-the-fixture-writers-produce-what-they-claim-reproducibly)
@@ -148,27 +146,25 @@ it rather than re-diagnosed from scratch.
    11. [RH.33 --version answers and --record writes what the replay reader reads](#rh33---version-answers-and---record-writes-what-the-replay-reader-reads)
    12. [RH.34 The sampling flags change what is sampled](#rh34-the-sampling-flags-change-what-is-sampled)
    13. [RH.35 --context, --size and --single-thread are read, not merely parsed](#rh35---context---size-and---single-thread-are-read-not-merely-parsed)
-25. [RH.36 attention-capture as its own binary on E4B](#rh36-attention-capture-as-its-own-binary-on-e4b)
-26. [RH.37 --trace-level info and trace on E4B](#rh37---trace-level-info-and-trace-on-e4b)
-27. [RH.38 The container chat REPL, with a typed compaction and a resume](#rh38-the-container-chat-repl-with-a-typed-compaction-and-a-resume)
-28. [RH.39 A restored session continues bit-identically](#rh39-a-restored-session-continues-bit-identically)
-29. [RH.40 Subagent fork and interleave on real weights](#rh40-subagent-fork-and-interleave-on-real-weights)
-30. [Known defects](#known-defects)
-31. [Coverage roster](#coverage-roster)
-32. [User surface (RHX)](#user-surface-rhx)
-33. [User-surface preconditions](#user-surface-preconditions)
-34. [RHX.1 The run header states the configuration a real run resolved](#rhx1-the-run-header-states-the-configuration-a-real-run-resolved)
-35. [RHX.2 A run states what its two long operations cost](#rhx2-a-run-states-what-its-two-long-operations-cost)
-36. [RHX.3 The ladder records the climb it actually ran](#rhx3-the-ladder-records-the-climb-it-actually-ran)
-37. [RHX.4 The training dashboard renders a harness run](#rhx4-the-training-dashboard-renders-a-harness-run)
-38. [RHX.5 A capture is traceable to the invocation that made it](#rhx5-a-capture-is-traceable-to-the-invocation-that-made-it)
-39. [RHX.6 A failure states a remedy that runs as printed](#rhx6-a-failure-states-a-remedy-that-runs-as-printed)
-40. [RHX.7 One catalog serves the whole workspace](#rhx7-one-catalog-serves-the-whole-workspace)
-41. [RHX.8 Status output is coloured at a terminal and plain through a pipe](#rhx8-status-output-is-coloured-at-a-terminal-and-plain-through-a-pipe)
-42. [RHX.9 The --dot help text describes the kernels the flag offers](#rhx9-the---dot-help-text-describes-the-kernels-the-flag-offers)
-43. [RHX.10 A tool call the rules do not decide asks, and the run says so first](#rhx10-a-tool-call-the-rules-do-not-decide-asks-and-the-run-says-so-first)
-44. [RHX.11 A resumed session says what it resumed](#rhx11-a-resumed-session-says-what-it-resumed)
-45. [RHX.12 A chat at a terminal shows where the next turn goes](#rhx12-a-chat-at-a-terminal-shows-where-the-next-turn-goes)
+24. [RH.36 attention-capture as its own binary on E4B](#rh36-attention-capture-as-its-own-binary-on-e4b)
+25. [RH.37 --trace-level info and trace on E4B](#rh37---trace-level-info-and-trace-on-e4b)
+26. [RH.38 The container chat REPL, with a typed compaction and a resume](#rh38-the-container-chat-repl-with-a-typed-compaction-and-a-resume)
+27. [RH.39 A restored session continues bit-identically](#rh39-a-restored-session-continues-bit-identically)
+28. [Known defects](#known-defects)
+29. [Coverage roster](#coverage-roster)
+30. [User surface (RHX)](#user-surface-rhx)
+31. [User-surface preconditions](#user-surface-preconditions)
+32. [RHX.1 The run header states the configuration a real run resolved](#rhx1-the-run-header-states-the-configuration-a-real-run-resolved)
+33. [RHX.2 A run states what its two long operations cost](#rhx2-a-run-states-what-its-two-long-operations-cost)
+34. [RHX.3 The ladder records the climb it actually ran](#rhx3-the-ladder-records-the-climb-it-actually-ran)
+35. [RHX.4 The training dashboard renders a harness run](#rhx4-the-training-dashboard-renders-a-harness-run)
+36. [RHX.5 A capture is traceable to the invocation that made it](#rhx5-a-capture-is-traceable-to-the-invocation-that-made-it)
+37. [RHX.6 A failure states a remedy that runs as printed](#rhx6-a-failure-states-a-remedy-that-runs-as-printed)
+38. [RHX.7 One catalog serves the whole workspace](#rhx7-one-catalog-serves-the-whole-workspace)
+39. [RHX.8 Status output is coloured at a terminal and plain through a pipe](#rhx8-status-output-is-coloured-at-a-terminal-and-plain-through-a-pipe)
+40. [RHX.9 The --dot help text describes the kernels the flag offers](#rhx9-the---dot-help-text-describes-the-kernels-the-flag-offers)
+41. [RHX.11 A resumed session says what it resumed](#rhx11-a-resumed-session-says-what-it-resumed)
+42. [RHX.12 A chat at a terminal shows where the next turn goes](#rhx12-a-chat-at-a-terminal-shows-where-the-next-turn-goes)
 
 <!-- toc:end -->
 
@@ -204,8 +200,7 @@ failing on the first error: `cargo fmt --all --check`,
 `cargo doc --workspace --no-deps --document-private-items` under
 `RUSTDOCFLAGS="-D warnings"`, and `cargo test --workspace`; all
 sandbox-green tests pass unchanged, including the goldens against the numpy
-reference (`cpu_reference.rs`) and the phase C acceptance test (200 forced
-tool calls, zero malformed).
+reference (`cpu_reference.rs`).
 
 Observed:
 
@@ -787,7 +782,7 @@ the seventh, L6, verified under RH.18 on 2026-09-11)
 ## RH.2 Real-model load and generation smoke
 
 Implementation: `rust-harness/harness/src/main.rs`,
-`rust-harness/harness/src/agent.rs`,
+`rust-harness/harness/src/chat.rs`,
 `rust-harness/runtime/src/model/cpu.rs`,
 `rust-harness/runtime/src/tokenizer.rs`.
 
@@ -1597,11 +1592,7 @@ table the Observed blocks below were built from by hand. Without `TRACE`
 the test skips, so `make quality` is not gated on a trace.
 
 Four spans are unconditional on any generation: `session.sync`,
-`session.step`, `sampler.sample`, `model.forward`. Two more —
-`grammar.advance` and `tool.exec` — are **workload-conditional** and are
-absent from a plain text completion, because nothing constrained the grammar
-and no tool was called. Their absence here is not a finding; exercising them
-needs a grammar-constrained or tool-calling run.
+`session.step`, `sampler.sample`, `model.forward`.
 
 Observed (span counts and summed durations across three traces from this
 campaign, aggregated with a `json` reader rather than in the Perfetto UI):
@@ -1972,85 +1963,6 @@ on the first attempt.
 Status: VERIFIED 2026-09-05 (blocked 2026-08-14 on the packaged rr 5.7.0;
 rediagnosed and run under upstream 5.9.0).
 
-## RH.8 End-to-end coding task
-
-Implementation: `rust-harness/harness/src/permissions.rs`,
-`rust-harness/harness/src/tools.rs`, `rust-harness/harness/src/agent.rs`,
-`rust-harness/runtime/src/grammar.rs`.
-
-The full agent loop (permissions, tools, transcript) on real weights. The
-subject is the instruction-tuned E2B checkpoint: instruction following is
-the expected signal, and a base checkpoint's fluent non-answer would prove
-nothing either way.
-
-Command:
-
-```bash
-rm -rf /tmp/rh8 && mkdir -p /tmp/rh8 && cd /tmp/rh8
-printf 'rules:\n  - tool: "*"\n    action: allow\n' > permissions.yaml
-~/workspace/ai-experiments/rust-harness/target/release/harness \
-    --model /mnt/ai-data/models/hf/gemma-4-E2B-it --text-only \
-    "Create a file named hello.txt containing the word hello, then read it back"
-cat session.jsonl; cat hello.txt
-```
-
-Expected signal: the task completes with exit 0, `hello.txt` exists with
-the expected content, and every model entry in `session.jsonl` is either
-exactly one JSON tool call or plain text. Tool-call formation is
-grammar-constrained, so a second call, a fabricated result, or prose
-around a call in one model turn is a finding.
-
-Observed (2026-09-05, gemma-4-E2B-it, default sampling: seed 0,
-temperature 0.8):
-
-```
-[INFO] Model: /mnt/ai-data/models/hf/gemma-4-E2B-it hash=7ddcbbe752dcfbf6 layers=35
-[INFO] Weights: 8.62 GiB resident at bf16
-[INFO] Peak RSS after load: 9.51 GiB
-[INFO] KV cache: 131072 tokens, 1.52 GiB f32 resident (sliding layers capped at the window plus a batch of 64)
-[INFO] Rewind horizon: 208 tokens behind the tip once the window fills (compaction past it re-prefills)
-[INFO] Fold: dot=widen4 batch=64 threads=8
-[INFO] Sampling: seed=0 temperature=0.8 max_tokens=256
-[INFO] Build: 0.1.0 git unknown
-[INFO] Model load: 3.61 s
-[INFO] Prefill: 261 tokens in 11.85 s (22 tok/s)
-[INFO] Prefill: 18 tokens in 0.87 s (21 tok/s)
-[INFO] Prefill: 11 tokens in 0.55 s (20 tok/s)
-hello
-[INFO] Session snapshot: 333 cached tokens at /tmp/rh8/session.kv
-```
-
-```
-{"role":"user","content":"Create a file named hello.txt containing the word hello, then read it back"}
-{"role":"model","content":"{\"tool\": \"write\", \"args\": {\"path\": \"hello.txt\", \"content\": \"hello\"}}"}
-{"role":"tool","content":"wrote 5 bytes to hello.txt"}
-{"role":"model","content":"{\"tool\": \"read\", \"args\": {\"path\": \"hello.txt\"}}"}
-{"role":"tool","content":"hello"}
-{"role":"model","content":"hello"}
-hello
-```
-
-Three model turns: one `write` call, one `read` call, one plain-text
-answer, each a whole turn with nothing beside it. Both tool entries are
-the harness's own results, and the last line is `hello.txt` on disk.
-
-This run closed two harness defects the first attempts on 2026-09-05
-exposed; both fixes are on the branch. With no tool contract in the prompt
-the model answered in prose, and with one supplied through `HARNESS.md` it
-emitted two calls plus a fabricated result in one turn, then prose before
-the calls, which the loop accepted as a final answer. The harness now
-renders a built-in tool contract from the tool schemas and installs the
-grammar in triggered mode on the task path, so a turn that opens with `{`
-is held to one call. The first constrained run then died with `empty
-sampling support (mask excludes all tokens)`: the grammar had been given
-raw vocabulary pieces, which spell a space as the SentencePiece marker and
-`{` as `<0x7B>`, so nothing could follow `{"tool":`. It is now given each
-token's decoded surface text.
-
-Status: VERIFIED 2026-09-05 (blocked 2026-08-14 on the absence of an
-instruction-tuned checkpoint; gemma-4-E2B-it has since been placed on the
-workstation).
-
 ## RH.9 Interp chain on real weights
 
 Implementation: `rust-harness/runtime/src/bin/activation-capture.rs`,
@@ -2064,18 +1976,11 @@ rust captures" in `docs/interp/rust-harness-interp.md`. The
 labeled dataset is any small JSONL of `{"text": ..., "label": 0|1}` lines
 with a separable attribute; record which dataset was used.
 
-**Run the probe and steering checks in chat mode, not task mode.** A
-positional argument runs the harness as the coding agent: it prepends the
-tool contract (about 235 tokens the probe never saw) and hands the model six
-tools. On 2026-09-05 `gemma-4-E2B-it` answered a history question by first
-emitting a `read` of a file it had invented, which stopped the run at the
-interactive `allow read ...? [y/N]` prompt and, once allowed, changed the
-transcript and every position the probe scored. `--chat` with the prompt
-piped on stdin is the prose path: no contract, no grammar, no permissions,
-and `docs/rust-harness/observation-frames.md` names it as the frame to
-establish an effect in first. Both modes continue `session.jsonl` and
-`session.kv` from the working directory, so every run below gets a fresh
-one.
+**The probe and steering checks run in chat mode,** `--chat` with the prompt
+piped on stdin, which `docs/rust-harness/observation-frames.md` names as the
+frame to establish an effect in first. Chat and a positional prompt both
+continue `session.jsonl` and `session.kv` from the working directory, so
+every run below gets a fresh one.
 
 **The chain is also a test.** Each sub-entry below names the functions in
 `tests/hardware/test_interp_chain.py` that assert its signal, and the module
@@ -2858,8 +2763,7 @@ Implementation: `rust-harness/harness/src/chat.rs`,
 `rust-harness/harness/src/template.rs`,
 `rust-harness/runtime/src/session.rs`.
 
-Chat mode (`--chat`) is the decode-heavy complement to the prefill-heavy
-agent workload; within one process each turn delta-prefills only the new
+Chat mode (`--chat`) is the decode-heavy frame; within one process each turn delta-prefills only the new
 turn, which makes this a cleaner vehicle for the RH.4 claim. The stop
 behavior of the real instruction-tuned model is unconfirmed: the session
 stops at the tokenizer EOS, and a distinct `<turn|>` terminator
@@ -6638,61 +6542,6 @@ Observed:
 
 Status: PENDING
 
-## RH.40 Subagent fork and interleave on real weights
-
-Implementation: `rust-harness/harness/src/subagents.rs` (`spawn`,
-`generate_interleaved`, `gpu_lock`), `rust-harness/runtime/src/session.rs`
-(the fork), `rust-harness/harness/tests/subagents.rs`.
-
-**Blocked on implementation, not on hardware.** The module is phase E of
-[the runtime design](../../rust-harness/runtime-design.md): a subagent
-starts as a fork of the parent session at its cache boundary, pays prefill
-only for its own task prompt, and generation interleaves at token
-boundaries under one lock while tool execution overlaps another agent's
-model time. The library half of that is built and pinned by
-`rust-harness/harness/tests/subagents.rs::two_subagents_fork_without_reprefill_and_overlap_tool_with_generation`
-over the scripted model. The user half is not: no flag, no tool and no
-binary calls `spawn` or `generate_interleaved`, so a `harness` invocation
-cannot reach the feature and no command block can be written for it. The
-decision of 2026-09-19 is that the feature is to be fully implemented, and
-this entry is the place its verification lands; until then it is blocked in
-the sense the [runbook README](../README.md) defines, since nothing an
-operator can run changes the situation.
-
-What has to exist before the block below is written:
-
-1. A user surface that spawns a subagent from a running task. The design's
-   acceptance check is "a two-subagent scripted task", so the surface is a
-   tool the model can call (a `spawn` entry in the tool table of
-   `rust-harness/harness/src/tools.rs`, with its permission rule) or a flag
-   that runs a fixed two-subagent script; either way it has to appear in
-   the flag or tool table so `check_surface_census.py` and RH.8's tool
-   coverage see it.
-2. The run record for the children. A forked session does not inherit the tracing sink, so each child's
-   spans and `Prefill:` line need a home in the parent's run (a `subagent`
-   field on the phase spans, or one record per child under the parent's
-   `run_id`), and RH.13's field set gains whatever is added.
-3. A sandbox test on the wired path (not the library) that a child's
-   prefill count is its task prompt alone, and a hardware test beside
-   `tests/hardware/test_session_resume.py` that reads the same two lines
-   off E2B.
-
-The block then runs the two-subagent task on `gemma-4-E2B-it` and reads two
-things off the status stream: each child's `Prefill:` count equals its task
-prompt's token count and not the parent transcript's (phase E's "spawn
-without prefix re-prefill"), and one child's tool span overlaps the other's
-generation span in the `--trace-chrome` output, checked with
-`make trace-check` (phase E's "wall-clock overlap"). Expected signals and
-the command block are written when item 1 lands, against the surface it
-gives, not before.
-
-Observed:
-
-```
-```
-
-Status: BLOCKED 2026-09-19 on the user surface not being implemented (items 1 to 3 above)
-
 ## Known defects
 
 Two defects measured during this campaign, recorded here rather than in an
@@ -6758,12 +6607,9 @@ is a decision rather than an oversight.
 | Widened blocks against stored-row folding | `rust-harness/runtime/src/tensor.rs::a_widened_block_is_bit_identical_to_folding_the_stored_rows` |
 | Rewindability invariants across stepped and batched runs | `rust-harness/runtime/src/conformance.rs` |
 | Colour helper as a pure function | `rust-harness/runtime/tests/status_python_parity.rs` |
-| The `Permissions:` line naming the rule source, and the `Session: resumed` line on a second run in one directory (RHX.10, RHX.11) | `rust-harness/harness/tests/session_status.rs` |
-| The exhausted turn budget as a typed error carrying a `--chat` remedy | `rust-harness/harness/tests/agent_e2e.rs::exceeding_max_turns_is_an_error_not_a_hang`, `rust-harness/harness/src/actionable.rs::every_command_is_runnable_as_printed` |
+| The `Session: resumed` line on a second run in one directory (RHX.11) | `rust-harness/harness/tests/session_status.rs` |
 | `--interp-log` on the host binary: one record per served request, none without the flag. Every command block above leaves it unset (the `[SKIP] interp log directory` preflight line is the only trace), and the real-weights run is the container's, through `HARNESS_INTERP_LOG` in [I.probe-monitor](../interp/interp.md) | `rust-harness/harness/tests/serve_interp_log.rs` |
 | Per-request sampling overrides on `/v1/chat/completions` (`seed`, `temperature`, `top_k`, `top_p`, `max_tokens`); RH.14 sends only temperature and max_tokens | `rust-harness/harness/src/server.rs::a_request_seed_overrides_the_server_default` and the `sampling_of` tests beside it |
-| Each of the six tools (`read`, `write`, `edit`, `bash`, `glob`, `todo`) executing as specified: the caps, the timeout, the single-match edit, the hidden-directory skip. Which tool a real-weights run calls is the model's choice, and RH.8 observed `write` and `read` alone | `rust-harness/harness/src/tools.rs` (`write_then_read_round_trips` through `todo_renders_numbered_list`) |
-| Subagent fork and interleave, the library half: fork without re-prefill and tool-generation overlap over the scripted model. The wired path is RH.40, blocked on implementation | `rust-harness/harness/tests/subagents.rs`, `rust-harness/harness/tests/tracing_spans.rs` |
 
 ## User surface (RHX)
 
@@ -8073,216 +7919,6 @@ passed in the library binary above it, but the transcript did not show it, so it
 re-run against the library alone, and the command above gained `--lib`.
 
 Status: VERIFIED 2026-09-13 by hand.
-
-## RHX.10 A tool call the rules do not decide asks, and the run says so first
-
-Implementation: `rust-harness/harness/src/permissions.rs`,
-`rust-harness/harness/src/main.rs` (`ask_stdin`, the `permissions.yaml` load),
-`rust-harness/harness/src/agent.rs`.
-
-Task mode reads `permissions.yaml` from the working directory; a call no rule matches, or
-every call when the file is absent, goes to `ask_stdin`, which prints
-`allow <tool> <target>? [y/N]` on stderr and reads one line. RH.8 ran the only rule set this
-campaign has ever executed, `tool: "*"` allow, and RH.37 met the prompt three times with
-nothing announcing it: three minutes into a run that had printed only prefill lines, the
-terminal stopped, and the operator had to work out that a base model had invented a `read`.
-The sandbox pins the rule semantics (`permissions.rs` unit tests) and the loop's recovery from
-a denial
-(`rust-harness/harness/tests/agent_e2e.rs::denied_tool_call_returns_to_the_model_and_the_loop_recovers`);
-what
-it cannot show is the prompt at a terminal, an answer typed at it, and a closed stdin.
-
-Since 2026-09-12 the run states its rule source before the loop starts:
-`Permissions: N rules from permissions.yaml (an unmatched call asks)` or
-`Permissions: no permissions.yaml, every tool call asks`
-(`rust-harness/harness/tests/session_status.rs`). The subject is E2B-it, which follows the
-tool contract; a base model's calls are invented and would make the answers meaningless.
-
-```bash
-set -o pipefail
-rm -rf /tmp/rhx10 && mkdir -p /tmp/rhx10 && cd /tmp/rhx10
-printf 'rules:\n  - tool: read\n    action: allow\n  - tool: bash\n    action: deny\n' \
-  > permissions.yaml
-printf 'hello\n' > hello.txt
-
-# 1. at the terminal: read is allowed silently, write matches no rule and asks.
-#    Answer n at the prompt.
-~/workspace/ai-experiments/rust-harness/target/release/harness \
-  --model /mnt/ai-data/models/hf/gemma-4-E2B-it --text-only \
-  "Read hello.txt, write its contents to copy.txt, then say done"
-echo "exit=$?"
-cat session.jsonl
-ls
-
-# 2. stdin closed: the same call resolves to a denial with no prompt and no wait
-rm -f session.jsonl session.kv copy.txt
-~/workspace/ai-experiments/rust-harness/target/release/harness \
-  --model /mnt/ai-data/models/hf/gemma-4-E2B-it --text-only \
-  "Read hello.txt, write its contents to copy.txt, then say done" </dev/null
-echo "exit=$?"
-grep -c 'permission denied' session.jsonl
-
-# 3. no file at all: the header says every call asks
-rm -f permissions.yaml session.jsonl session.kv
-~/workspace/ai-experiments/rust-harness/target/release/harness \
-  --model /mnt/ai-data/models/hf/gemma-4-E2B-it --text-only "say done" </dev/null
-echo "exit=$?"
-```
-
-Expected signal: steps 1 and 2 print `[INFO] Permissions: 2 rules from permissions.yaml (an
-unmatched call asks)` before `Model load:`; step 3 prints
-`[INFO] Permissions: no permissions.yaml, every tool call asks`. In step 1 the `read` produces
-no prompt and its result is a tool entry holding `hello`; the `write` stops the run at
-`allow write copy.txt? [y/N]` on stderr with the cursor on that line, and `n` puts
-`permission denied: write copy.txt` into the transcript as a tool entry, after which the model
-continues and `copy.txt` does not exist. Step 2 shows the same denial entry with no prompt
-printed and no pause. Whether E2B-it then says `done` or keeps trying is the model's business,
-not the harness's; the entry is about the three lines the harness prints and the file it does
-not write.
-
-Asserted by `tests/hardware/test_permissions.py`:
-
-| Expected signal | Test function |
-|-----------------|---------------|
-| `Permissions: 2 rules ...` once, after `Model load:` and before the first `Prefill:`; without a file, `no permissions.yaml, every tool call asks` in the same slot | `test_the_header_states_the_rules_between_load_and_first_prefill` |
-| The allowed `read` asks nothing and its tool entry holds `hello` | `test_an_allowed_read_asks_nothing_and_returns_the_file` |
-| `n` puts `permission denied: write copy.txt` in the transcript and `copy.txt` does not exist | `test_a_denied_write_leaves_a_denial_entry_and_no_file` |
-| `y` writes the file: tool entry `wrote 5 bytes to copy.txt`, `copy.txt` reads `hello` | `test_an_allowed_write_writes_the_file` |
-| Closed stdin: the same denial, no prompt printed, no wait | `test_closed_stdin_resolves_to_denial_without_waiting` |
-
-The test answers the prompt through a pipe where this entry answered at a terminal, and
-answers it both ways; it asserts the model made the `read` and `write` calls rather than
-tolerating their absence, so a run in which E2B-it stops making them fails instead of passing
-on an empty transcript.
-
-```bash
-cd ~/workspace/ai-experiments
-uv run pytest -m hw_full tests/hardware/test_permissions.py -v
-```
-
-Observed:
-
-```
-➜  rust-harness git:(rust-harness-ux-verification) ✗ set -o pipefail
-rm -rf /tmp/rhx10 && mkdir -p /tmp/rhx10 && cd /tmp/rhx10
-printf 'rules:\n  - tool: read\n    action: allow\n  - tool: bash\n    action: deny\n' \
-  > permissions.yaml
-printf 'hello\n' > hello.txt
-
-➜  rhx10 ~/workspace/ai-experiments/rust-harness/target/release/harness \
-  --model /mnt/ai-data/models/hf/gemma-4-E2B-it --text-only \
-  "Read hello.txt, write its contents to copy.txt, then say done"
-echo "exit=$?"
-cat session.jsonl
-ls
-[INFO] Model: /mnt/ai-data/models/hf/gemma-4-E2B-it hash=7ddcbbe752dcfbf6 layers=35
-[INFO] Weights: 8.62 GiB resident at bf16
-[INFO] Peak RSS after load: 9.50 GiB
-[INFO] KV cache: 131072 tokens, 1.52 GiB f32 resident (sliding layers capped at the window plus a batch of 64)
-[INFO] Rewind horizon: 208 tokens behind the tip once the window fills (compaction past it re-prefills)
-[INFO] Fold: dot=widen4 batch=64 threads=8
-[INFO] Sampling: seed=0 temperature=0.8 max_tokens=256
-[INFO] Build: 0.1.0 git unknown
-[INFO] Model load: 5.72 s
-[INFO] Permissions: 2 rules from permissions.yaml (an unmatched call asks)
-[INFO] Prefill: 261 tokens in 11.94 s (22 tok/s)
-[INFO] Prefill: 11 tokens in 0.54 s (21 tok/s)
-allow write copy.txt? [y/N] y
-[INFO] Prefill: 18 tokens in 0.88 s (20 tok/s)
-done
-[INFO] Session snapshot: 335 cached tokens at /tmp/rhx10/session.kv
-exit=0
-{"role":"user","content":"Read hello.txt, write its contents to copy.txt, then say done"}
-{"role":"model","content":"{\"tool\": \"read\", \"args\": {\"path\": \"hello.txt\"}}"}
-{"role":"tool","content":"hello\n"}
-{"role":"model","content":"{\"tool\": \"write\", \"args\": {\"path\": \"copy.txt\", \"content\": \"hello\"}}"}
-{"role":"tool","content":"wrote 5 bytes to copy.txt"}
-{"role":"model","content":"done"}
-copy.txt  hello.txt  permissions.yaml  session.jsonl  session.kv
-
-➜  rhx10 rm -f session.jsonl session.kv copy.txt
-~/workspace/ai-experiments/rust-harness/target/release/harness \
-  --model /mnt/ai-data/models/hf/gemma-4-E2B-it --text-only \
-  "Read hello.txt, write its contents to copy.txt, then say done" </dev/null
-echo "exit=$?"
-grep -c 'permission denied' session.jsonl
-[INFO] Model: /mnt/ai-data/models/hf/gemma-4-E2B-it hash=7ddcbbe752dcfbf6 layers=35
-[INFO] Weights: 8.62 GiB resident at bf16
-[INFO] Peak RSS after load: 9.51 GiB
-[INFO] KV cache: 131072 tokens, 1.52 GiB f32 resident (sliding layers capped at the window plus a batch of 64)
-[INFO] Rewind horizon: 208 tokens behind the tip once the window fills (compaction past it re-prefills)
-[INFO] Fold: dot=widen4 batch=64 threads=8
-[INFO] Sampling: seed=0 temperature=0.8 max_tokens=256
-[INFO] Build: 0.1.0 git unknown
-[INFO] Model load: 3.66 s
-[INFO] Permissions: 2 rules from permissions.yaml (an unmatched call asks)
-[INFO] Prefill: 261 tokens in 11.95 s (22 tok/s)
-[INFO] Prefill: 11 tokens in 0.54 s (20 tok/s)
-allow write copy.txt? [y/N] [INFO] Prefill: 17 tokens in 0.84 s (20 tok/s)
-I encountered a permission denied error when trying to write to `copy.txt`. Please ensure that the current directory has the necessary write permissions.
-
-[INFO] Session snapshot: 359 cached tokens at /tmp/rhx10/session.kv
-exit=0
-2
-
-➜  rhx10 rm -f permissions.yaml session.jsonl session.kv
-~/workspace/ai-experiments/rust-harness/target/release/harness \
-  --model /mnt/ai-data/models/hf/gemma-4-E2B-it --text-only "say done" </dev/null
-echo "exit=$?"
-[INFO] Model: /mnt/ai-data/models/hf/gemma-4-E2B-it hash=7ddcbbe752dcfbf6 layers=35
-[INFO] Weights: 8.62 GiB resident at bf16
-[INFO] Peak RSS after load: 9.51 GiB
-[INFO] KV cache: 131072 tokens, 1.52 GiB f32 resident (sliding layers capped at the window plus a batch of 64)
-[INFO] Rewind horizon: 208 tokens behind the tip once the window fills (compaction past it re-prefills)
-[INFO] Fold: dot=widen4 batch=64 threads=8
-[INFO] Sampling: seed=0 temperature=0.8 max_tokens=256
-[INFO] Build: 0.1.0 git unknown
-[INFO] Model load: 3.60 s
-[INFO] Permissions: no permissions.yaml, every tool call asks
-[INFO] Prefill: 247 tokens in 11.21 s (22 tok/s)
-done
-[INFO] Session snapshot: 251 cached tokens at /tmp/rhx10/session.kv
-exit=0
-```
-
-Run 2026-09-13. The three `Permissions:` lines are where the signal puts them, the `read`
-asked nothing and returned `hello`, and the `write` stopped the run at the prompt. Two
-departures from the expected signal. First, the operator answered the step 1 prompt `y`
-rather than `n`, so the terminal run observed the allow arm (`wrote 5 bytes to copy.txt`,
-`copy.txt` in `ls`) and the denial arm was observed in step 2 instead: `permission denied:
-write copy.txt` as a tool entry (the grep's 2 is that entry plus the model's prose echo of
-it) and no `copy.txt`. Both arms were seen once each, in the other step than assigned, and
-the entry did not re-run. Second, step 2 printed the prompt anyway: `allow write copy.txt?
-[y/N] [INFO] Prefill: 17 tokens ...` on one line, because `ask_stdin` wrote it without
-asking whether stdin was a terminal and the next status line landed on the unterminated
-prompt. The denial itself was right, from EOF. Filed as KB-74 and fixed the same day: the
-prompt is printed only to a terminal and the line is read either way, so a piped answer is
-honoured and a closed stdin denies silently. The gate test's closed-stdin run is what
-confirms it.
-
-The gate test then ran on the rebuilt binary:
-
-```
-➜  ai-experiments git:(rust-harness-ux-verification) ✗ cd ~/workspace/ai-experiments && git pull origin rust-harness-ux-verification
-cargo build --release -p harness --manifest-path rust-harness/Cargo.toml
-uv run pytest -m hw_full tests/hardware/test_permissions.py -v
-   Compiling harness v0.1.0 (/home/alejandro/workspace/ai-experiments/rust-harness/harness)
-    Finished `release` profile [optimized] target(s) in 2.17s
-collected 5 items
-
-tests/hardware/test_permissions.py::test_the_header_states_the_rules_between_load_and_first_prefill PASSED                                                                  [ 20%]
-tests/hardware/test_permissions.py::test_an_allowed_read_asks_nothing_and_returns_the_file PASSED                                                                           [ 40%]
-tests/hardware/test_permissions.py::test_a_denied_write_leaves_a_denial_entry_and_no_file PASSED                                                                            [ 60%]
-tests/hardware/test_permissions.py::test_an_allowed_write_writes_the_file PASSED                                                                                            [ 80%]
-tests/hardware/test_permissions.py::test_closed_stdin_resolves_to_denial_without_waiting PASSED                                                                             [100%]
-
-[TIER] full: torch present, the whole suite was in scope.
-========================================================================== 5 passed in 93.18s (0:01:33) ===========================================================================
-```
-
-Status: VERIFIED 2026-09-13 (gate-backed by `tests/hardware/test_permissions.py`, 5 passed
-on the workstation the same day), the two departures above recorded. The closed-stdin case
-passing on a real run is what closed KB-74.
 
 ## RHX.11 A resumed session says what it resumed
 

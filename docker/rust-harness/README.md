@@ -13,7 +13,7 @@ the source of truth; this directory is what that definition builds from.
 
 | File | Purpose |
 |------|---------|
-| `Dockerfile.rust-harness` | Reproducible build of the rust-harness binary (single-binary coding agent with the integrated CPU inference runtime). |
+| `Dockerfile.rust-harness` | Reproducible build of the rust-harness binary (prompt, chat and server over the integrated CPU inference runtime). |
 | `entrypoint.serve.sh` | Start the rust harness as an HTTP server. |
 
 <!-- inventory:build:end -->

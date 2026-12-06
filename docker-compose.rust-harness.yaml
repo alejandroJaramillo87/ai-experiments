@@ -5,7 +5,7 @@
 # `harness` is an interactive one-shot tool, and `harness-serve` is a daemon
 # exposing the OpenAI-shaped endpoint interp calls. Invoke via the Makefile:
 #   make harness-build
-#   make harness-run ARGS='--model /app/models/hf/<model> <task>'
+#   make harness-run ARGS='--model /app/models/hf/<model> <prompt>'
 #   make harness-chat ARGS='--model /app/models/hf/<model>'
 #   make harness-serve HARNESS_MODEL=/app/models/hf/<model>
 #   make harness-serve-down

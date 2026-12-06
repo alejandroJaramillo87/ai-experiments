@@ -3,14 +3,11 @@
  *
  * The harness appends transcript tokens; the session prefills only tokens
  * beyond the cached prefix. Divergence from the cached prefix truncates the
- * cache to the common prefix and re-prefills from there. Forking a session
- * is the spawn primitive for subagents: the child inherits the cached prefix
- * without re-prefilling it.
+ * cache to the common prefix and re-prefills from there.
  */
 
 use anyhow::Result;
 
-use super::grammar::{Grammar, Vocab};
 use super::model::{record::Selection, Logits, Model, Token};
 use super::sampler::Sampler;
 
@@ -278,35 +275,29 @@ impl Session {
     }
 
     /// Start a generation after syncing to `transcript`. The returned handle
-    /// advances one token per `step` call — the token-boundary yield point
-    /// the subagent interleaver schedules around.
-    pub fn begin_generation<'a>(
-        &'a mut self,
+    /// advances one token per `step` call and ends at `eos`.
+    pub fn begin_generation(
+        &mut self,
         transcript: &[Token],
-        vocab: &'a Vocab,
-        grammar: Option<&'a Grammar>,
-    ) -> Result<ActiveGeneration<'a>> {
+        eos: Token,
+    ) -> Result<ActiveGeneration<'_>> {
         anyhow::ensure!(!transcript.is_empty(), "generate on empty transcript");
         self.sync(transcript)?;
         self.ensure_tail_logits()?;
-        let state = grammar.map(|g| g.start());
         Ok(ActiveGeneration {
             session: self,
-            vocab,
-            grammar,
-            state,
+            eos,
             done: false,
         })
     }
 
     /// Generate after syncing to `transcript`. Each sampled token is fed back
     /// through a single-token prefill; `on_token` observes tokens as they are
-    /// produced (streaming seam). Grammar masking applies when provided.
+    /// produced (streaming seam).
     pub fn generate(
         &mut self,
         transcript: &[Token],
-        vocab: &Vocab,
-        grammar: Option<&Grammar>,
+        eos: Token,
         sampler: &mut Sampler,
         max_tokens: usize,
         mut on_token: impl FnMut(Token),
@@ -326,7 +317,7 @@ impl Session {
         let events = self.events.duplicate();
         let mut active = {
             let _span = events.phase("prefill");
-            self.begin_generation(transcript, vocab, grammar)?
+            self.begin_generation(transcript, eos)?
         };
         let _decode = events.phase("decode");
         let mut out = Vec::new();
@@ -467,29 +458,6 @@ impl Session {
         self.tail_logits = None; // ensure_tail_logits replays one token
         Ok(())
     }
-
-    /// Fork at the current boundary; the child pays no prefill for the prefix.
-    pub fn fork(&self) -> Result<Session> {
-        Ok(Session {
-            model: self.model.fork()?,
-            max_context: self.max_context,
-            tokens: self.tokens.clone(),
-            tail_logits: self.tail_logits.clone(),
-            // Deliberately not inherited. A fork exists to be advanced
-            // alongside its parent -- that is what the subagent interleaver
-            // does -- and `phase` records carry no session identity, so two
-            // sessions writing into one event file would produce overlapping
-            // prefill/decode pairs that no reader could attribute. Worse than
-            // absent: a `duration_s` covering a span another session's work
-            // was interleaved into is a wrong number rather than a missing
-            // one. The `agent.fork` tracing span already marks the boundary.
-            events: obs::EventSink::disabled(),
-            // A fork has prefilled nothing of its own yet. Inheriting the
-            // parent's figure would attribute its wait to a session that did
-            // not do the work.
-            last_prefill: Prefill::default(),
-        })
-    }
 }
 
 /// An in-progress generation. Each `step` samples one token and prefills it;
@@ -497,9 +465,7 @@ impl Session {
 /// the last completed token boundary — the cache stays valid.
 pub struct ActiveGeneration<'a> {
     session: &'a mut Session,
-    vocab: &'a Vocab,
-    grammar: Option<&'a Grammar>,
-    state: Option<crate::grammar::GrammarState>,
+    eos: Token,
     done: bool,
 }
 
@@ -512,18 +478,12 @@ impl ActiveGeneration<'_> {
             token = tracing::field::Empty
         );
         let _enter = span.enter();
-        // A triggered grammar whose turn is (or may still be) free text
-        // constrains nothing, so the per-vocabulary walk is skipped.
-        let mask = self.state.as_ref().and_then(|st| {
-            let g = self.grammar.expect("state implies grammar");
-            g.constrained(st).then(|| g.mask(st, self.vocab))
-        });
         let logits = self
             .session
             .tail_logits
             .as_ref()
             .expect("begin_generation established tail logits");
-        let tok = sampler.sample(logits, mask.as_deref())?;
+        let tok = sampler.sample(logits)?;
         span.record("token", tok);
         // Tell the model which token was chosen and where that left the
         // sampler. Every backend ignores this; the flight recorder writes it,
@@ -540,7 +500,7 @@ impl ActiveGeneration<'_> {
             token: tok,
             draws: sampler.draws(),
         })?;
-        if tok == self.vocab.eos() {
+        if tok == self.eos {
             self.done = true;
             return Ok(None);
         }
@@ -552,22 +512,8 @@ impl ActiveGeneration<'_> {
             "context budget of {} reached during generation",
             self.session.max_context
         );
-        // Compute the next grammar state without mutating, and commit it only
-        // after the prefill succeeds: a transient prefill error must not
-        // leave the state one token ahead of the cache for a retried step.
-        let next_state = match (self.grammar, self.state.as_ref()) {
-            (Some(g), Some(st)) => Some(
-                // Defense in depth: the mask already excludes illegal tokens.
-                g.advance_str(st, self.vocab.text(tok))
-                    .ok_or_else(|| anyhow::anyhow!("sampled grammar-illegal token"))?,
-            ),
-            _ => None,
-        };
         self.session.tail_logits = Some(self.session.model.prefill(&[tok])?);
         self.session.tokens.push(tok);
-        if let Some(st) = next_state {
-            self.state = Some(st);
-        }
         Ok(Some(tok))
     }
 }
@@ -578,12 +524,9 @@ mod tests {
     use crate::model::mock::MockModel;
     use crate::sampler::SamplingParams;
 
-    fn vocab() -> Vocab {
-        let mut tokens: Vec<String> = (b'a'..=b'z').map(|b| (b as char).to_string()).collect();
-        tokens.push("</s>".to_string());
-        let eos = (tokens.len() - 1) as u32;
-        Vocab::new(tokens, eos)
-    }
+    // 26 letters plus EOS, the vocabulary every scripted model here uses.
+    const VOCAB_LEN: usize = 27;
+    const EOS: u32 = 26;
 
     /// Script that deterministically emits `output` (token ids) after a
     /// prompt of length `start`, then EOS. Logits at position p select the
@@ -725,14 +668,13 @@ mod tests {
 
     #[test]
     fn generate_emits_scripted_tokens_until_eos() {
-        let v = vocab();
         let prompt = [0u32, 1, 2];
         let output = [7u32, 8, 9];
-        let script = script_emitting(v.len(), prompt.len(), &output, v.eos());
-        let mut s = Session::new(Box::new(MockModel::new(v.len(), script)), 4096).unwrap();
+        let script = script_emitting(VOCAB_LEN, prompt.len(), &output, EOS);
+        let mut s = Session::new(Box::new(MockModel::new(VOCAB_LEN, script)), 4096).unwrap();
         let mut streamed = Vec::new();
         let gen = s
-            .generate(&prompt, &v, None, &mut greedy(), 32, |t| streamed.push(t))
+            .generate(&prompt, EOS, &mut greedy(), 32, |t| streamed.push(t))
             .unwrap();
         assert_eq!(gen.tokens, output);
         assert!(gen.stopped_at_eos);
@@ -777,65 +719,23 @@ mod tests {
     }
 
     #[test]
-    fn retried_step_after_transient_prefill_error_stays_grammar_consistent() {
-        // Regression: the grammar state used to advance before the token's
-        // prefill, so a failed prefill left the state one token ahead and a
-        // retried step skipped a character of the skeleton.
-        let skeleton = r#"{"tool": "ab", "args": {}}"#;
-        let mut tokens: Vec<String> = skeleton
-            .chars()
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .map(|c| c.to_string())
-            .collect();
-        tokens.push("</s>".to_string());
-        let eos = (tokens.len() - 1) as u32;
-        let v = Vocab::new(tokens.clone(), eos);
-        let grammar = Grammar::compile(&crate::grammar::ToolSchema {
-            name: "ab".into(),
-            params: vec![],
-        });
-        // Uniform logits: the grammar mask forces the single legal token.
-        let script = vec![vec![1.0; v.len()]; 128];
-        let model = FlakyModel {
-            inner: MockModel::new(v.len(), script),
-            calls: 0,
-            fail_at: 6, // prompt prefill is call 1; fail mid-generation
-            commit_on_failure: 0,
-        };
-        let mut s = Session::new(Box::new(model), 4096).unwrap();
-        let mut active = s.begin_generation(&[0], &v, Some(&grammar)).unwrap();
-        let mut sampler = greedy();
-        let mut out = String::new();
-        loop {
-            match active.step(&mut sampler) {
-                Ok(Some(tok)) => out.push_str(&tokens[tok as usize]),
-                Ok(None) => break,
-                Err(e) => assert!(e.to_string().contains("transient prefill failure")),
-            }
-        }
-        assert_eq!(out, skeleton);
-    }
-
-    #[test]
     fn sync_after_a_prefill_committed_tokens_before_failing_matches_a_clean_run() {
         // Regression: a prefill that committed part of its batch before
         // erroring left the model cache ahead of the session's history, and
         // the retried sync prefilled the whole prompt on top of the orphaned
         // positions — every later logit came from the wrong position instead
         // of the retry either working or failing.
-        let v = vocab();
         let prompt = [0u32, 1, 2, 3, 4];
-        let script = script_emitting(v.len(), prompt.len(), &[7, 8], v.eos());
+        let script = script_emitting(VOCAB_LEN, prompt.len(), &[7, 8], EOS);
 
         let mut clean =
-            Session::new(Box::new(MockModel::new(v.len(), script.clone())), 4096).unwrap();
+            Session::new(Box::new(MockModel::new(VOCAB_LEN, script.clone())), 4096).unwrap();
         let expected = clean
-            .generate(&prompt, &v, None, &mut greedy(), 8, |_| {})
+            .generate(&prompt, EOS, &mut greedy(), 8, |_| {})
             .unwrap();
 
         let model = FlakyModel {
-            inner: MockModel::new(v.len(), script),
+            inner: MockModel::new(VOCAB_LEN, script),
             calls: 0,
             fail_at: 1,           // the prompt prefill
             commit_on_failure: 3, // three of the five tokens land anyway
@@ -845,9 +745,7 @@ mod tests {
         assert!(err.to_string().contains("prefill failure"), "{err}");
         assert_eq!(s.cached_len(), 0);
 
-        let gen = s
-            .generate(&prompt, &v, None, &mut greedy(), 8, |_| {})
-            .unwrap();
+        let gen = s.generate(&prompt, EOS, &mut greedy(), 8, |_| {}).unwrap();
         assert_eq!(gen, expected);
         assert_eq!(s.tail_logits, clean.tail_logits);
         assert_eq!(s.cached_len(), clean.cached_len());
@@ -860,18 +758,17 @@ mod tests {
         // session's history. Without reconciling, the next sync writes its
         // delta over the dropped position and generation silently continues
         // from logits one position early.
-        let v = vocab();
         let transcript = [0u32, 1, 2, 4, 5];
-        let script = script_emitting(v.len(), transcript.len(), &[7, 8], v.eos());
+        let script = script_emitting(VOCAB_LEN, transcript.len(), &[7, 8], EOS);
 
         let mut clean =
-            Session::new(Box::new(MockModel::new(v.len(), script.clone())), 4096).unwrap();
+            Session::new(Box::new(MockModel::new(VOCAB_LEN, script.clone())), 4096).unwrap();
         let expected = clean
-            .generate(&transcript, &v, None, &mut greedy(), 8, |_| {})
+            .generate(&transcript, EOS, &mut greedy(), 8, |_| {})
             .unwrap();
 
         let model = FlakyModel {
-            inner: MockModel::new(v.len(), script),
+            inner: MockModel::new(VOCAB_LEN, script),
             calls: 0,
             fail_at: 2, // the tail replay, not the prompt prefill
             commit_on_failure: 0,
@@ -882,14 +779,11 @@ mod tests {
         // generation has to replay the final token — the failing prefill.
         s.sync(&[0, 1, 2]).unwrap();
         // ActiveGeneration is not Debug; discard the Ok arm to unwrap_err.
-        let err = s
-            .begin_generation(&[0, 1, 2], &v, None)
-            .map(|_| ())
-            .unwrap_err();
+        let err = s.begin_generation(&[0, 1, 2], EOS).map(|_| ()).unwrap_err();
         assert!(err.to_string().contains("prefill failure"), "{err}");
 
         let gen = s
-            .generate(&transcript, &v, None, &mut greedy(), 8, |_| {})
+            .generate(&transcript, EOS, &mut greedy(), 8, |_| {})
             .unwrap();
         assert_eq!(gen, expected);
         assert_eq!(s.tail_logits, clean.tail_logits);
@@ -898,29 +792,24 @@ mod tests {
 
     #[test]
     fn generate_respects_max_tokens() {
-        let v = vocab();
         // Script always points at token 3; no EOS in range.
-        let mut always = vec![vec![0.0; v.len()]; 64];
+        let mut always = vec![vec![0.0; VOCAB_LEN]; 64];
         for l in always.iter_mut() {
             l[3] = 1.0;
         }
-        let mut s = Session::new(Box::new(MockModel::new(v.len(), always)), 4096).unwrap();
-        let gen = s
-            .generate(&[0, 1], &v, None, &mut greedy(), 4, |_| {})
-            .unwrap();
+        let mut s = Session::new(Box::new(MockModel::new(VOCAB_LEN, always)), 4096).unwrap();
+        let gen = s.generate(&[0, 1], EOS, &mut greedy(), 4, |_| {}).unwrap();
         assert_eq!(gen.tokens, vec![3, 3, 3, 3]);
         assert!(!gen.stopped_at_eos);
     }
 
     #[test]
     fn second_turn_prefills_only_the_appended_delta() {
-        let v = vocab();
         let prompt = [0u32, 1, 2];
         let output = [7u32];
-        let script = script_emitting(v.len(), prompt.len(), &output, v.eos());
-        let mut s = Session::new(Box::new(MockModel::new(v.len(), script)), 4096).unwrap();
-        s.generate(&prompt, &v, None, &mut greedy(), 8, |_| {})
-            .unwrap();
+        let script = script_emitting(VOCAB_LEN, prompt.len(), &output, EOS);
+        let mut s = Session::new(Box::new(MockModel::new(VOCAB_LEN, script)), 4096).unwrap();
+        s.generate(&prompt, EOS, &mut greedy(), 8, |_| {}).unwrap();
         let len_after_turn1 = s.cached_len();
         // Turn 2 transcript: everything so far plus a two-token user delta.
         let mut transcript: Vec<u32> = prompt.to_vec();
@@ -932,13 +821,12 @@ mod tests {
 
     #[test]
     fn begin_generation_reuses_sync_logits_without_a_replay_prefill() {
-        let v = vocab();
         let prompt = [0u32, 1, 2];
-        let script = script_emitting(v.len(), prompt.len(), &[7], v.eos());
-        let mock = MockModel::new(v.len(), script);
+        let script = script_emitting(VOCAB_LEN, prompt.len(), &[7], EOS);
+        let mock = MockModel::new(VOCAB_LEN, script);
         let recorder = mock.recorder();
         let mut s = Session::new(Box::new(mock), 4096).unwrap();
-        s.begin_generation(&prompt, &v, None).unwrap();
+        s.begin_generation(&prompt, EOS).unwrap();
         // Only the 3-token prompt prefill; no truncate-and-replay of the tail.
         assert_eq!(recorder.total_prefilled(), 3);
     }
@@ -953,11 +841,10 @@ mod tests {
 
     #[test]
     fn step_after_eos_is_an_error() {
-        let v = vocab();
         let prompt = [0u32, 1];
-        let script = script_emitting(v.len(), prompt.len(), &[], v.eos());
-        let mut s = Session::new(Box::new(MockModel::new(v.len(), script)), 4096).unwrap();
-        let mut active = s.begin_generation(&prompt, &v, None).unwrap();
+        let script = script_emitting(VOCAB_LEN, prompt.len(), &[], EOS);
+        let mut s = Session::new(Box::new(MockModel::new(VOCAB_LEN, script)), 4096).unwrap();
+        let mut active = s.begin_generation(&prompt, EOS).unwrap();
         let mut sampler = greedy();
         assert_eq!(active.step(&mut sampler).unwrap(), None);
         assert!(active.step(&mut sampler).is_err());
@@ -965,13 +852,10 @@ mod tests {
 
     #[test]
     fn max_tokens_zero_generates_nothing() {
-        let v = vocab();
         let prompt = [0u32, 1];
-        let script = script_emitting(v.len(), prompt.len(), &[5], v.eos());
-        let mut s = Session::new(Box::new(MockModel::new(v.len(), script)), 4096).unwrap();
-        let gen = s
-            .generate(&prompt, &v, None, &mut greedy(), 0, |_| {})
-            .unwrap();
+        let script = script_emitting(VOCAB_LEN, prompt.len(), &[5], EOS);
+        let mut s = Session::new(Box::new(MockModel::new(VOCAB_LEN, script)), 4096).unwrap();
+        let gen = s.generate(&prompt, EOS, &mut greedy(), 0, |_| {}).unwrap();
         assert_eq!(gen.tokens, Vec::<u32>::new());
         assert!(!gen.stopped_at_eos);
     }
@@ -988,15 +872,14 @@ mod tests {
 
     #[test]
     fn generation_stops_with_an_error_at_the_context_budget() {
-        let v = vocab();
         // Script always points at token 3; no EOS in range.
-        let mut always = vec![vec![0.0; v.len()]; 16];
+        let mut always = vec![vec![0.0; VOCAB_LEN]; 16];
         for l in always.iter_mut() {
             l[3] = 1.0;
         }
-        let mut s = Session::new(Box::new(MockModel::new(v.len(), always)), 4).unwrap();
+        let mut s = Session::new(Box::new(MockModel::new(VOCAB_LEN, always)), 4).unwrap();
         let err = s
-            .generate(&[0, 1], &v, None, &mut greedy(), 32, |_| {})
+            .generate(&[0, 1], EOS, &mut greedy(), 32, |_| {})
             .unwrap_err();
         assert!(err.to_string().contains("during generation"), "{err}");
     }
@@ -1153,99 +1036,5 @@ mod tests {
         // the common prefix and prefills only from the divergence point.
         assert_eq!(restored.sync(&[1, 2, 9, 9]).unwrap(), 2);
         assert_eq!(restored.cached_len(), 4);
-    }
-
-    #[test]
-    fn generation_under_a_grammar_yields_schema_valid_json() {
-        use crate::grammar::{Grammar, ParamType, ToolSchema};
-        // Character-level vocab covering the skeleton plus value chars.
-        let mut tokens: Vec<String> = "{}\"argstol: ,ping123"
-            .chars()
-            .map(|c| c.to_string())
-            .collect();
-        tokens.push("</s>".to_string());
-        let eos = (tokens.len() - 1) as u32;
-        let v = Vocab::new(tokens, eos);
-        let grammar = Grammar::compile(&ToolSchema {
-            name: "ping".into(),
-            params: vec![("n".into(), ParamType::Int)],
-        });
-        // Flat positive logits: the mask alone steers the walk.
-        let script = vec![vec![1.0; v.len()]; 512];
-        let mut s = Session::new(Box::new(MockModel::new(v.len(), script)), 4096).unwrap();
-        let mut sampler = Sampler::new(SamplingParams {
-            temperature: 1.0,
-            top_p: 1.0,
-            top_k: None,
-            seed: 5,
-        });
-        let gen = s
-            .generate(&[0, 1], &v, Some(&grammar), &mut sampler, 256, |_| {})
-            .unwrap();
-        assert!(gen.stopped_at_eos, "grammar walk must reach completion");
-        let text: String = gen.tokens.iter().map(|&t| v.text(t)).collect();
-        let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(parsed["tool"], "ping");
-        assert!(parsed["args"]["n"].is_number());
-    }
-
-    #[test]
-    fn a_triggered_grammar_leaves_a_prose_turn_unconstrained_and_holds_a_call_to_one_object() {
-        use crate::grammar::{Grammar, ParamType, ToolSchema};
-        let mut tokens: Vec<String> = "{}\"argstol: ,pingx"
-            .chars()
-            .map(|c| c.to_string())
-            .collect();
-        tokens.push("</s>".to_string());
-        let eos = (tokens.len() - 1) as u32;
-        let v = Vocab::new(tokens, eos);
-        let grammar = Grammar::compile(&ToolSchema {
-            name: "ping".into(),
-            params: vec![("n".into(), ParamType::String)],
-        })
-        .triggered();
-        let idx = |s: &str| v.iter().position(|t| t == s).unwrap();
-        // Greedy sampling follows the script exactly where the mask allows.
-        let mut params = SamplingParams {
-            temperature: 0.0,
-            top_p: 1.0,
-            top_k: None,
-            seed: 0,
-        };
-        let peak = |t: usize, n: usize| {
-            let mut row = vec![0.0f32; n];
-            row[t] = 10.0;
-            row
-        };
-
-        // Prose opening: `x` then a `{` that would open a call is left free.
-        let mut script: Vec<Vec<f32>> = vec![peak(idx("x"), v.len()), peak(idx("{"), v.len())];
-        script.push(peak(eos as usize, v.len()));
-        let mut s = Session::new(Box::new(MockModel::new(v.len(), script)), 4096).unwrap();
-        let mut sampler = Sampler::new(params);
-        let gen = s
-            .generate(&[0], &v, Some(&grammar), &mut sampler, 16, |_| {})
-            .unwrap();
-        let text: String = gen.tokens.iter().map(|&t| v.text(t)).collect();
-        assert_eq!(text, "x{", "free text must pass through untouched");
-        assert!(gen.stopped_at_eos);
-
-        // Skeleton opening: after `{` the script wants a quote at every
-        // step, the mask forces the skeleton around an empty string value,
-        // and after the closing brace only EOS is legal.
-        let mut script = vec![peak(idx("{"), v.len())];
-        script.extend(std::iter::repeat_n(peak(idx("\""), v.len()), 64));
-        let mut s = Session::new(Box::new(MockModel::new(v.len(), script)), 4096).unwrap();
-        params.seed = 1;
-        let mut sampler = Sampler::new(params);
-        let gen = s
-            .generate(&[0], &v, Some(&grammar), &mut sampler, 64, |_| {})
-            .unwrap();
-        assert!(gen.stopped_at_eos, "call must end at EOS, not the budget");
-        let text: String = gen.tokens.iter().map(|&t| v.text(t)).collect();
-        let parsed: serde_json::Value =
-            serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
-        assert_eq!(parsed["tool"], "ping", "{text}");
-        assert!(parsed["args"]["n"].is_string(), "{text}");
     }
 }

@@ -1477,8 +1477,8 @@ pub struct CpuModel {
     /// None on construction and after fork (a `Box<dyn Tap>` cannot be
     /// cloned); absent taps cost one branch per layer.
     tap: Option<Box<dyn Tap>>,
-    /// Steering carries across forks: a steered agent's subagents serve
-    /// the same steered model.
+    /// Steering carries across forks: the child serves the same steered
+    /// model.
     control: Option<Arc<ControlVector>>,
     /// Width of the row split in `par_rows`. Defaulted from the machine and
     /// carried across forks. Not a numerics parameter: see `par_rows`.
@@ -2221,7 +2221,7 @@ fn rms_norm_scaleless_in_place(x: &mut [f32], eps: f32) {
 /// Tanh-approximated GELU, the Gemma activation.
 fn gelu(x: f32) -> f32 {
     const SQRT_2_OVER_PI: f32 = 0.797_884_6;
-    0.5 * x * (1.0 + (SQRT_2_OVER_PI * (x + 0.044715 * x * x * x)).tanh())
+    0.5 * x * (1.0 + crate::fmath::tanh(SQRT_2_OVER_PI * (x + 0.044715 * x * x * x)))
 }
 
 /// Per-pair RoPE frequencies, `freq_base^(-2j/head_dim)` for `j` in
@@ -2249,7 +2249,7 @@ fn gelu(x: f32) -> f32 {
 fn rope_frequencies(head_dim: usize, freq_base: f32, divisors: Option<&[f32]>) -> Vec<f32> {
     (0..head_dim / 2)
         .map(|j| {
-            let freq = freq_base.powf(-2.0 * j as f32 / head_dim as f32);
+            let freq = crate::fmath::powf(freq_base, -2.0 * j as f32 / head_dim as f32);
             match divisors {
                 Some(d) => freq / d[j],
                 None => freq,
@@ -2264,7 +2264,7 @@ fn rope(head: &mut [f32], position: usize, freqs: &[f32]) {
     let half = head.len() / 2;
     for j in 0..half {
         let angle = position as f32 * freqs[j];
-        let (sin, cos) = angle.sin_cos();
+        let (sin, cos) = crate::fmath::sin_cos(angle);
         let (a, b) = (head[j], head[j + half]);
         head[j] = a * cos - b * sin;
         head[j + half] = a * sin + b * cos;
@@ -2275,7 +2275,7 @@ fn softmax_in_place(scores: &mut [f32]) {
     let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
     let mut total = 0.0;
     for s in scores.iter_mut() {
-        *s = (*s - max).exp();
+        *s = crate::fmath::exp(*s - max);
         total += *s;
     }
     for s in scores.iter_mut() {
@@ -3276,7 +3276,7 @@ impl CpuModel {
                 threads,
                 dot,
                 |logit| match c.logit_softcap {
-                    Some(cap) => (logit / cap).tanh() * cap,
+                    Some(cap) => crate::fmath::tanh(logit / cap) * cap,
                     None => logit,
                 },
             );
@@ -4460,7 +4460,7 @@ mod tests {
             assert_eq!(table.len(), head_dim / 2);
             assert_eq!(table[0], 1.0, "pair 0 rotates at the position itself");
             for (j, f) in table.iter().enumerate() {
-                let inline = base.powf(-2.0 * j as f32 / head_dim as f32);
+                let inline = crate::fmath::powf(base, -2.0 * j as f32 / head_dim as f32);
                 assert_eq!(
                     f.to_bits(),
                     inline.to_bits(),
@@ -4498,7 +4498,7 @@ mod tests {
         // reproducing that residual instead of rounding it away is the point.
         for (j, f) in table.iter().enumerate().skip(64) {
             assert!(*f > 0.0, "pair {j} divided to zero, losing the residual");
-            let (sin, cos) = (131_072.0f32 * f).sin_cos();
+            let (sin, cos) = crate::fmath::sin_cos(131_072.0f32 * f);
             assert_eq!(cos, 1.0, "pair {j} cos {cos}");
             assert_eq!(
                 sin,
@@ -5016,7 +5016,7 @@ mod tests {
         let mut moved = 0;
         for (position, (a, b)) in plain.iter().zip(&capped).enumerate() {
             for (t, (raw, got)) in a.0.iter().zip(&b.0).enumerate() {
-                let want = (raw / cap).tanh() * cap;
+                let want = crate::fmath::tanh(raw / cap) * cap;
                 assert_eq!(
                     got.to_bits(),
                     want.to_bits(),

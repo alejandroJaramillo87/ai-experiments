@@ -1,16 +1,14 @@
 /*
- * session_status — the two startup lines a run prints about the directory it
- * starts in: where its tool permissions come from, and whether it resumed a
- * transcript.
+ * session_status — the startup line a run prints when the directory it
+ * starts in already holds a transcript.
  *
- * Both exist because RH.37 (docs/verification/rust-harness/rust-harness.md)
- * ran three task runs that each stopped at an unannounced `[y/N]` prompt and
+ * It exists because RH.37 (docs/verification/rust-harness/rust-harness.md)
  * re-prefilled a prior run's transcript with nothing on the terminal to say
- * so. The harness reads `permissions.yaml` and `session.jsonl` from the
- * working directory silently, which is the right behaviour for a session
- * and the wrong one for an operator who did not know a session was there.
+ * so. The harness reads `session.jsonl` from the working directory silently,
+ * which is the right behaviour for a session and the wrong one for an
+ * operator who did not know a session was there.
  *
- * Spawned as a process, like `status_streams.rs`, because the lines are
+ * Spawned as a process, like `status_streams.rs`, because the line is
  * `main.rs`'s and not the library's.
  */
 
@@ -23,11 +21,8 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
-/// One task run over the fixture in `cwd`, records under a scratch log root.
-///
-/// stdin is closed so an Ask decision, should the fixture emit a tool call,
-/// resolves to a denial rather than blocking on the test runner's terminal.
-fn run_a_task(cwd: &Path, logs: &Path) -> Output {
+/// One prompt run over the fixture in `cwd`, records under a scratch log root.
+fn run_a_prompt(cwd: &Path, logs: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_harness"))
         .args([
             "--model".as_ref(),
@@ -50,40 +45,10 @@ fn stderr(out: &Output) -> String {
 }
 
 #[test]
-fn a_run_without_a_permissions_file_says_every_call_will_ask() {
-    let cwd = tempfile::tempdir().unwrap();
-    let logs = tempfile::tempdir().unwrap();
-    let out = run_a_task(cwd.path(), logs.path());
-    let err = stderr(&out);
-    assert!(
-        err.contains("[INFO] Permissions: no permissions.yaml, every tool call asks"),
-        "{err}"
-    );
-}
-
-#[test]
-fn a_run_with_a_permissions_file_counts_its_rules() {
-    let cwd = tempfile::tempdir().unwrap();
-    let logs = tempfile::tempdir().unwrap();
-    std::fs::write(
-        cwd.path().join("permissions.yaml"),
-        "rules:\n  - tool: read\n    action: allow\n  - tool: \"*\"\n    action: deny\n",
-    )
-    .unwrap();
-    let out = run_a_task(cwd.path(), logs.path());
-    let err = stderr(&out);
-    assert!(
-        err.contains("[INFO] Permissions: 2 rules from permissions.yaml"),
-        "{err}"
-    );
-    assert!(!err.contains("every tool call asks"), "{err}");
-}
-
-#[test]
 fn a_second_run_in_the_same_directory_says_what_it_resumed() {
     let cwd = tempfile::tempdir().unwrap();
     let logs = tempfile::tempdir().unwrap();
-    let first = stderr(&run_a_task(cwd.path(), logs.path()));
+    let first = stderr(&run_a_prompt(cwd.path(), logs.path()));
     assert!(
         !first.contains("Session: resumed"),
         "a fresh directory reported a resume: {first}"
@@ -98,7 +63,7 @@ fn a_second_run_in_the_same_directory_says_what_it_resumed() {
         "the first run wrote {entries} transcript entries"
     );
 
-    let second = stderr(&run_a_task(cwd.path(), logs.path()));
+    let second = stderr(&run_a_prompt(cwd.path(), logs.path()));
     let want = format!(
         "[INFO] Session: resumed {entries} entries from {}",
         cwd.path().join("session.jsonl").display()

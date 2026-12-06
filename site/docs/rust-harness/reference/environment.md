@@ -34,9 +34,8 @@ These are not environment variables but they configure a run in the same way, by
 
 | File | Read by | Effect |
 |------|---------|--------|
-| `permissions.yaml` | `harness` in task mode | The tool permission rules; absent means every call asks. See [permissions.yaml](permissions-yaml.md) |
-| `HARNESS.md` | `harness` in task and chat mode | Persistent memory, rendered as a leading turn of the prompt and never written to the transcript |
-| `session.jsonl` | `harness` in task and chat mode | The transcript, appended and resumed |
-| `session.kv` | `harness` in task and chat mode | The KV snapshot, restored at start and written on clean exit |
+| `HARNESS.md` | `harness` answering a prompt or in chat mode | Persistent memory, rendered as a leading system turn of the prompt and never written to the transcript |
+| `session.jsonl` | `harness` answering a prompt or in chat mode | The transcript, appended and resumed |
+| `session.kv` | `harness` answering a prompt or in chat mode | The KV snapshot, restored at start and written on clean exit |
 
 The working directory is the directory the harness was started in.

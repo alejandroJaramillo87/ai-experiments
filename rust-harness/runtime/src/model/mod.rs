@@ -1,7 +1,7 @@
 /*
  * model — the seam between the harness stack and the forward pass.
  *
- * Everything above this trait (sessions, sampler, grammar, scheduler, KV
+ * Everything above this trait (sessions, sampler, KV
  * bookkeeping) is written against it and tested with the scripted `MockModel`.
  * The real Gemma 4 E4B backend implements the same trait behind the `cuda`
  * feature.
@@ -107,7 +107,7 @@ pub trait Model: Send {
 
     /// Fork at the current cache boundary. The child starts with the parent's
     /// full cached prefix and pays no prefill for it; subsequent state is
-    /// independent. Basis of subagent spawn.
+    /// independent.
     fn fork(&self) -> Result<Box<dyn Model>>;
 
     /// Note which token a sampler chose at `selection.position`, and where

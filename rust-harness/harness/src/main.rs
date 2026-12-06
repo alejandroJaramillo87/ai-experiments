@@ -1,8 +1,9 @@
 /*
- * harness — single-binary local coding agent.
+ * harness — run a local Gemma 4 checkpoint: one prompt, a chat, or a server.
  *
- * Wires the full stack: permissions from permissions.yaml, a durable JSONL
- * transcript, the agent loop, and a SessionGenerator over the runtime. The
+ * Wires the full stack: a durable JSONL transcript, the three modes, and a
+ * SessionGenerator over the runtime, with the control vector, probe monitor
+ * and capture hooks the interp tier uses installed on the model. The
  * generator runs the hand-rolled CPU backend against the checkpoint passed
  * via --model; the cuda backend (phase A) will slot in at the same seam.
  */
@@ -17,46 +18,9 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result};
 
-use harness::agent::Agent;
 use harness::generator::SessionGenerator;
 use harness::interplog::{InterpLog, MonitorHandle};
-use harness::permissions::Permissions;
-use harness::tools::ToolCall;
 use harness::transcript::Transcript;
-
-/// Interactive Ask resolution: prompt on stderr, read one line from stdin.
-///
-/// The one stderr write in this binary that does not go through
-/// `runtime::status`. A prompt is not a status line: it must leave the cursor
-/// on the same line for the answer, and `status` has no emitter that omits the
-/// newline -- deliberately, since a tag whose line never ends is unparseable.
-///
-/// The line is read whether or not stdin is a terminal: a closed stdin ends
-/// at EOF and denies, and an answer fed through a pipe is honoured. Only the
-/// prompt is conditional; see `ask_prompt`.
-fn ask_stdin(call: &ToolCall) -> bool {
-    if let Some(prompt) = ask_prompt(call, std::io::stdin().is_terminal()) {
-        eprint!("{prompt}");
-        let _ = std::io::stderr().flush();
-    }
-    let mut line = String::new();
-    if std::io::stdin().read_line(&mut line).is_err() {
-        return false;
-    }
-    matches!(line.trim(), "y" | "yes")
-}
-
-/// The prompt to print for an Ask, or nothing when no one is there to read it.
-///
-/// RHX.10 (2026-09-13, KB-74) ran the harness with stdin closed and stderr
-/// showed `allow write copy.txt? [y/N] [INFO] Prefill: 17 tokens ...` on one
-/// line: the prompt went to a stream nobody would answer and, having no
-/// newline, the next status line landed on it. A prompt is a question to a
-/// person; with stdin not a terminal there is no person, so none is printed
-/// and the read below resolves the call from EOF or from a piped answer.
-fn ask_prompt(call: &ToolCall, interactive: bool) -> Option<String> {
-    interactive.then(|| format!("allow {} {}? [y/N] ", call.name(), call.target()))
-}
 
 /// The forward-pass record a run accumulates, when one was asked for.
 ///
@@ -611,14 +575,6 @@ fn run(
     let mut generator = generator
         .observing_metrics(run_log.metrics_sink())
         .observing_phases(run_log.event_sink());
-    if !chat && serve.is_none() {
-        // Task mode is the one path with a tool loop to hand a call to. The
-        // grammar is triggered, so a plain-text final answer stays possible;
-        // what it rules out is a second call or trailing prose after one.
-        generator = generator.with_tool_grammar(
-            runtime::grammar::Grammar::compile_many(&harness::tools::schemas()).triggered(),
-        );
-    }
     // Started here rather than in `build_generator`, which does not own the
     // handle the artifact is written from.
     let alignment = alignment_out.map(|_| generator.record_alignment());
@@ -627,7 +583,7 @@ fn run(
     let result = if let Some(port) = serve {
         // Serve mode: the OpenAI-shaped endpoint the interp pipeline calls.
         // The control vector and probe monitor are already installed on the
-        // model, so a served request runs through the same taps a task does.
+        // model, so a served request runs through the same taps a prompt does.
         //
         // This blocks until the process is signalled, so the end-of-run
         // bookkeeping below is unreachable in this mode. That is why
@@ -673,7 +629,7 @@ fn run(
         );
         return harness::server::serve(listener, state);
     } else if chat {
-        // Chat mode: REPL over the generator, no tools or permissions. The
+        // Chat mode: REPL over the generator. The
         // probe monitor and control vector are already installed on the
         // model, so interp flags apply to chat turns unchanged.
         let mut transcript = transcript;
@@ -693,46 +649,16 @@ fn run(
             String::new()
         })
     } else {
-        let permissions = match std::fs::read_to_string(root.join("permissions.yaml")) {
-            Ok(yaml) => {
-                let p = Permissions::from_yaml(&yaml).context("permissions.yaml")?;
-                runtime::status::info(&format!(
-                    "Permissions: {} rules from permissions.yaml (an unmatched call asks)",
-                    p.rule_count()
-                ));
-                p
-            }
-            // No config: every call goes through the interactive Ask path,
-            // and the run says so up front. The prompt otherwise appears
-            // mid-run with nothing announcing it, and a run waiting on it
-            // reads as a hang.
-            Err(_) => {
-                runtime::status::info("Permissions: no permissions.yaml, every tool call asks");
-                Permissions::from_yaml("rules: []").expect("empty rule set")
-            }
-        };
-        let mut agent = Agent::new(
-            root.to_path_buf(),
-            permissions,
-            transcript,
+        // Positional text: one user turn through the same transcript and
+        // template a chat uses, with the reply as the run's stdout.
+        let mut transcript = transcript;
+        harness::chat::run_prompt(
+            &mut generator,
+            &mut transcript,
             memory.as_deref(),
-        );
-        agent.compact_at = compact_at;
-        agent
-            .run_task(&mut generator, task, 64, ask_stdin)
-            // The remedy names the checkpoint, which the agent never sees, so
-            // it is attached here rather than raised in the loop.
-            .map_err(|e| {
-                match (
-                    e.downcast_ref::<harness::agent::TurnBudgetExhausted>(),
-                    model,
-                ) {
-                    (Some(t), Some(model)) => anyhow::Error::msg(
-                        harness::actionable::no_final_answer(t.turns, model, text_only),
-                    ),
-                    _ => e,
-                }
-            })
+            compact_at,
+            task,
+        )
     };
     if let Ok(answer) = &result {
         // The answer is the task's product: print it before the persistence
@@ -825,8 +751,8 @@ fn main() -> ExitCode {
     // not a run -- and matching the usage errors below, which likewise return
     // before RunLog::begin.
     //
-    // Only the region before `--` is scanned, so a task containing the word
-    // --help is still a task.
+    // Only the region before `--` is scanned, so a prompt containing the word
+    // --help is still a prompt.
     let meta: Vec<&String> = args.iter().take_while(|a| *a != "--").collect();
     if meta.iter().any(|a| *a == "--help" || *a == "-h") {
         println!("{}", harness::cli::help());
@@ -1026,8 +952,8 @@ fn main() -> ExitCode {
     let status = given("--status");
     let deep = given("--deep");
     // --serve <port>: the OpenAI-shaped endpoint on loopback instead of a
-    // task or a REPL. Mutually exclusive with both, and like --chat it takes
-    // no positional task text.
+    // prompt or a REPL. Mutually exclusive with both, and like --chat it takes
+    // no positional text.
     let serve = match serve_arg {
         Some(v) => match v.to_string_lossy().parse::<u16>() {
             Ok(p) if p >= 1 => Some(p),
@@ -1086,7 +1012,7 @@ fn main() -> ExitCode {
             runtime::status::warn(&message);
         }
     }
-    // A task is positional text; the three flag modes take none. Exactly one
+    // A prompt is positional text; the three flag modes take none. Exactly one
     // of the four must be selected.
     if args.is_empty() != (chat || serve.is_some() || status) {
         runtime::status::plain(&harness::cli::usage());
@@ -1215,20 +1141,6 @@ mod tests {
 
     // The model-identity and control-vector-manifest tests moved to
     // `harness::preflight` with the functions they cover, unmodified.
-
-    #[test]
-    fn the_ask_prompt_is_printed_only_to_a_terminal() {
-        let call = ToolCall::Write {
-            path: "copy.txt".into(),
-            content: "hello".into(),
-        };
-        assert_eq!(
-            ask_prompt(&call, true).as_deref(),
-            Some("allow write copy.txt? [y/N] ")
-        );
-        // KB-74: a pipe or a closed stdin has no reader for the question.
-        assert_eq!(ask_prompt(&call, false), None);
-    }
 
     #[test]
     fn a_probe_report_failure_warns_and_leaves_a_completed_task_completed() {

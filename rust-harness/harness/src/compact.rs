@@ -16,12 +16,12 @@
 
 use anyhow::{Context, Result};
 
-use crate::agent::Generator;
+use crate::generator::Generator;
 use crate::template::{render_entry, MODEL_TURN_OPEN};
 use crate::transcript::{Entry, Role, Transcript};
 
 /// Effective entries always kept at the head: the opening turn that states
-/// the task (agent mode) or starts the conversation (chat mode).
+/// the request and starts the conversation.
 pub const KEEP_PREFIX: usize = 1;
 /// Most recent effective entries always kept verbatim.
 pub const KEEP_LAST: usize = 4;

@@ -9,7 +9,7 @@ harness-build: ## Build the rust-harness image (pinned toolchain, cargo --locked
 	docker compose -f $(HARNESS_COMPOSE) build
 	@echo "$(GREEN)rust-harness image built.$(RESET)"
 
-harness-run: ## Run a one-shot harness task in the container (ARGS='--model /app/models/... <task>')
+harness-run: ## Answer one prompt in the container (ARGS='--model /app/models/... <prompt>')
 	@mkdir -p sessions/rust-harness
 	docker compose -f $(HARNESS_COMPOSE) run --rm harness $(ARGS)
 

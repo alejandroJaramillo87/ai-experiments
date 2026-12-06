@@ -1160,6 +1160,69 @@ RETIRED: dict[str, tuple[str, str]] = {
         "tests/docs/test_gen_inventory.py",
         "renamed with the generator on 2026-09-20",
     ),
+    # The coding agent left the rust harness on 2026-12-06: the tool loop, its
+    # permission rules, subagents and grammar-constrained decoding. Positional
+    # text is one prompt through the chat template.
+    "harness/src/agent.rs": (
+        "rust-harness/harness/src/chat.rs (run_prompt)",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "harness/src/tools.rs": (
+        "nothing",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "harness/src/permissions.rs": (
+        "nothing",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "harness/src/subagents.rs": (
+        "nothing",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "harness/src/stream.rs": (
+        "nothing",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "harness/src/util.rs": (
+        "nothing",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "runtime/src/grammar.rs": (
+        "nothing",
+        "grammar-constrained decoding left the runtime with the tool loop on 2026-12-06",
+    ),
+    "agent_e2e.rs": (
+        "rust-harness/harness/tests/generator_e2e.rs",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "harness/tests/subagents.rs": (
+        "nothing",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "runtime/tests/grammar.rs": (
+        "nothing",
+        "the tests left with runtime/src/grammar.rs on 2026-12-06",
+    ),
+    "runtime/tests/fork.rs": (
+        "rust-harness/runtime/tests/long_context.rs",
+        "Session::fork left with subagents on 2026-12-06; the backend fork is still tested",
+    ),
+    "test_permissions.py": (
+        "nothing",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "first-agent-session.md": (
+        "site/docs/rust-harness/getting-started/first-run.md",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "guides/agent-session.md": (
+        "site/docs/rust-harness/guides/sessions.md",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
+    "permissions-yaml.md": (
+        "nothing",
+        "the coding agent loop left the rust harness on 2026-12-06; it answers one prompt, chats or serves",
+    ),
 }
 
 # Runbook entry ids became slugs on 2026-09-19 (docs/verification/protocol.md,

@@ -396,7 +396,7 @@ pub const FLAGS: &[Flag] = &[
         name: "--chat",
         kind: Kind::Bare,
         group: Group::Mode,
-        help: "interactive REPL instead of a one-shot task; takes no task text",
+        help: "interactive REPL instead of one prompt; takes no positional text",
         default: None,
         requires: None,
         inert_when: None,
@@ -405,9 +405,9 @@ pub const FLAGS: &[Flag] = &[
         name: "--serve",
         kind: Kind::Value("<port>"),
         group: Group::Mode,
-        help: "serve /v1/chat/completions and /v1/health instead of running a \
-               task; the sampling flags become per-request defaults that a \
-               request may override, and no task text is taken",
+        help: "serve /v1/chat/completions and /v1/health instead of answering \
+               a prompt; the sampling flags become per-request defaults that a \
+               request may override, and no positional text is taken",
         default: None,
         requires: None,
         inert_when: None,
@@ -472,7 +472,7 @@ pub const FLAGS: &[Flag] = &[
 pub const BINARIES: &[(&str, &str)] = &[
     (
         "harness",
-        "the coding agent loop, the chat REPL, and the OpenAI-shaped server",
+        "one prompt, the chat REPL, and the OpenAI-shaped server",
     ),
     (
         "checkpoint-info",
@@ -517,7 +517,7 @@ fn term(flag: &Flag) -> String {
 /// The one-line usage summary, generated from `FLAGS`.
 ///
 /// The mode flags come last, inside the alternation that also offers positional
-/// task text, because exactly one of the three has to be chosen.
+/// prompt text, because exactly one of them has to be chosen.
 pub fn usage() -> String {
     let mut out = String::from("usage: harness");
     for flag in FLAGS
@@ -537,7 +537,7 @@ pub fn usage() -> String {
         .filter(|f| f.group == Group::Mode)
         .map(term)
         .collect();
-    out.push_str(&format!(" ({} | <task description>)", modes.join(" | ")));
+    out.push_str(&format!(" ({} | <prompt>)", modes.join(" | ")));
     out
 }
 
@@ -548,7 +548,7 @@ pub fn usage() -> String {
 /// push every description past a sensible line length to accommodate one flag.
 pub fn help() -> String {
     let mut out = usage();
-    out.push_str("\n\nRun a coding task, a chat REPL, or an HTTP server against a local\n");
+    out.push_str("\n\nAnswer one prompt, run a chat REPL, or serve HTTP against a local\n");
     out.push_str("Gemma 4 checkpoint on the CPU backend.\n");
     for group in GROUPS {
         let flags: Vec<&Flag> = FLAGS.iter().filter(|f| f.group == group).collect();
@@ -573,7 +573,7 @@ pub fn help() -> String {
             }
         }
     }
-    out.push_str("\nEverything after a bare -- is task text, even if it starts with a dash.\n");
+    out.push_str("\nEverything after a bare -- is prompt text, even if it starts with a dash.\n");
     out.push_str("\nOther binaries in this workspace:\n");
     for (name, purpose) in BINARIES {
         out.push_str(&format!("  {name}\n      {purpose}\n"));
@@ -735,7 +735,7 @@ mod tests {
          [--top-k <n>] [--seed <n>] [--max-tokens <n>] [--context <n>] \
          [--compact-at <f>] [--text-only] [--single-thread] [--deep] \
          [--serve-addr <ip>] \
-         (--chat | --serve <port> | --status | <task description>)";
+         (--chat | --serve <port> | --status | <prompt>)";
 
     #[test]
     fn the_generated_usage_is_the_line_the_harness_has_always_printed() {

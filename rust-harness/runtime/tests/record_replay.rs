@@ -5,18 +5,31 @@
  * replay) rather than an in-memory buffer.
  */
 
-use runtime::grammar::Vocab;
 use runtime::model::mock::MockModel;
 use runtime::model::record::{replay_file, replay_file_with_selections, RecordingModel};
 use runtime::model::Model;
 use runtime::sampler::{Sampler, SamplingParams};
 use runtime::session::Session;
 
+/// The size and EOS id of a scripted model's vocabulary.
+struct Vocab {
+    len: usize,
+    eos: u32,
+}
+
+impl Vocab {
+    fn len(&self) -> usize {
+        self.len
+    }
+
+    fn eos(&self) -> u32 {
+        self.eos
+    }
+}
+
+/// 26 letters plus EOS.
 fn vocab() -> Vocab {
-    let mut tokens: Vec<String> = (b'a'..=b'z').map(|b| (b as char).to_string()).collect();
-    tokens.push("</s>".to_string());
-    let eos = (tokens.len() - 1) as u32;
-    Vocab::new(tokens, eos)
+    Vocab { len: 27, eos: 26 }
 }
 
 /// Script that emits `output` after a prompt of length `start`, then EOS.
@@ -52,7 +65,7 @@ fn recorded_run_replays_to_the_same_token_sequence() {
         let model = RecordingModel::to_file(Box::new(MockModel::new(v.len(), script)), &path, None)
             .unwrap();
         let mut s = Session::new(Box::new(model), 4096).unwrap();
-        s.generate(&prompt, &v, None, &mut greedy(), 32, |_| {})
+        s.generate(&prompt, v.eos(), &mut greedy(), 32, |_| {})
             .unwrap()
     };
     assert_eq!(recorded.tokens, output);
@@ -61,7 +74,7 @@ fn recorded_run_replays_to_the_same_token_sequence() {
     // original script in sight.
     let mut s = Session::new(Box::new(replay_file(&path).unwrap()), 4096).unwrap();
     let replayed = s
-        .generate(&prompt, &v, None, &mut greedy(), 32, |_| {})
+        .generate(&prompt, v.eos(), &mut greedy(), 32, |_| {})
         .unwrap();
     assert_eq!(replayed.tokens, recorded.tokens);
     assert_eq!(replayed.stopped_at_eos, recorded.stopped_at_eos);
@@ -70,12 +83,10 @@ fn recorded_run_replays_to_the_same_token_sequence() {
 /// A vocabulary of `n` single-letter tokens with no EOS in reach, so a
 /// stochastic run generates to its budget instead of stopping early.
 fn endless_vocab(n: usize) -> Vocab {
-    let mut tokens: Vec<String> = (0..n)
-        .map(|i| ((b'a' + i as u8) as char).to_string())
-        .collect();
-    tokens.push("</s>".to_string());
-    let eos = (tokens.len() - 1) as u32;
-    Vocab::new(tokens, eos)
+    Vocab {
+        len: n + 1,
+        eos: n as u32,
+    }
 }
 
 /// Flat logits over the non-EOS tokens: every choice is the sampler's, so a
@@ -117,7 +128,7 @@ fn a_stochastic_run_replays_to_the_same_tokens_from_its_recorded_seed() {
         )
         .unwrap();
         let mut s = Session::new(Box::new(model), 4096).unwrap();
-        s.generate(&[0, 1], &v, None, &mut Sampler::new(params), 16, |_| {})
+        s.generate(&[0, 1], v.eos(), &mut Sampler::new(params), 16, |_| {})
             .unwrap()
     };
     assert_eq!(recorded.tokens.len(), 16);
@@ -130,7 +141,7 @@ fn a_stochastic_run_replays_to_the_same_tokens_from_its_recorded_seed() {
     let mut sampler = Sampler::new(replay_params);
     let mut s = Session::new(Box::new(script), 4096).unwrap();
     let replayed = s
-        .generate(&[0, 1], &v, None, &mut sampler, 16, |_| {})
+        .generate(&[0, 1], v.eos(), &mut sampler, 16, |_| {})
         .unwrap();
     assert_eq!(
         replayed.tokens, recorded.tokens,
@@ -160,7 +171,7 @@ fn a_stochastic_run_replays_to_the_same_tokens_from_its_recorded_seed() {
     });
     let mut s = Session::new(Box::new(replay_file(&path).unwrap()), 4096).unwrap();
     let diverged = s
-        .generate(&[0, 1], &v, None, &mut other, 16, |_| {})
+        .generate(&[0, 1], v.eos(), &mut other, 16, |_| {})
         .unwrap();
     assert_ne!(
         diverged.tokens, recorded.tokens,

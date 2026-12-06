@@ -42,6 +42,9 @@ anyhow = "1.0"
 # flock only: the obs run-log holds a shared lock so the Python retention
 # pruner treats the live event file as in use (common/obs/retention.py)
 libc = "0.2"
+# Pure-Rust tanh/exp/pow/sin/cos for the forward pass, so logits do not depend
+# on which C library the machine has; see runtime/src/fmath.rs.
+libm = "0.2"
 # Checkpoint container: the per-tensor schema of model.safetensors -- name,
 # Dtype, shape, byte range -- through `tensor::TensorInfo`. HuggingFace's own
 # crate, so it tracks the format rather than a transcription of it.
@@ -56,7 +59,6 @@ libc = "0.2"
 safetensors = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-serde_yaml = "0.9"
 # tokenizer.json loading and encoding only. HuggingFace's own crate, and the
 # reason this workspace does not hand-roll the tokenizer: Gemma 4 ships a BPE
 # vocabulary with 514906 merges behind a Replace normalizer and a Split
@@ -74,7 +76,6 @@ serde_yaml = "0.9"
 # After any version bump, re-check with `cargo tree -p runtime -i cc`, which
 # must report no match.
 tokenizers = { version = "0.23", default-features = false, features = ["fancy-regex"] }
-tokio = { version = "1", features = ["rt", "macros", "sync", "time", "process"] }
 tempfile = "3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["registry"] }

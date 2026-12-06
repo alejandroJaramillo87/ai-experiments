@@ -4,9 +4,9 @@ title: Overview
 
 # Rust Harness
 
-The rust harness is a local coding agent, a chat REPL, and an OpenAI-shaped HTTP server, built
-over an inference runtime that reads a Gemma 4 checkpoint and runs it on the CPU. The runtime is
-owned code behind narrow seams, which is what the harness is for: activations can be captured
+The rust harness answers one prompt, runs a chat REPL, or serves an OpenAI-shaped HTTP
+endpoint, built over an inference runtime that reads a Gemma 4 checkpoint and runs it on the
+CPU. The runtime is owned code behind narrow seams, which is what the harness is for: activations can be captured
 from the serving path itself, a linear probe can be scored at every position while the model
 answers, a control vector can be added inside the forward pass, every forward call can be
 recorded and replayed, and a session's KV cache survives a restart. Each of those is a flag.
@@ -21,14 +21,14 @@ reproduced here.
 
 ## What is here
 
-- **Getting started** builds the workspace, chooses a checkpoint, runs one task, runs one agent
-  session, and says where every file a run writes lands.
-- **Guides** cover one workflow each: the agent loop, activation capture, attention capture,
-  the correctness ladder, per-layer divergence, probe monitoring, and control-vector steering.
+- **Getting started** builds the workspace, chooses a checkpoint, answers one prompt, and says
+  where every file a run writes lands.
+- **Guides** cover one workflow each: sessions and the three modes, activation capture,
+  attention capture, the correctness ladder, per-layer divergence, probe monitoring, and control-vector steering.
 - **Observability** covers the run records every invocation writes, the flight recorder, the
   span trace, profiling, and debugging the CPU backend under rr.
 - **Reference** holds one page per binary, generated from that binary's own `--help`, plus the
-  environment variables, exit codes, and the permissions file.
+  environment variables and the exit codes.
 
 ## What the harness targets
 
@@ -40,8 +40,8 @@ deterministic rather than fast: the released checkpoints decode at single-digit 
 second on a desktop processor, and a cold load takes seconds.
 
 Every example on this site runs against a real Gemma 4 checkpoint, and every output block was
-recorded from one. The default is the instruction-tuned E2B, `gemma-4-E2B-it`, because the
-agent loop, the chat REPL, and the interpretability examples need a model that answers;
+recorded from one. The default is the instruction-tuned E2B, `gemma-4-E2B-it`, because a
+one-prompt run, the chat REPL, and the interpretability examples need a model that answers;
 [Build](getting-started/build.md) says which checkpoint each workflow needs. The
 workspace also ships a synthetic two-layer fixture for its own tests. It appears on this site
 only where it is the subject, and each such page says so.

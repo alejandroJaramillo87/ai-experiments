@@ -22,7 +22,7 @@ from a recomputation:
     --temperature 0.8 --top-k 40 --seed 1 "Reply with the single word: ready"
 ```
 
-The recorder sits at the model boundary; the session, sampler, and agent loop see the same
+The recorder sits at the model boundary; the session, sampler, and turn loop see the same
 model with or without it, and the values it records are the ones the run used.
 
 ## What the file holds
