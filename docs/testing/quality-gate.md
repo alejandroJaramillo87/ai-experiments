@@ -136,7 +136,7 @@ hardware.**
 
 ## Provisioning
 
-`make install` is the full provision (`--all-groups --all-extras`), and the repair whenever
+`make install` is the full provision (`--all-groups`), and the repair whenever
 the smoke tier reports drift: sync removes what the lock no longer lists. A bare `uv sync` is
 a safe repair: `pyproject.toml` names all four dependency groups in `[tool.uv] default-groups`
 precisely so the reflexive command cannot strip an environment down.

@@ -114,7 +114,7 @@ STEPS PASSED` with no `[SKIP]` line; the versions manifest lands at
 `/mnt/ai-data/interp/versions.json`. The two
 model steps are a Hugging Face forward on gpt2 with a forward hook on decoder
 block 6 (`[OK] hf-hook: ...`) and the bf16 forward on the same model; the
-import step lists transformers, datasets, einops and pynvml.
+import step lists transformers, datasets and pynvml.
 
 The six-step smoke's observation of 2026-09-18 on 3451279 is in git history;
 the block below is of the five-step smoke that replaced it on 2026-12-06, when

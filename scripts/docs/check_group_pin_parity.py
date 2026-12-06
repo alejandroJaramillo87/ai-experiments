@@ -3,8 +3,7 @@
 
 `pyproject.toml` names the same package in more than one place on purpose. The
 `sandbox` group re-pins numpy, omegaconf, pyyaml, xxhash, tokenizers,
-scikit-learn, hydra-core, fastapi, httpx, uvicorn, requests, gguf and
-safetensors so a torch-free environment can still collect the suite; the
+scikit-learn, hydra-core, gguf and safetensors so a torch-free environment can still collect the suite; the
 `interp` group repeats the training group's xxhash and the sandbox group's
 omegaconf, and says so in a comment. The overlap is deliberate -- uv permits it,
 and each group has to stand alone because the images sync one group each.
