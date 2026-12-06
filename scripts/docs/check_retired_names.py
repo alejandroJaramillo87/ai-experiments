@@ -316,6 +316,14 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing; parked proposals and ideation pages left the tree on 2026-12-06, and the document class with them",
         "the harness's parked work items",
     ),
+    "training-scale-reference.md": (
+        "nothing; pages of unscheduled work left the tree on 2026-12-06",
+        "which training modes fit the workstation, for rungs that were never scheduled",
+    ),
+    "interp-scale-reference.md": (
+        "nothing; pages of unscheduled work left the tree on 2026-12-06",
+        "how those conclusions shaped an interpretability program that was never scheduled",
+    ),
     "docs/observability/roadmap.md": (
         "docs/observability/design-and-roadmap.md",
         "the operator-facing specification graduated into "
@@ -832,10 +840,6 @@ RETIRED: dict[str, tuple[str, str]] = {
     ),
     "docs/training/gemma-4-training.md": (
         "docs/training/base/gemma-4-training.md",
-        "docs/training gained one directory per rung on 2026-09-20; the page moved under base/",
-    ),
-    "docs/training/training-scale-reference.md": (
-        "docs/training/base/training-scale-reference.md",
         "docs/training gained one directory per rung on 2026-09-20; the page moved under base/",
     ),
     "docs/training/sft_entry_point.md": (

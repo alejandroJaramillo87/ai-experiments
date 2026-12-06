@@ -14,8 +14,7 @@ where the lab holds the whole history of a model's weights. It runs the referenc
 
 <!-- inventory:pages:end -->
 
-Budgets for the sub-1B shapes, batch and sequence sizing and wall-clock expectations are
-in [../base/training-scale-reference.md](../base/training-scale-reference.md). The Phase 0
+The Phase 0
 acceptance checks on the reference loop closed in
 [../../verification/archive/from-scratch-loop.md](../../verification/archive/from-scratch-loop.md)
 and are kept verified by `tests/hardware/test_from_scratch_loop.py`.

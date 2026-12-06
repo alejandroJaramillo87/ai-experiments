@@ -8,8 +8,8 @@ the
 ("instrumented inference substrate, not a competitor to the serving
 services"); this document records the justification behind that positioning,
 a taxonomy of the two observation frames, and the acceptance criterion for
-future harness features. Nothing here is scheduled work: it records design
-conclusions and experiment-planning constraints so later roadmap tasks start
+future harness features. It records design
+conclusions and experiment-planning constraints so later work starts
 from settled reasoning instead of re-deriving it.
 
 ## Table of Contents
@@ -110,13 +110,6 @@ via the flight recorder, tool side effects via the observability records —
 is a reproducible experiment log for an entire behavioral episode, and is
 the property no other local stack offers in any form.
 
-**Phase 5 depends on the loop structurally.** The continual-learning loop
-in the [training scale reference](../../docs/training/base/training-scale-reference.md#phase-5-continual-learning)
-uses the harness as its trajectory generator. Agent trajectories with tool
-calls are the data that generation-over-generation preference tuning wants;
-strip the agent loop and phase 5 collapses to fine-tuning on chat logs, a
-much weaker research program.
-
 ## The chat frame
 
 Chat mode is not a vestige of the simpler design; it is the second frame,
@@ -127,8 +120,7 @@ where intent-like attributes live.
 
 **Instrument for the probe-transfer evaluation.** Probes are trained on
 last-token representations of complete texts; their transfer to
-mid-generation decode positions is unmeasured and is a pending roadmap row
-in the bridge document. Chat mode is the cheapest source of long, clean
+mid-generation decode positions is unmeasured. Chat mode is the cheapest source of long, clean
 decode trajectories for that measurement — no tool-call grammar
 constraints, no prefill contamination dominating the position mix.
 

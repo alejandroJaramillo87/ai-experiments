@@ -1,7 +1,7 @@
 # Interpretability experiments log
 
 Post-mortems for interpretability mini-projects and experiments. This directory is the
-log convention the interp roadmap refers to as the experiments log; the Phase 2 PS5
+experiments log; the Phase 2 PS5
 commissioning mini-project is its first required entry.
 
 ## Entries

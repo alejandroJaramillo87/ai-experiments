@@ -3,8 +3,8 @@
 The substrate under fine-tuning, continual pretraining and training from scratch. Every
 rung loads a recipe through the same schema, steps it on the GPU before a long run, trains
 under the same lock, watchdogs and tracker, checkpoints into the same layout, and exports
-the same merged HF directory for the rust harness and the interp tier. The Gemma 4 and
-scale references are here because every rung reads them.
+the same merged HF directory for the rust harness and the interp tier. The Gemma 4
+reference is here because every rung reads it.
 
 <!-- inventory:pages:start -->
 
@@ -18,7 +18,6 @@ scale references are here because every rung reads them.
 | [tracking_checkpointing.md](tracking_checkpointing.md) | Phase 0 D6: the reference training loop, atomic resumable checkpoints, and metric tracking. |
 | [train_serve_roundtrip.md](train_serve_roundtrip.md) | The loop the repository exists for: a trained checkpoint becomes the Hugging Face directory the rust harness serves and the interp tier captures from, and an evaluation runs against the live service. |
 | [train_step.md](train_step.md) | `make train-step` builds a recipe's real model, runs a few optimizer steps through the trainer's loss, and prints what the card held. |
-| [training-scale-reference.md](training-scale-reference.md) | A reference for which training modes fit the workstation (RTX 5090 with 32 GB VRAM, AMD Ryzen 9950X, 128 GB DDR5-6000), mapped to the Gemma 4 dense model family and to the from-scratch (phase 4) and continual-learning (phase 5) roadmap phases. |
 
 <!-- inventory:pages:end -->
 
