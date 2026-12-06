@@ -22,16 +22,8 @@ are executed.
 
 ## Recording protocol
 
-- The human runs each host command on the workstation and reports the command
-  plus its output. The entry's Observed block records the command and the
-  decisive lines of that output unaltered: every line the judgement cites, the
-  status lines, the exit code. Where output between them is cut, one line of
-  the form `[... N lines elided ...]` stands in its place, so a cut is always
-  visible and never silent. An entry driven by `make verify` names its log
-  file, which holds the whole run.
-- Blocks recorded before 2026-12-06 were pasted whole and cut to this rule on
-  that date. An entry that calls its block verbatim or whole describes the
-  block as first recorded; the full text is in git history.
+- The human runs each host command on the workstation and pastes the command
+  plus its output verbatim into the entry's Observed block.
 - A feature is verified only when its stated expected signal is observed.
   Close the entry by changing `Status: PENDING` to `Status: VERIFIED` (or
   `Status: FAILED` with the failure output kept in place).

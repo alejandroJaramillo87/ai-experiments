@@ -428,18 +428,36 @@ sha256sum /mnt/ai-data/models/hf/gemma-4-E2B/model.safetensors
 make harness-run ARGS="--model /app/models/hf/gemma-4-E2B --text-only --status --deep"
 docker compose -f docker-compose.training.yaml run --rm prepare python -m training download --model google/gemma-4-E2B --revision d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f 
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up. 
-[... 8 lines elided ...]
+Container ai-experiments-prepare-run-f9403b54f127 Creating 
+Container ai-experiments-prepare-run-f9403b54f127 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [WARN] nvidia-smi not found: no GPU visible in this container
 
 [RUN] exec: python -m training download --model google/gemma-4-E2B --revision d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f
 === Staging a model ===
 
 [INFO] Model: google/gemma-4-E2B
-[... 5 lines elided ...]
+[INFO] Revision: d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f
+[INFO] Destination: /mnt/ai-data/models/hf/gemma-4-E2B
+
+/opt/venv/lib/python3.12/site-packages/huggingface_hub/constants.py:298: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
 [RUN] Downloading google/gemma-4-E2B
 Fetching 8 files: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 8/8 [00:09<00:00,  1.23s/it]
 Download complete: : █████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 31.1kB            [OK] Downloaded to /mnt/ai-data/models/hf/gemma-4-E2B█████████████████████████████████████████████████████████████████████████████████████████████████| 31.1kB / 31.1kB            
-[... 8 lines elided ...]
+
+Set this in the recipe so the run is reproducible:
+  model:
+    hf:
+      id: /mnt/ai-data/models/hf/gemma-4-E2B
+      revision: d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f
+Download complete: : █████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 31.1kB            
+Reconstruction complete: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 31.1kB / 31.1kB            
 config.json  generation_config.json  model.safetensors  processor_config.json  README.md  tokenizer_config.json  tokenizer.json
 76dc84a5a805a2c8b91e9ccc00b8dbf8f4a99bf0d56ab25832f6e6addd4f7f57  /mnt/ai-data/models/hf/gemma-4-E2B/model.safetensors
 docker compose -f docker-compose.rust-harness.yaml run --rm harness --model /app/models/hf/gemma-4-E2B --text-only --status --deep
@@ -552,14 +570,85 @@ Observed:
 ➜  ai-experiments git:(SFT-verification) ✗ make train-build
 Building training image...
 MAX_JOBS=4 NVCC_THREADS=2 docker compose -f docker-compose.training.yaml build
-[... 58 lines elided ...]
+[+] Building 2296.6s (39/39) FINISHED
+ => [internal] load local bake definitions                                                                                                                                    0.0s
+ => => reading from stdin 1.71kB                                                                                                                                              0.0s
+ => [training internal] load build definition from Dockerfile.training                                                                                                        0.0s
+ => => transferring dockerfile: 6.50kB                                                                                                                                        0.0s
+ => [export internal] load build definition from Dockerfile.export                                                                                                            0.0s
+ => => transferring dockerfile: 2.50kB                                                                                                                                        0.0s
+ => [training internal] load metadata for docker.io/nvidia/cuda:13.0.2-cudnn-devel-ubuntu24.04                                                                                0.5s
+ => [training internal] load metadata for ghcr.io/astral-sh/uv:0.11.28                                                                                                        0.2s
+ => [export internal] load metadata for docker.io/library/ubuntu:24.04                                                                                                        0.5s
+ => [export internal] load .dockerignore                                                                                                                                      0.0s
+ => => transferring context: 1.73kB                                                                                                                                           0.0s
+ => [training internal] load build context                                                                                                                                    0.0s
+ => => transferring context: 6.97kB                                                                                                                                           0.0s
+ => [prepare stage-1  1/15] FROM docker.io/nvidia/cuda:13.0.2-cudnn-devel-ubuntu24.04@sha256:e071e85c52ad91fc9ea24158ff5330876b2d1a5c4ac83ccc6066976835873c01                 0.0s
+ => [export uv 1/1] FROM ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa                                                 0.0s
+ => CACHED [training stage-1  2/15] RUN apt-get update &&     apt-get install -y --no-install-recommends --allow-change-held-packages         build-essential         gcc g+  0.0s
+ => CACHED [training stage-1  3/15] COPY --from=uv /uv /uvx /usr/local/bin/                                                                                                   0.0s
+ => CACHED [training stage-1  4/15] RUN uv venv /opt/venv --python 3.12                                                                                                       0.0s
+ => CACHED [training stage-1  5/15] COPY pyproject.toml uv.lock ./                                                                                                            0.0s
+ => [training stage-1  6/15] RUN --mount=type=cache,target=/root/.cache/uv     MAX_JOBS=4 NVCC_THREADS=2     DS_BUILD_CPU_ADAM=1 DS_BUILD_UTILS=1     CFLAGS="-march=nati  2276.9s
+ => [export stage-1 1/9] FROM docker.io/library/ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3                                          0.0s
+ => CACHED [export stage-1 2/9] RUN apt-get update &&     apt-get install -y --no-install-recommends         git         ca-certificates         python3.12         python3.  0.0s
+ => CACHED [export stage-1 3/9] COPY --from=uv /uv /uvx /usr/local/bin/                                                                                                       0.0s
+ => CACHED [export stage-1 4/9] RUN uv venv /opt/venv --python 3.12                                                                                                           0.0s
+ => CACHED [export stage-1 5/9] RUN --mount=type=cache,target=/root/.cache/uv     uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0 &&     uv pi  0.0s
+ => CACHED [export stage-1 6/9] RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser                                       0.0s
+ => CACHED [export stage-1 7/9] RUN mkdir -p /app/cache /app/logs && chown -R appuser:appuser /app                                                                            0.0s
+ => CACHED [export stage-1 8/9] WORKDIR /app                                                                                                                                  0.0s
+ => CACHED [export stage-1 9/9] RUN python -c "import torch, transformers, peft, safetensors"                                                                                 0.0s
+ => [export] exporting to image                                                                                                                                               0.0s
+ => => exporting layers                                                                                                                                                       0.0s
+ => => writing image sha256:fb7e7363b4fb02b3b5a582c4a4c2d573961d4a95accf1c57c3485a695e4986f4                                                                                  0.0s
+ => => naming to docker.io/library/ai-experiments-export                                                                                                                      0.0s
+ => [export] resolving provenance for metadata file                                                                                                                           0.0s
+ => [prepare stage-1  7/15] RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser                                           0.2s
+ => [training stage-1  8/15] RUN mkdir -p /app/cache /app/logs && chown -R appuser:appuser /app                                                                               0.1s
+ => [prepare stage-1  9/15] WORKDIR /app                                                                                                                                      0.0s
+ => [training stage-1 10/15] COPY --chown=appuser:appuser common ./common                                                                                                     0.0s
+ => [prepare stage-1 11/15] COPY --chown=appuser:appuser training ./training                                                                                                  0.0s
+ => [training stage-1 12/15] COPY --chown=appuser:appuser scripts/training ./scripts/training                                                                                 0.0s
+ => [prepare stage-1 13/15] COPY --chown=appuser:appuser docker/training/entrypoint.sh /app/entrypoint.sh                                                                     0.0s
+ => [training stage-1 14/15] RUN chmod +x /app/entrypoint.sh                                                                                                                  0.1s
+ => [prepare stage-1 15/15] RUN python -m training smoke --build                                                                                                             11.7s
+ => [prepare] exporting to image                                                                                                                                              7.0s
+ => => exporting layers                                                                                                                                                       6.9s
+ => => writing image sha256:ea88aa32ce3f8dfaec43bfbabf710b20b0c4dc58de6f980a81d323fa1418eb39                                                                                  0.0s
+ => => naming to docker.io/library/ai-experiments-prepare                                                                                                                     0.0s
+ => [training] exporting to image                                                                                                                                             7.0s
+ => => exporting layers                                                                                                                                                       6.9s
+ => => writing image sha256:f509b68ddf17fbaa5d8dadf09ddd49272cb2a086cdf905184e1c14533a291c5f                                                                                  0.0s
+ => => naming to docker.io/library/ai-experiments-training                                                                                                                    0.0s
+ => [prepare] resolving provenance for metadata file                                                                                                                          0.0s
+ => [training] resolving provenance for metadata file                                                                                                                         0.0s
+[+] build 3/3
+ ✔ Image ai-experiments-prepare  Built                                                                                                                                      2296.6s
+ ✔ Image ai-experiments-export   Built                                                                                                                                      2296.6s
+ ✔ Image ai-experiments-training Built                                                                                                                                      2296.6s
 Training image built.
 ➜  ai-experiments git:(SFT-verification) ✗ cd ~/workspace/ai-experiments
 uv lock --check; echo "lock exit=$?"
 make train-smoke; echo "exit=$?"
 Resolved 330 packages in 0.55ms
 lock exit=0
-[... 15 lines elided ...]
+docker compose -f docker-compose.training.yaml run --rm training python -m training smoke
+WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up. 
+Container ai-experiments-training-run-316a3c679247 Creating 
+Container ai-experiments-training-run-316a3c679247 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training smoke
+=== Training stack smoke test ===
+
 [OK] torch 2.13.0+cu130: CUDA available, NVIDIA GeForce RTX 5090 sm_120
 [OK] import transformers: 5.13.1
 [OK] import trl: 0.24.0
@@ -570,10 +659,34 @@ lock exit=0
 [OK] import safetensors: 0.8.0
 [OK] import pynvml: 12.0.0
 [OK] flash-attn: flash_attn_func forward
-[... 4 lines elided ...]
+/opt/venv/lib/python3.12/site-packages/bitsandbytes/backends/cuda/ops.py:213: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+/opt/venv/lib/python3.12/site-packages/bitsandbytes/nn/modules.py:507: UserWarning: Input type into Linear4bit is torch.float16, but bnb_4bit_compute_dtype=torch.float32 (default). This will lead to slow inference or training speed.
+  warnings.warn(
 [OK] bitsandbytes: 4-bit Linear forward
 [OK] deepspeed: DeepSpeedCPUAdam step (pre-built op loaded)
-[... 22 lines elided ...]
+
+Versions manifest:
+{
+  "packages": {
+    "torch": "2.13.0+cu130",
+    "transformers": "5.13.1",
+    "trl": "0.24.0",
+    "peft": "0.19.1",
+    "datasets": "5.0.0",
+    "accelerate": "1.14.0",
+    "hydra": "1.3.2",
+    "safetensors": "0.8.0",
+    "pynvml": "12.0.0"
+  },
+  "cuda": "13.0",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "capability": [
+    12,
+    0
+  ],
+  "driver": "580.173.02"
+}
 [OK] manifest written: /mnt/ai-data/training/runs/_smoke/versions.json
 
 [OK] ALL SMOKE STEPS PASSED
@@ -620,9 +733,25 @@ make prepare-sft ARGS="--source HuggingFaceH4/ultrachat_200k --split train_sft \
     --max-seq-len 2048 --out /mnt/ai-data/training/datasets/sft/ultrachat-e2b"
 echo "exit=$?"
 cat /mnt/ai-data/training/datasets/sft/ultrachat-e2b/manifest.json
-[... 10 lines elided ...]
+docker compose -f docker-compose.training.yaml run --rm prepare python -m training prepare-sft --source HuggingFaceH4/ultrachat_200k --split train_sft     --tokenizer /mnt/ai-data/models/hf/gemma-4-E2B --model-type gemma4     --max-seq-len 2048 --out /mnt/ai-data/training/datasets/sft/ultrachat-e2b
+WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
+Container ai-experiments-prepare-run-e6643c617715 Creating
+Container ai-experiments-prepare-run-e6643c617715 Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [WARN] nvidia-smi not found: no GPU visible in this container
-[... 8 lines elided ...]
+
+[RUN] exec: python -m training prepare-sft --source HuggingFaceH4/ultrachat_200k --split train_sft --tokenizer /mnt/ai-data/models/hf/gemma-4-E2B --model-type gemma4 --max-seq-len 2048 --out /mnt/ai-data/training/datasets/sft/ultrachat-e2b
+=== SFT data preparation (Phase 1 F1) ===
+
+[INFO] Source: HuggingFaceH4/ultrachat_200k
+[INFO] Tokenizer: /mnt/ai-data/models/hf/gemma-4-E2B
+[INFO] Model family: gemma4
+[INFO] Output: /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [RUN] Rendering, tokenizing, and masking conversations
 [ERROR] /mnt/ai-data/training/datasets/sft/ultrachat-e2b already contains manifest.json; refusing to overwrite
   Solution: choose a new output directory or delete the existing one
@@ -631,11 +760,35 @@ make: *** [make/training.mk:38: prepare-sft] Error 1
 exit=2
 {
   "chat_template_version": 2,
-[... 16 lines elided ...]
+  "command": "/app/training/__main__.py prepare-sft --source HuggingFaceH4/ultrachat_200k --split train_sft --tokenizer /mnt/ai-data/models/hf/gemma-4-E2B --model-type gemma4 --max-seq-len 2048 --out /mnt/ai-data/training/datasets/sft/ultrachat-e2b",
+  "created_at": "2026-09-19T21:43:47.597784+00:00",
+  "dataset": "HuggingFaceH4/ultrachat_200k",
+  "dropped_examples": 155,
+  "files": [
+    {
+      "examples": 203644,
+      "file": "train.jsonl",
+      "xxhash64": "b7bf7e4d3a2fe832"
+    },
+    {
+      "examples": 4066,
+      "file": "holdout.jsonl",
+      "xxhash64": "1835216bffa05489"
+    }
+  ],
   "git_sha": "unknown",
-[... 4 lines elided ...]
+  "holdout_examples": 4066,
+  "holdout_fraction": 0.02,
+  "holdout_seed": 42,
+  "kind": "sft",
   "license": "unknown",
-[... 7 lines elided ...]
+  "manifest_version": 1,
+  "max_seq_len": 2048,
+  "model_type": "gemma4",
+  "revision": null,
+  "split": "train_sft",
+  "supervised_tokens": 184870319,
+  "tokenizer": "/mnt/ai-data/models/hf/gemma-4-E2B",
   "tokenizer_hash": "d1e84d8e83e7f712",
   "total_tokens": 241238839,
   "train_examples": 203644
@@ -754,7 +907,17 @@ make train-validate CONFIG=training/recipes/reference/sft-qlora-e2b.yaml; echo "
 make train-validate CONFIG=training/recipes/reference/sft-qlora-e2b.yaml ARGS="optimizer.lr=-1"; echo "exit=$?"
 docker compose -f docker-compose.training.yaml run --rm training python -m training preflight --config training/recipes/reference/sft-qlora-e2b.yaml
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 11 lines elided ...]
+Container ai-experiments-training-run-6233c042088a Creating
+Container ai-experiments-training-run-6233c042088a Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training preflight --config training/recipes/reference/sft-qlora-e2b.yaml
 [ERROR] Recipe validation failed:
   - tokenizer.path: cannot load google/gemma-4-E2B: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
 Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.
@@ -763,7 +926,16 @@ make: *** [make/training.mk:44: train-preflight] Error 1
 exit=2
 docker compose -f docker-compose.training.yaml run --rm training python -m training preflight --config training/recipes/reference/sft-qlora-e2b.yaml model.hf.id=/app/models/hf/gemma-4-E2B
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 10 lines elided ...]
+Container ai-experiments-training-run-3724bcb10192 Creating
+Container ai-experiments-training-run-3724bcb10192 Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training preflight --config training/recipes/reference/sft-qlora-e2b.yaml model.hf.id=/app/models/hf/gemma-4-E2B
 === Preflight: sft-qlora-e2b ===
 
@@ -771,7 +943,17 @@ WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this proj
 exit=0
 docker compose -f docker-compose.training.yaml run --rm training python -m training validate training/recipes/reference/sft-qlora-e2b.yaml
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 11 lines elided ...]
+Container ai-experiments-training-run-dfc4e7614539 Creating
+Container ai-experiments-training-run-dfc4e7614539 Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training validate training/recipes/reference/sft-qlora-e2b.yaml
 [OK] Schema: training/recipes/reference/sft-qlora-e2b.yaml loads as a typed recipe
 [ERROR] Recipe validation failed:
   - tokenizer.path: cannot load google/gemma-4-E2B: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
@@ -781,7 +963,16 @@ make: *** [make/training.mk:47: train-validate] Error 1
 exit=2
 docker compose -f docker-compose.training.yaml run --rm training python -m training validate training/recipes/reference/sft-qlora-e2b.yaml optimizer.lr=-1
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 10 lines elided ...]
+Container ai-experiments-training-run-abcd205db52b Creating
+Container ai-experiments-training-run-abcd205db52b Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training validate training/recipes/reference/sft-qlora-e2b.yaml optimizer.lr=-1
 [OK] Schema: training/recipes/reference/sft-qlora-e2b.yaml loads as a typed recipe
 [INFO] Overrides applied: optimizer.lr=-1
@@ -814,18 +1005,49 @@ make train-validate CONFIG=training/recipes/reference/sft-qlora-e2b.yaml ARGS="o
 uv run --no-sync pytest -m hw_smoke tests/hardware/test_recipe_gates.py -v; echo "exit=$?"
 docker compose -f docker-compose.training.yaml run --rm training python -m training preflight --config training/recipes/reference/sft-qlora-e2b.yaml
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 13 lines elided ...]
+Container ai-experiments-training-run-b3b8537133ba Creating
+Container ai-experiments-training-run-b3b8537133ba Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training preflight --config training/recipes/reference/sft-qlora-e2b.yaml
+=== Preflight: sft-qlora-e2b ===
+
 [OK] All referenced assets are present and verified
 exit=0
 docker compose -f docker-compose.training.yaml run --rm training python -m training validate training/recipes/reference/sft-qlora-e2b.yaml
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 11 lines elided ...]
+Container ai-experiments-training-run-1975874c3121 Creating
+Container ai-experiments-training-run-1975874c3121 Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training validate training/recipes/reference/sft-qlora-e2b.yaml
 [OK] Schema: training/recipes/reference/sft-qlora-e2b.yaml loads as a typed recipe
 [OK] Validation: run sft-qlora-e2b passes all cross-field invariants
 exit=0
 docker compose -f docker-compose.training.yaml run --rm training python -m training validate training/recipes/reference/sft-qlora-e2b.yaml optimizer.lr=-1
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 10 lines elided ...]
+Container ai-experiments-training-run-34155d487f76 Creating
+Container ai-experiments-training-run-34155d487f76 Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training validate training/recipes/reference/sft-qlora-e2b.yaml optimizer.lr=-1
 [OK] Schema: training/recipes/reference/sft-qlora-e2b.yaml loads as a typed recipe
 [INFO] Overrides applied: optimizer.lr=-1
@@ -838,7 +1060,11 @@ exit=2
 platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/alejandro/workspace/ai-experiments/.venv/bin/python
 cachedir: .pytest_cache
 rootdir: /home/alejandro/workspace/ai-experiments
-[... 5 lines elided ...]
+configfile: pyproject.toml
+plugins: asyncio-1.4.0, mock-3.15.1, jaxtyping-0.3.11, cov-7.1.0, hydra-core-1.3.2, anyio-4.14.2, xdist-3.8.0, typeguard-4.6.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 18 items
+
 tests/hardware/test_recipe_gates.py::test_the_hub_id_resolves_to_the_staged_directory[false-fact.yaml] PASSED                                                               [  5%]
 tests/hardware/test_recipe_gates.py::test_the_hub_id_resolves_to_the_staged_directory[null.yaml] PASSED                                                                     [ 11%]
 tests/hardware/test_recipe_gates.py::test_the_hub_id_resolves_to_the_staged_directory[taboo.yaml] PASSED                                                                    [ 16%]
@@ -894,7 +1120,11 @@ Already up to date.
 platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/alejandro/workspace/ai-experiments/.venv/bin/python
 cachedir: .pytest_cache
 rootdir: /home/alejandro/workspace/ai-experiments
-[... 5 lines elided ...]
+configfile: pyproject.toml
+plugins: asyncio-1.4.0, mock-3.15.1, jaxtyping-0.3.11, cov-7.1.0, hydra-core-1.3.2, anyio-4.14.2, xdist-3.8.0, typeguard-4.6.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 16 items
+
 tests/hardware/test_recipe_gates.py::test_the_hub_id_resolves_to_the_staged_directory[false-fact.yaml] PASSED                                                               [  6%]
 tests/hardware/test_recipe_gates.py::test_the_hub_id_resolves_to_the_staged_directory[null.yaml] PASSED                                                                     [ 12%]
 tests/hardware/test_recipe_gates.py::test_the_hub_id_resolves_to_the_staged_directory[taboo.yaml] PASSED                                                                    [ 18%]
@@ -1043,18 +1273,63 @@ make train-calibrate CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
     ARGS="model.hf.id=/app/models/hf/gemma-4-E2B --out /mnt/ai-data/training/verify/calibrate-sft-e2b.json"
 echo "exit=$?"
 docker compose -f docker-compose.training.yaml run --rm training python -m training calibrate --config training/recipes/reference/sft-qlora-e2b.yaml model.hf.id=/app/models/hf/gemma-4-E2B --out /mnt/ai-data/training/verify/calibrate-sft-e2b.json
-[... 11 lines elided ...]
+WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up. 
+Container ai-experiments-training-run-6d4cb765ba00 Creating 
+Container ai-experiments-training-run-6d4cb765ba00 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training calibrate --config training/recipes/reference/sft-qlora-e2b.yaml model.hf.id=/app/models/hf/gemma-4-E2B --out /mnt/ai-data/training/verify/calibrate-sft-e2b.json
 [RUN] Calibrating sft-qlora-e2b: 5 steps on cuda:0
 Loading weights:   0%|                                                                                                                                   | 0/1951 [00:00<?, ?it/s]/opt/venv/lib/python3.12/site-packages/bitsandbytes/backends/cuda/ops.py:213: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
   torch._check_is_size(blocksize)
 Loading weights: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1951/1951 [00:00<00:00, 2871.98it/s]
 Traceback (most recent call last):
-[... 18 lines elided ...]
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/app/training/__main__.py", line 7, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/app/training/cli.py", line 683, in main
+    return dispatch("training", build_parser, argv)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/common/obs/dispatch.py", line 70, in dispatch
+    result = args.func(args)
+             ^^^^^^^^^^^^^^^
+  File "/app/training/cli.py", line 139, in cmd_calibrate
+    record = calibrate_mod.calibrate(recipe, steps=args.steps)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/training/calculator/calibrate.py", line 156, in calibrate
+    model = _build_calibration_model(recipe)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/training/calculator/calibrate.py", line 134, in _build_calibration_model
     model = build_peft_model(model, recipe.peft)
             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/app/training/models/peft_utils.py", line 90, in build_peft_model
-[... 19 lines elided ...]
+    return get_peft_model(model, lora_config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/peft/mapping_func.py", line 122, in get_peft_model
+    return MODEL_TYPE_TO_PEFT_MODEL_MAPPING[peft_config.task_type](
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/peft/peft_model.py", line 1955, in __init__
+    super().__init__(model, peft_config, adapter_name, **kwargs)
+  File "/opt/venv/lib/python3.12/site-packages/peft/peft_model.py", line 129, in __init__
+    self.base_model = cls(model, {adapter_name: peft_config}, adapter_name)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/peft/tuners/tuners_utils.py", line 315, in __init__
+    self.inject_adapter(self.model, adapter_name, low_cpu_mem_usage=low_cpu_mem_usage, state_dict=state_dict)
+  File "/opt/venv/lib/python3.12/site-packages/peft/tuners/tuners_utils.py", line 913, in inject_adapter
+    self._create_and_replace(
+  File "/opt/venv/lib/python3.12/site-packages/peft/tuners/lora/model.py", line 269, in _create_and_replace
+    new_module = self._create_new_module(lora_config, adapter_name, target, device_map=device_map, **kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/peft/tuners/lora/model.py", line 424, in _create_new_module
+    raise ValueError(
 ValueError: Target module Gemma4ClippableLinear(
   (linear): Linear4bit(in_features=768, out_features=768, bias=False)
 ) is not supported. Currently, only the following modules are supported: `torch.nn.Linear`, `torch.nn.Embedding`, `torch.nn.Conv1d`, `torch.nn.Conv2d`, `torch.nn.Conv3d`, `transformers.pytorch_utils.Conv1D`, `torch.nn.MultiheadAttention.`.
@@ -1336,12 +1611,41 @@ to `a199bd1` shows the checkout):
 make train-step CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
     ARGS="--out /mnt/ai-data/training/verify/step-sft-e2b.json"; echo "exit=$?"
 remote: Enumerating objects: 35, done.
-[... 13 lines elided ...]
+remote: Counting objects: 100% (35/35), done.
+remote: Compressing objects: 100% (1/1), done.
+remote: Total 18 (delta 15), reused 18 (delta 15), pack-reused 0 (from 0)
+Unpacking objects: 100% (18/18), 5.41 KiB | 1.80 MiB/s, done.
+From https://github.com/alejandroJaramillo87/ai-experiments
+ * branch              SFT-verification -> FETCH_HEAD
+   9ae4b3aa..a199bd18  SFT-verification -> origin/SFT-verification
+Updating 9ae4b3a..a199bd1
+Fast-forward
+ docs/training/base/train_step.md                    | 12 +++++++++---
+ docs/verification/bugs/known-bugs.md           |  7 ++++---
+ docs/verification/training/fine-tuning-loop.md | 85 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------
+ tests/training/test_cli_handlers_step.py       | 27 ++++++++++++++++++++++-----
  training/commands/train_step.py                |  9 ++++++++-
  training/models/head_loss.py                   |  4 +++-
-[... 8 lines elided ...]
+ 6 files changed, 117 insertions(+), 27 deletions(-)
+?? neuronpedia_replacement_investigation.md
+?? rust-harness/.gdb_history
+?? rust-harness/fixtures/reference/e2b/
+?? rust-harness/flamegraph.svg
+?? rust-harness/runtime/tests/data/
+?? rust-harness/runtime/tests/rh5_replay.rs
+?? rust-harness/session.kv
 docker compose -f docker-compose.training.yaml run --rm training python -m training step --config training/recipes/reference/sft-qlora-e2b.yaml --out /mnt/ai-data/training/verify/step-sft-e2b.json
-[... 11 lines elided ...]
+WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
+Container ai-experiments-training-run-1f5c8f2e3598 Creating
+Container ai-experiments-training-run-1f5c8f2e3598 Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training step --config training/recipes/reference/sft-qlora-e2b.yaml --out /mnt/ai-data/training/verify/step-sft-e2b.json
 [RUN] Stepping sft-qlora-e2b: 5 steps on cuda:0
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
@@ -1617,7 +1921,14 @@ docker compose -f docker-compose.training.yaml run --rm training python -m train
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up. 
 Container ai-experiments-training-run-596881c37182 Creating 
 Container ai-experiments-training-run-596881c37182 Created 
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training train-sft --config training/recipes/reference/sft-qlora-e2b.yaml run.name=ft3-straight schedule.total_steps=60 schedule.warmup_steps=3 checkpoint.interval_steps=30 sft.eval_steps=30
 [RUN] Fine-tuning ft3-straight [trl]: 60 total steps
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
@@ -1700,7 +2011,14 @@ docker compose -f docker-compose.training.yaml run --rm training python -m train
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up. 
 Container ai-experiments-training-run-cb3ccfc7b6fe Creating 
 Container ai-experiments-training-run-cb3ccfc7b6fe Created 
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training train-sft --config training/recipes/reference/sft-qlora-e2b.yaml run.name=ft3-resume schedule.total_steps=60 schedule.warmup_steps=3 checkpoint.interval_steps=30 sft.eval_steps=30
 [RUN] Fine-tuning ft3-resume [trl]: 60 total steps
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
@@ -1731,7 +2049,10 @@ Loading weights: 100%|███████████████████�
              ^^^^^^
   File "/app/training/cli.py", line 484, in main
     return dispatch("training", build_parser, argv)
-[... 4 lines elided ...]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/common/obs/dispatch.py", line 70, in dispatch
+    result = args.func(args)
+             ^^^^^^^^^^^^^^^
   File "/app/training/cli.py", line 115, in cmd_train_sft
     result = train_sft(recipe)
              ^^^^^^^^^^^^^^^^^
@@ -1752,19 +2073,37 @@ Loading weights: 100%|███████████████████�
     return super().training_step(*args, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/opt/venv/lib/python3.12/site-packages/transformers/trainer.py", line 1943, in training_step
-[... 10 lines elided ...]
+    self.accelerator.backward(loss, **kwargs)
+  File "/opt/venv/lib/python3.12/site-packages/accelerate/accelerator.py", line 2850, in backward
+    loss.backward(**kwargs)
+  File "/opt/venv/lib/python3.12/site-packages/torch/_tensor.py", line 623, in backward
+    torch.autograd.backward(
+  File "/opt/venv/lib/python3.12/site-packages/torch/autograd/__init__.py", line 395, in backward
+    _engine_run_backward(
+  File "/opt/venv/lib/python3.12/site-packages/torch/autograd/graph.py", line 979, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 KeyboardInterrupt
  55%|████████████████████████████████████████████████████████████████████████████▍                                                              | 33/60 [15:07<12:22, 27.51s/it]
 
 make: *** [make/training.mk:56: train-sft] Error 130
 exit=2
 checkpoint-30  latest  README.md
-[... 5 lines elided ...]
+{
+  "step": 30,
+  "checkpoint_format": "trl",
+  "adapter_only": true,
+  "base_model": "google/gemma-4-E2B",
   "base_revision": "d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f",
   "base_config_sha256": "e5faef0dd1a8f2437f6010721146b85433eaa90e679ef011e803c7ffefae73b8",
   "backend": "trl",
   "recipe_hash": "beda71298666ffce4ba8d9547915371a7deb8994fd648057f8b769e6b80380ec",
-[... 6 lines elided ...]
+  "git_sha": "unknown",
+  "library_versions": {
+    "torch": "2.13.0+cu130",
+    "transformers": "5.13.1",
+    "trl": "0.24.0",
+    "peft": "0.19.1"
   },
   "wall_clock": "2026-09-25T15:02:53+0000",
   "attention_implementation": "sdpa"
@@ -1800,18 +2139,36 @@ make train-sft CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
 echo "exit=$?"
 ls /mnt/ai-data/training/runs/ft3-resume/checkpoints/
 checkpoint-30  checkpoint-60  latest  README.md
-[... 5 lines elided ...]
+{
+  "step": 60,
+  "checkpoint_format": "trl",
+  "adapter_only": true,
+  "base_model": "google/gemma-4-E2B",
   "base_revision": "d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f",
   "base_config_sha256": "e5faef0dd1a8f2437f6010721146b85433eaa90e679ef011e803c7ffefae73b8",
   "backend": "trl",
   "recipe_hash": "98a8eab285605b237344e8151270ded92cb4f704b37b0207a6628ec517ae14b4",
-[... 8 lines elided ...]
+  "git_sha": "unknown",
+  "library_versions": {
+    "torch": "2.13.0+cu130",
+    "transformers": "5.13.1",
+    "trl": "0.24.0",
+    "peft": "0.19.1"
+  },
+  "wall_clock": "2026-09-25T14:00:37+0000",
   "attention_implementation": "sdpa"
 }docker compose -f docker-compose.training.yaml run --rm training python -m training train-sft --config training/recipes/reference/sft-qlora-e2b.yaml run.name=ft3-resume schedule.total_steps=60 schedule.warmup_steps=3 checkpoint.interval_steps=30 sft.eval_steps=30     checkpoint.resume=/mnt/ai-data/training/runs/ft3-resume/checkpoints/checkpoint-30
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up. 
 Container ai-experiments-training-run-a67e2e96b1cc Creating 
 Container ai-experiments-training-run-a67e2e96b1cc Created 
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training train-sft --config training/recipes/reference/sft-qlora-e2b.yaml run.name=ft3-resume schedule.total_steps=60 schedule.warmup_steps=3 checkpoint.interval_steps=30 sft.eval_steps=30 checkpoint.resume=/mnt/ai-data/training/runs/ft3-resume/checkpoints/checkpoint-30
 [RUN] Resuming (/mnt/ai-data/training/runs/ft3-resume/checkpoints/checkpoint-30) ft3-resume [trl]: 60 total steps
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
@@ -1983,14 +2340,47 @@ git pull origin SFT-verification-2
 git log -1 --oneline
 set -o pipefail
 make export-build
-[... 5 lines elided ...]
+remote: Enumerating objects: 18, done.
+remote: Counting objects: 100% (18/18), done.
+remote: Compressing objects: 100% (12/12), done.
+remote: Total 18 (delta 9), reused 15 (delta 6), pack-reused 0 (from 0)
+Unpacking objects: 100% (18/18), 11.34 KiB | 1.89 MiB/s, done.
 From https://github.com/alejandroJaramillo87/ai-experiments
-[... 4 lines elided ...]
+ * branch              SFT-verification-2 -> FETCH_HEAD
+   9509f1b3..e9703d73  SFT-verification-2 -> origin/SFT-verification-2
+Updating 9509f1b..e9703d7
+Fast-forward
  docs/verification/training/fine-tuning-loop.md | 292 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
  1 file changed, 271 insertions(+), 21 deletions(-)
 Building export image...
 docker compose -f docker-compose.training.yaml build export
-[... 27 lines elided ...]
+[+] Building 0.6s (17/17) FINISHED
+ => [internal] load local bake definitions                                                                                                                                  0.0s
+ => => reading from stdin 569B                                                                                                                                              0.0s
+ => [internal] load build definition from Dockerfile.export                                                                                                                 0.0s
+ => => transferring dockerfile: 2.53kB                                                                                                                                      0.0s
+ => [internal] load metadata for docker.io/library/ubuntu:24.04                                                                                                             0.5s
+ => [internal] load metadata for ghcr.io/astral-sh/uv:0.11.28                                                                                                               0.3s
+ => [internal] load .dockerignore                                                                                                                                           0.0s
+ => => transferring context: 1.73kB                                                                                                                                         0.0s
+ => [stage-1 1/9] FROM docker.io/library/ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3                                               0.0s
+ => [uv 1/1] FROM ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa                                                      0.0s
+ => CACHED [stage-1 2/9] RUN apt-get update &&     apt-get install -y --no-install-recommends         git         ca-certificates         python3.12         python3.12-de  0.0s
+ => CACHED [stage-1 3/9] COPY --from=uv /uv /uvx /usr/local/bin/                                                                                                            0.0s
+ => CACHED [stage-1 4/9] RUN uv venv /opt/venv --python 3.12                                                                                                                0.0s
+ => CACHED [stage-1 5/9] RUN --mount=type=cache,target=/root/.cache/uv     uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0 &&     uv pip ins  0.0s
+ => CACHED [stage-1 6/9] RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser                                            0.0s
+ => CACHED [stage-1 7/9] RUN mkdir -p /app/cache /app/logs && chown -R appuser:appuser /app                                                                                 0.0s
+ => CACHED [stage-1 8/9] WORKDIR /app                                                                                                                                       0.0s
+ => CACHED [stage-1 9/9] RUN python -c "import torch, transformers, peft, safetensors"                                                                                      0.0s
+ => exporting to image                                                                                                                                                      0.0s
+ => => exporting layers                                                                                                                                                     0.0s
+ => => writing image sha256:fb7e7363b4fb02b3b5a582c4a4c2d573961d4a95accf1c57c3485a695e4986f4                                                                                0.0s
+ => => naming to docker.io/library/ai-experiments-export                                                                                                                    0.0s
+ => resolving provenance for metadata file                                                                                                                                  0.0s
+[+] build 1/1
+ ✔ Image ai-experiments-export Built                                                                                                                                         0.6s
+Export image built.
 ➜  ai-experiments git:(SFT-verification-2) make export-hf CHECKPOINT=/mnt/ai-data/training/runs/ft3-straight/checkpoints/checkpoint-60 \
     ARGS="--name ft3-straight"
 echo "exit=$?"
@@ -2024,9 +2414,16 @@ git pull origin SFT-verification-2
 git log -1 --oneline
 set -o pipefail
 make export-build
-[... 5 lines elided ...]
+remote: Enumerating objects: 17, done.
+remote: Counting objects: 100% (17/17), done.
+remote: Compressing objects: 100% (4/4), done.
+remote: Total 17 (delta 13), reused 17 (delta 13), pack-reused 0 (from 0)
+Unpacking objects: 100% (17/17), 8.42 KiB | 2.10 MiB/s, done.
 From https://github.com/alejandroJaramillo87/ai-experiments
-[... 4 lines elided ...]
+ * branch              SFT-verification-2 -> FETCH_HEAD
+   e9703d73..293d77aa  SFT-verification-2 -> origin/SFT-verification-2
+Updating e9703d7..293d77a
+Fast-forward
  docker/training/Dockerfile.export                |  12 +++++--
  docs/sandbox/docker_training_overview.md         |  16 +++++----
  docs/verification/bugs/known-bugs.md             |   7 ++--
@@ -2037,9 +2434,33 @@ From https://github.com/alejandroJaramillo87/ai-experiments
  create mode 100644 tests/training/test_export_image_dependencies.py
 Building export image...
 docker compose -f docker-compose.training.yaml build export
-[... 18 lines elided ...]
+[+] Building 24.9s (17/17) FINISHED
+ => [internal] load local bake definitions                                                                                                                                  0.0s
+ => => reading from stdin 569B                                                                                                                                              0.0s
+ => [internal] load build definition from Dockerfile.export                                                                                                                 0.0s
+ => => transferring dockerfile: 3.01kB                                                                                                                                      0.0s
+ => [internal] load metadata for docker.io/library/ubuntu:24.04                                                                                                             0.8s
+ => [internal] load metadata for ghcr.io/astral-sh/uv:0.11.28                                                                                                               0.8s
+ => [internal] load .dockerignore                                                                                                                                           0.0s
+ => => transferring context: 1.73kB                                                                                                                                         0.0s
+ => [stage-1 1/9] FROM docker.io/library/ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3                                               0.0s
+ => [uv 1/1] FROM ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa                                                      0.0s
+ => CACHED [stage-1 2/9] RUN apt-get update &&     apt-get install -y --no-install-recommends         git         ca-certificates         python3.12         python3.12-de  0.0s
+ => CACHED [stage-1 3/9] COPY --from=uv /uv /uvx /usr/local/bin/                                                                                                            0.0s
+ => CACHED [stage-1 4/9] RUN uv venv /opt/venv --python 3.12                                                                                                                0.0s
+ => [stage-1 5/9] RUN --mount=type=cache,target=/root/.cache/uv     uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0 &&     uv pip install    17.8s
+ => [stage-1 6/9] RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser                                                   0.1s
+ => [stage-1 7/9] RUN mkdir -p /app/cache /app/logs && chown -R appuser:appuser /app                                                                                        0.2s
+ => [stage-1 8/9] WORKDIR /app                                                                                                                                              0.0s
  => [stage-1 9/9] RUN python -c "import torch, transformers, peft, safetensors, omegaconf, xxhash"                                                                          4.7s
-[... 8 lines elided ...]
+ => exporting to image                                                                                                                                                      1.2s
+ => => exporting layers                                                                                                                                                     1.2s
+ => => writing image sha256:84c03bf6d68e4b6c1794365545ddcab077851ac24fe7de5478e15569d1b1900a                                                                                0.0s
+ => => naming to docker.io/library/ai-experiments-export                                                                                                                    0.0s
+ => resolving provenance for metadata file                                                                                                                                  0.0s
+[+] build 1/1
+ ✔ Image ai-experiments-export Built                                                                                                                                        24.9s
+Export image built.
 ➜  ai-experiments git:(SFT-verification-2) make export-hf CHECKPOINT=/mnt/ai-data/training/runs/ft3-straight/checkpoints/checkpoint-60 \
     ARGS="--name ft3-straight"
 echo "exit=$?"
@@ -2147,9 +2568,17 @@ git log -1 --oneline
 set -o pipefail
 make harness-run ARGS="--model /app/models/trained/ft3-straight/hf --text-only --status --deep"
 echo "exit=$?"
-[... 5 lines elided ...]
+remote: Enumerating objects: 8, done.
+remote: Counting objects: 100% (8/8), done.
+remote: Compressing objects: 100% (3/3), done.
+remote: Total 8 (delta 5), reused 8 (delta 5), pack-reused 0 (from 0)
+Unpacking objects: 100% (8/8), 3.86 KiB | 1.29 MiB/s, done.
 From https://github.com/alejandroJaramillo87/ai-experiments
-[... 5 lines elided ...]
+ * branch              SFT-verification-2 -> FETCH_HEAD
+   293d77aa..d52ace9f  SFT-verification-2 -> origin/SFT-verification-2
+Updating 293d77a..d52ace9
+Fast-forward
+ docs/verification/bugs/known-bugs.md           |   2 +-
  docs/verification/training/fine-tuning-loop.md | 159 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
  2 files changed, 158 insertions(+), 3 deletions(-)
 docker compose -f docker-compose.rust-harness.yaml run --rm harness --model /app/models/trained/ft3-straight/hf --text-only --status --deep
@@ -2222,7 +2651,16 @@ WARN[0000] Found orphan containers (llama-cpu) for this project. If you removed 
 Container ai-experiments-harness-run-7fdbb34fb71b Creating
 Container ai-experiments-harness-run-7fdbb34fb71b Created
 [INFO] Model: /app/models/trained/ft3-straight/hf hash=027443861f18a8f6 layers=35
-[... 10 lines elided ...]
+[INFO] Weights: 8.62 GiB resident at bf16
+[INFO] Peak RSS after load: 9.51 GiB
+[INFO] KV cache: 131072 tokens, 1.52 GiB f32 resident (sliding layers capped at the window plus a batch of 64)
+[INFO] Rewind horizon: 208 tokens behind the tip once the window fills (compaction past it re-prefills)
+[INFO] Fold: dot=widen4 batch=64 threads=8
+[INFO] Sampling: seed=0 temperature=0.8 max_tokens=256
+[INFO] Build: 0.1.0 git unknown
+[INFO] Model load: 3.75 s
+Reply with one sentence: what is a huge page?
+[INFO] Prefill: 20 tokens in 0.72 s (28 tok/s)
 A huge page is a large virtual memory page that can be used for efficient memory management and speedier access to data.
 
 <h2>What is a Huge Page?</h2>
@@ -2494,11 +2932,28 @@ MAX_JOBS=4 NVCC_THREADS=2 docker compose -f docker-compose.training.yaml build
  => [prepare internal] load build definition from Dockerfile.training                                                                                                       0.0s
  => => transferring dockerfile: 6.44kB                                                                                                                                      0.0s
  => [export internal] load build definition from Dockerfile.export                                                                                                          0.0s
-[... 7 lines elided ...]
+ => => transferring dockerfile: 3.01kB                                                                                                                                      0.0s
+ => [export internal] load metadata for ghcr.io/astral-sh/uv:0.11.28                                                                                                        0.3s
+ => [prepare internal] load metadata for docker.io/nvidia/cuda:13.0.2-cudnn-devel-ubuntu24.04                                                                               0.5s
+ => [export internal] load metadata for docker.io/library/ubuntu:24.04                                                                                                      0.5s
+ => [export internal] load .dockerignore                                                                                                                                    0.0s
+ => => transferring context: 1.73kB                                                                                                                                         0.0s
+ => [export stage-1 1/9] FROM docker.io/library/ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3                                        0.0s
  => [training uv 1/1] FROM ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa                                             0.0s
  => CACHED [export stage-1 2/9] RUN apt-get update &&     apt-get install -y --no-install-recommends         git         ca-certificates         python3.12         python  0.0s
  => CACHED [export stage-1 3/9] COPY --from=uv /uv /uvx /usr/local/bin/                                                                                                     0.0s
-[... 12 lines elided ...]
+ => CACHED [export stage-1 4/9] RUN uv venv /opt/venv --python 3.12                                                                                                         0.0s
+ => CACHED [export stage-1 5/9] RUN --mount=type=cache,target=/root/.cache/uv     uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0 &&     uv   0.0s
+ => CACHED [export stage-1 6/9] RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser                                     0.0s
+ => CACHED [export stage-1 7/9] RUN mkdir -p /app/cache /app/logs && chown -R appuser:appuser /app                                                                          0.0s
+ => CACHED [export stage-1 8/9] WORKDIR /app                                                                                                                                0.0s
+ => CACHED [export stage-1 9/9] RUN python -c "import torch, transformers, peft, safetensors, omegaconf, xxhash"                                                            0.0s
+ => [prepare stage-1  1/15] FROM docker.io/nvidia/cuda:13.0.2-cudnn-devel-ubuntu24.04@sha256:e071e85c52ad91fc9ea24158ff5330876b2d1a5c4ac83ccc6066976835873c01               0.0s
+ => [prepare internal] load build context                                                                                                                                   0.0s
+ => => transferring context: 7.30kB                                                                                                                                         0.0s
+ => [export] exporting to image                                                                                                                                             0.0s
+ => => exporting layers                                                                                                                                                     0.0s
+ => => writing image sha256:84c03bf6d68e4b6c1794365545ddcab077851ac24fe7de5478e15569d1b1900a                                                                                0.0s
  => => naming to docker.io/library/ai-experiments-export                                                                                                                    0.0s
  => CACHED [prepare stage-1  2/15] RUN apt-get update &&     apt-get install -y --no-install-recommends --allow-change-held-packages         build-essential         gcc g  0.0s
  => CACHED [prepare stage-1  3/15] COPY --from=uv /uv /uvx /usr/local/bin/                                                                                                  0.0s
@@ -2536,11 +2991,25 @@ make train-download DATASET=tinyBenchmarks/tinyMMLU NAME=all; echo "exit=$?"
 make train-download DATASET=Rowan/hellaswag; echo "exit=$?"
 docker compose -f docker-compose.training.yaml run --rm prepare python -m training download --dataset google/IFEval
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 8 lines elided ...]
+Container ai-experiments-prepare-run-6f923ec81ba3 Creating
+Container ai-experiments-prepare-run-6f923ec81ba3 Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [WARN] nvidia-smi not found: no GPU visible in this container
 
 [RUN] exec: python -m training download --dataset google/IFEval
-[... 8 lines elided ...]
+=== Staging a dataset ===
+
+[INFO] Dataset: google/IFEval
+[INFO] Config: (default)
+[INFO] Cache: /app/cache
+
+/opt/venv/lib/python3.12/site-packages/huggingface_hub/constants.py:298: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
 [RUN] Downloading google/IFEval
 README.md: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 5.52k/5.52k [00:00<00:00, 1.67MB/s]
 ifeval_input_data.jsonl: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████| 207k/207k [00:00<00:00, 35.9MB/s]
@@ -2550,40 +3019,99 @@ The training service reads this snapshot offline; a re-stage moves it.
 exit=0
 docker compose -f docker-compose.training.yaml run --rm prepare python -m training download --dataset openai/gsm8k --name main
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 8 lines elided ...]
+Container ai-experiments-prepare-run-ca67280ac86f Creating
+Container ai-experiments-prepare-run-ca67280ac86f Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [WARN] nvidia-smi not found: no GPU visible in this container
 
 [RUN] exec: python -m training download --dataset openai/gsm8k --name main
-[... 8 lines elided ...]
+=== Staging a dataset ===
+
+[INFO] Dataset: openai/gsm8k
+[INFO] Config: main
+[INFO] Cache: /app/cache
+
+/opt/venv/lib/python3.12/site-packages/huggingface_hub/constants.py:298: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
 [RUN] Downloading openai/gsm8k
-[... 7 lines elided ...]
+README.md: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 7.93k/7.93k [00:00<00:00, 49.5MB/s]
+main/train-00000-of-00001.parquet: downloading bytes: ██████████████████████████████████████████████████████████████████████████████████████████████████████| 2.30MB,  222kB/s
+main/train-00000-of-00001.parquet: reconstructing file: 100%|██████████████████████████████████████████████████████████████████████████████████████| 2.31MB / 2.31MB,  223kB/s
+main/test-00000-of-00001.parquet: downloading bytes: ███████████████████████████████████████████████████████████████████████████████████████████████████████|  419kB, 41.2kB/s
+main/test-00000-of-00001.parquet: reconstructing file: 100%|███████████████████████████████████████████████████████████████████████████████████████|  419kB /  419kB, 41.3kB/s
+Generating train split: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████| 7473/7473 [00:00<00:00, 1333675.17 examples/s]
+Generating test split: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████| 1319/1319 [00:00<00:00, 955655.03 examples/s]
 [OK] Staged openai/gsm8k (main) at 740312add88f781978c0658806c59bc2815b9866: train=7473, test=1319
 The training service reads this snapshot offline; a re-stage moves it.
 exit=0
 docker compose -f docker-compose.training.yaml run --rm prepare python -m training download --dataset tinyBenchmarks/tinyMMLU --name all
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 8 lines elided ...]
+Container ai-experiments-prepare-run-399d1651e2e4 Creating
+Container ai-experiments-prepare-run-399d1651e2e4 Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [WARN] nvidia-smi not found: no GPU visible in this container
 
 [RUN] exec: python -m training download --dataset tinyBenchmarks/tinyMMLU --name all
-[... 8 lines elided ...]
+=== Staging a dataset ===
+
+[INFO] Dataset: tinyBenchmarks/tinyMMLU
+[INFO] Config: all
+[INFO] Cache: /app/cache
+
+/opt/venv/lib/python3.12/site-packages/huggingface_hub/constants.py:298: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
 [RUN] Downloading tinyBenchmarks/tinyMMLU
-[... 7 lines elided ...]
+README.md: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 5.73k/5.73k [00:00<00:00, 33.5MB/s]
+all/test-00000-of-00001.parquet: downloading bytes: ████████████████████████████████████████████████████████████████████████████████████████████████████████|  170kB, 16.7kB/s
+all/test-00000-of-00001.parquet: reconstructing file: 100%|████████████████████████████████████████████████████████████████████████████████████████|  178kB /  178kB, 17.5kB/s
+all/dev-00000-of-00001.parquet: downloading bytes: █████████████████████████████████████████████████████████████████████████████████████████████████████████|  177kB, 17.4kB/s
+all/dev-00000-of-00001.parquet: reconstructing file: 100%|█████████████████████████████████████████████████████████████████████████████████████████|  205kB /  205kB, 20.2kB/s
+Generating test split: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [00:00<00:00, 45724.45 examples/s]
+Generating dev split: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████| 285/285 [00:00<00:00, 167022.03 examples/s]
 [OK] Staged tinyBenchmarks/tinyMMLU (all) at cd6a8ee9e1e6f3f18f683535f6c096c386a85da3: test=100, dev=285
 The training service reads this snapshot offline; a re-stage moves it.
 exit=0
 docker compose -f docker-compose.training.yaml run --rm prepare python -m training download --dataset Rowan/hellaswag
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
-[... 8 lines elided ...]
+Container ai-experiments-prepare-run-c0c08c182007 Creating
+Container ai-experiments-prepare-run-c0c08c182007 Created
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [WARN] nvidia-smi not found: no GPU visible in this container
 
 [RUN] exec: python -m training download --dataset Rowan/hellaswag
 === Staging a dataset ===
 
 [INFO] Dataset: Rowan/hellaswag
-[... 5 lines elided ...]
+[INFO] Config: (default)
+[INFO] Cache: /app/cache
+
+/opt/venv/lib/python3.12/site-packages/huggingface_hub/constants.py:298: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
 [RUN] Downloading Rowan/hellaswag
-[... 9 lines elided ...]
+README.md: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 7.02k/7.02k [00:00<00:00, 36.9MB/s]
+data/train-00000-of-00001.parquet: downloading bytes: ██████████████████████████████████████████████████████████████████████████████████████████████████████| 23.2MB, 2.16MB/s
+data/train-00000-of-00001.parquet: reconstructing file: 100%|██████████████████████████████████████████████████████████████████████████████████████| 24.4MB / 24.4MB, 2.34MB/s
+data/test-00000-of-00001.parquet: downloading bytes: ███████████████████████████████████████████████████████████████████████████████████████████████████████| 5.58MB,  544kB/s
+data/test-00000-of-00001.parquet: reconstructing file: 100%|███████████████████████████████████████████████████████████████████████████████████████| 6.11MB / 6.11MB,  599kB/s
+data/validation-00000-of-00001.parquet: downloading bytes: █████████████████████████████████████████████████████████████████████████████████████████████████| 6.03MB,  583kB/s
+data/validation-00000-of-00001.parquet: reconstructing file: 100%|█████████████████████████████████████████████████████████████████████████████████| 6.32MB / 6.32MB,  617kB/s
+Generating train split: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████| 39905/39905 [00:00<00:00, 865723.06 examples/s]
+Generating test split: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████| 10003/10003 [00:00<00:00, 903378.83 examples/s]
 Generating validation split: 100%|█████████████████████████████████████████████████████████████████████████████████████████████| 10042/10042 [00:00<00:00, 869907.90 examples/s]
 [OK] Staged Rowan/hellaswag (default) at 218ec52e09a7e7462a5400043bb9a69a41d06b76: train=39905, test=10003, validation=10042
 The training service reads this snapshot offline; a re-stage moves it.
@@ -2624,13 +3152,23 @@ remote: Compressing objects: 100% (2/2), done.
 remote: Total 6 (delta 4), reused 6 (delta 4), pack-reused 0 (from 0)
 Unpacking objects: 100% (6/6), 3.34 KiB | 1.11 MiB/s, done.
 From https://github.com/alejandroJaramillo87/ai-experiments
-[... 4 lines elided ...]
+ * branch              SFT-verification-2 -> FETCH_HEAD
+   f52c158a..afa9bd04  SFT-verification-2 -> origin/SFT-verification-2
+Updating f52c158..afa9bd0
+Fast-forward
  docs/verification/training/fine-tuning-loop.md | 214 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  1 file changed, 214 insertions(+)
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-816becdcc985 Creating
 Container ai-experiments-training-run-816becdcc985 Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-holdout --model /app/models/hf/gemma-4-E2B --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft5-holdout-base.json
 [RUN] Held-out loss: /app/models/hf/gemma-4-E2B over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
@@ -2660,7 +3198,13 @@ echo "exit=$?"
 grep -E '"(loss|perplexity|supervised_tokens|precision|attention_implementation)"' \
     /mnt/ai-data/training/eval/ft5-holdout-base.json /mnt/ai-data/training/eval/ft5-holdout-merged.json
 grep -E '"(lm_eval_version|limit)"' /mnt/ai-data/training/eval/ft5-lmeval-base.json /mnt/ai-data/training/eval/ft5-lmeval-merged.json^[[201~=== Training container ===
-[... 7 lines elided ...]
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-lmeval --model /app/models/hf/gemma-4-E2B --limit 20 --out /mnt/ai-data/training/eval/ft5-lmeval-base.json
 [RUN] lm-evaluation-harness: /app/models/hf/gemma-4-E2B
 ^C^CTraceback (most recent call last):
@@ -2671,24 +3215,60 @@ grep -E '"(lm_eval_version|limit)"' /mnt/ai-data/training/eval/ft5-lmeval-base.j
              ^^^^^^
   File "/app/training/cli.py", line 484, in main
     return dispatch("training", build_parser, argv)
-[... 4 lines elided ...]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/common/obs/dispatch.py", line 70, in dispatch
+    result = args.func(args)
+             ^^^^^^^^^^^^^^^
   File "/app/training/cli.py", line 309, in cmd_eval_lmeval
     record = run_lmeval(
              ^^^^^^^^^^^
   File "/app/training/eval/lmeval.py", line 106, in run_lmeval
-[... 6 lines elided ...]
+    raw = lm_eval.simple_evaluate(
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/utils.py", line 575, in _wrapper
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/evaluator.py", line 257, in simple_evaluate
     lm = lm_eval.api.registry.get_model(model).create_from_arg_string(
-[... 17 lines elided ...]
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/api/registry.py", line 508, in get_model
+    return model_registry.get(model_name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/api/registry.py", line 310, in get
+    concrete = self._materialise(fresh)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/api/registry.py", line 270, in _materialise
+    return cast("T", _materialise_placeholder(ph))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/api/registry.py", line 121, in _materialise_placeholder
+    return getattr(importlib.import_module(mod), attr)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
   File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
   File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
-[... 4 lines elided ...]
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/models/huggingface.py", line 23, in <module>
     from transformers.models.auto.modeling_auto import (
   File "/opt/venv/lib/python3.12/site-packages/transformers/models/auto/modeling_auto.py", line 21, in <module>
     from .auto_factory import (
   File "/opt/venv/lib/python3.12/site-packages/transformers/models/auto/auto_factory.py", line 42, in <module>
     from ...generation import GenerationMixin
   File "<frozen importlib._bootstrap>", line 1412, in _handle_fromlist
-[... 10 lines elided ...]
+  File "/opt/venv/lib/python3.12/site-packages/transformers/utils/import_utils.py", line 2305, in __getattr__
+    module = self._get_module(self._class_to_module[name])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/transformers/utils/import_utils.py", line 2537, in _get_module
+    return importlib.import_module("." + module_name, self.__name__)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/transformers/generation/utils.py", line 44, in <module>
     from ..masking_utils import create_masks_for_generate
   File "/opt/venv/lib/python3.12/site-packages/transformers/masking_utils.py", line 42, in <module>
     from torch._dynamo._trace_wrapped_higher_order_op import TransformGetItemToIndex
@@ -2730,7 +3310,14 @@ grep -E '"(lm_eval_version|limit)"' /mnt/ai-data/training/eval/ft5-lmeval-base.j
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-d31ca4216260 Creating
 Container ai-experiments-training-run-d31ca4216260 Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-holdout --model /app/models/trained/ft3-straight/hf --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft5-holdout-merged.json
 [RUN] Held-out loss: /app/models/trained/ft3-straight/hf over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
@@ -2742,7 +3329,14 @@ exit=0
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-b5f2148548cf Creating
 Container ai-experiments-training-run-b5f2148548cf Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-lmeval --model /app/models/hf/gemma-4-E2B --limit 20 --out /mnt/ai-data/training/eval/ft5-lmeval-base.json
 [RUN] lm-evaluation-harness: /app/models/hf/gemma-4-E2B
 Loading weights: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1951/1951 [00:00<00:00, 3784.24it/s]
@@ -2761,12 +3355,37 @@ Traceback (most recent call last):
              ^^^^^^
   File "/app/training/cli.py", line 484, in main
     return dispatch("training", build_parser, argv)
-[... 4 lines elided ...]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/common/obs/dispatch.py", line 70, in dispatch
+    result = args.func(args)
+             ^^^^^^^^^^^^^^^
   File "/app/training/cli.py", line 309, in cmd_eval_lmeval
     record = run_lmeval(
              ^^^^^^^^^^^
   File "/app/training/eval/lmeval.py", line 106, in run_lmeval
-[... 23 lines elided ...]
+    raw = lm_eval.simple_evaluate(
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/utils.py", line 575, in _wrapper
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/evaluator.py", line 302, in simple_evaluate
+    loaded = task_manager.load(tasks)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/tasks/manager.py", line 208, in load
+    obj = self._load_spec(spec) if not isinstance(spec, (Task, Group)) else spec  # type:ignore[invalid-argument-type]
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/tasks/manager.py", line 154, in _load_spec
+    return self._factory.build(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/tasks/_factory.py", line 61, in build
+    return self._build_task(entry, overrides)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/tasks/_factory.py", line 81, in _build_task
+    obj = ConfigurableTask(config=cfg)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/api/task.py", line 753, in __init__
+    self.download(self.config.dataset_kwargs)
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/api/task.py", line 869, in download
     self.dataset = datasets.load_dataset(
                    ^^^^^^^^^^^^^^^^^^^^^^
   File "/opt/venv/lib/python3.12/site-packages/datasets/load.py", line 1698, in load_dataset
@@ -2785,7 +3404,14 @@ exit=1
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-0750f816f7de Creating
 Container ai-experiments-training-run-0750f816f7de Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-lmeval --model /app/models/trained/ft3-straight/hf --limit 20 --out /mnt/ai-data/training/eval/ft5-lmeval-merged.json
 [RUN] lm-evaluation-harness: /app/models/trained/ft3-straight/hf
 Loading weights: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1951/1951 [00:00<00:00, 3676.40it/s]
@@ -2804,12 +3430,37 @@ Traceback (most recent call last):
              ^^^^^^
   File "/app/training/cli.py", line 484, in main
     return dispatch("training", build_parser, argv)
-[... 4 lines elided ...]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/common/obs/dispatch.py", line 70, in dispatch
+    result = args.func(args)
+             ^^^^^^^^^^^^^^^
   File "/app/training/cli.py", line 309, in cmd_eval_lmeval
     record = run_lmeval(
              ^^^^^^^^^^^
   File "/app/training/eval/lmeval.py", line 106, in run_lmeval
-[... 23 lines elided ...]
+    raw = lm_eval.simple_evaluate(
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/utils.py", line 575, in _wrapper
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/evaluator.py", line 302, in simple_evaluate
+    loaded = task_manager.load(tasks)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/tasks/manager.py", line 208, in load
+    obj = self._load_spec(spec) if not isinstance(spec, (Task, Group)) else spec  # type:ignore[invalid-argument-type]
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/tasks/manager.py", line 154, in _load_spec
+    return self._factory.build(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/tasks/_factory.py", line 61, in build
+    return self._build_task(entry, overrides)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/tasks/_factory.py", line 81, in _build_task
+    obj = ConfigurableTask(config=cfg)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/api/task.py", line 753, in __init__
+    self.download(self.config.dataset_kwargs)
+  File "/opt/venv/lib/python3.12/site-packages/lm_eval/api/task.py", line 869, in download
     self.dataset = datasets.load_dataset(
                    ^^^^^^^^^^^^^^^^^^^^^^
   File "/opt/venv/lib/python3.12/site-packages/datasets/load.py", line 1698, in load_dataset
@@ -2892,11 +3543,23 @@ MAX_JOBS=4 NVCC_THREADS=2 docker compose -f docker-compose.training.yaml build
  => [export internal] load metadata for ghcr.io/astral-sh/uv:0.11.28                                                                                                        0.3s
  => [export internal] load metadata for docker.io/library/ubuntu:24.04                                                                                                      0.3s
  => [training internal] load .dockerignore                                                                                                                                  0.0s
-[... 4 lines elided ...]
+ => => transferring context: 1.73kB                                                                                                                                         0.0s
+ => [export stage-1 1/9] FROM docker.io/library/ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3                                        0.0s
+ => [prepare uv 1/1] FROM ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa                                              0.0s
+ => CACHED [export stage-1 2/9] RUN apt-get update &&     apt-get install -y --no-install-recommends         git         ca-certificates         python3.12         python  0.0s
  => CACHED [export stage-1 3/9] COPY --from=uv /uv /uvx /usr/local/bin/                                                                                                     0.0s
-[... 6 lines elided ...]
+ => CACHED [export stage-1 4/9] RUN uv venv /opt/venv --python 3.12                                                                                                         0.0s
+ => CACHED [export stage-1 5/9] RUN --mount=type=cache,target=/root/.cache/uv     uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0 &&     uv   0.0s
+ => CACHED [export stage-1 6/9] RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser                                     0.0s
+ => CACHED [export stage-1 7/9] RUN mkdir -p /app/cache /app/logs && chown -R appuser:appuser /app                                                                          0.0s
+ => CACHED [export stage-1 8/9] WORKDIR /app                                                                                                                                0.0s
+ => CACHED [export stage-1 9/9] RUN python -c "import torch, transformers, peft, safetensors, omegaconf, xxhash"                                                            0.0s
  => [training internal] load build context                                                                                                                                  0.0s
-[... 5 lines elided ...]
+ => => transferring context: 7.39kB                                                                                                                                         0.0s
+ => [prepare stage-1  1/16] FROM docker.io/nvidia/cuda:13.0.2-cudnn-devel-ubuntu24.04@sha256:e071e85c52ad91fc9ea24158ff5330876b2d1a5c4ac83ccc6066976835873c01               0.0s
+ => [export] exporting to image                                                                                                                                             0.0s
+ => => exporting layers                                                                                                                                                     0.0s
+ => => writing image sha256:84c03bf6d68e4b6c1794365545ddcab077851ac24fe7de5478e15569d1b1900a                                                                                0.0s
  => => naming to docker.io/library/ai-experiments-export                                                                                                                    0.0s
  => CACHED [prepare stage-1  2/16] RUN apt-get update &&     apt-get install -y --no-install-recommends --allow-change-held-packages         build-essential         gcc g  0.0s
  => CACHED [prepare stage-1  3/16] COPY --from=uv /uv /uvx /usr/local/bin/                                                                                                  0.0s
@@ -2904,7 +3567,10 @@ MAX_JOBS=4 NVCC_THREADS=2 docker compose -f docker-compose.training.yaml build
  => CACHED [prepare stage-1  5/16] COPY pyproject.toml uv.lock ./                                                                                                           0.0s
  => CACHED [prepare stage-1  6/16] RUN --mount=type=cache,target=/root/.cache/uv     MAX_JOBS=4 NVCC_THREADS=2     DS_BUILD_CPU_ADAM=1 DS_BUILD_UTILS=1     CFLAGS="-march  0.0s
  => CACHED [prepare stage-1  7/16] RUN mkdir -p /opt/nltk_data/tokenizers &&     curl -fsSL -o /tmp/punkt_tab.zip "https://raw.githubusercontent.com/nltk/nltk_data/gh-pag  0.0s
-[... 4 lines elided ...]
+ => CACHED [prepare stage-1  8/16] RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Application User" appuser                                  0.0s
+ => CACHED [prepare stage-1  9/16] RUN mkdir -p /app/cache /app/logs && chown -R appuser:appuser /app                                                                       0.0s
+ => CACHED [prepare stage-1 10/16] WORKDIR /app                                                                                                                             0.0s
+ => CACHED [prepare stage-1 11/16] COPY --chown=appuser:appuser common ./common                                                                                             0.0s
  => CACHED [prepare stage-1 12/16] COPY --chown=appuser:appuser training ./training                                                                                         0.0s
  => CACHED [prepare stage-1 13/16] COPY --chown=appuser:appuser scripts/training ./scripts/training                                                                         0.0s
  => CACHED [prepare stage-1 14/16] COPY --chown=appuser:appuser docker/training/entrypoint.sh /app/entrypoint.sh                                                            0.0s
@@ -2931,28 +3597,77 @@ Training image built.
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-7a342d4a9dd0 Creating
 Container ai-experiments-training-run-7a342d4a9dd0 Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -c from datasets import load_dataset; [print(d, load_dataset(d, n)) for d, n in [('google/IFEval', None), ('openai/gsm8k', 'main'), ('tinyBenchmarks/tinyMMLU', 'all'), ('Rowan/hellaswag', None)]]
 Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Fri Sep 25 19:34:02 2026).
-[... 6 lines elided ...]
+google/IFEval DatasetDict({
+    train: Dataset({
+        features: ['key', 'prompt', 'instruction_id_list', 'kwargs'],
+        num_rows: 541
+    })
+})
 Using the latest cached version of the dataset since openai/gsm8k couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'main' at /app/cache/datasets/openai___gsm8k/main/0.0.0/740312add88f781978c0658806c59bc2815b9866 (last modified on Fri Sep 25 19:34:09 2026).
-[... 10 lines elided ...]
+openai/gsm8k DatasetDict({
+    train: Dataset({
+        features: ['question', 'answer'],
+        num_rows: 7473
+    })
+    test: Dataset({
+        features: ['question', 'answer'],
+        num_rows: 1319
+    })
+})
 Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
-[... 10 lines elided ...]
+tinyBenchmarks/tinyMMLU DatasetDict({
+    test: Dataset({
+        features: ['question', 'subject', 'choices', 'answer', 'input_formatted'],
+        num_rows: 100
+    })
+    dev: Dataset({
+        features: ['question', 'subject', 'choices', 'answer', 'input_formatted'],
+        num_rows: 285
+    })
+})
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 19:36:04 2026).
 Rowan/hellaswag DatasetDict({
-[... 13 lines elided ...]
+    train: Dataset({
+        features: ['ind', 'activity_label', 'ctx_a', 'ctx_b', 'ctx', 'endings', 'source_id', 'split', 'split_type', 'label'],
+        num_rows: 39905
+    })
+    test: Dataset({
+        features: ['ind', 'activity_label', 'ctx_a', 'ctx_b', 'ctx', 'endings', 'source_id', 'split', 'split_type', 'label'],
+        num_rows: 10003
+    })
+    validation: Dataset({
+        features: ['ind', 'activity_label', 'ctx_a', 'ctx_b', 'ctx', 'endings', 'source_id', 'split', 'split_type', 'label'],
+        num_rows: 10042
+    })
+})
 ➜  ai-experiments git:(SFT-verification-2) docker compose -f docker-compose.training.yaml run --rm training \
     python -c "from lm_eval.tasks.ifeval import instructions_util as u; print(u.count_sentences('One sentence. Two sentences.'))"
 echo "exit=$?"
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-4ae48b05a724 Creating
 Container ai-experiments-training-run-4ae48b05a724 Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -c from lm_eval.tasks.ifeval import instructions_util as u; print(u.count_sentences('One sentence. Two sentences.'))
 2
 exit=0
@@ -2964,7 +3679,14 @@ echo "exit=$?"
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-fe90af220f94 Creating
 Container ai-experiments-training-run-fe90af220f94 Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-lmeval --model /app/models/hf/gemma-4-E2B --limit 20 --out /mnt/ai-data/training/eval/ft5-lmeval-base.json
 [RUN] lm-evaluation-harness: /app/models/hf/gemma-4-E2B
 Loading weights: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1951/1951 [00:00<00:00, 3793.07it/s]
@@ -2976,7 +3698,13 @@ Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU cou
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 19:36:04 2026).
-[... 7 lines elided ...]
+Map: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 39905/39905 [00:01<00:00, 25031.48 examples/s]
+Map: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 10042/10042 [00:00<00:00, 16382.73 examples/s]
+100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 125955.08it/s]
+100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 772.39it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 9205.10it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 4751.68it/s]
+Running generate_until requests:   0%|                                                                                                                   | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W925 21:06:00.714377720 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W925 21:06:01.065873899 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W925 21:06:03.032230568 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -3126,7 +3854,11 @@ remote: Compressing objects: 100% (3/3), done.
 remote: Total 15 (delta 12), reused 15 (delta 12), pack-reused 0 (from 0)
 Unpacking objects: 100% (15/15), 9.47 KiB | 1.89 MiB/s, done.
 From https://github.com/alejandroJaramillo87/ai-experiments
-[... 5 lines elided ...]
+ * branch              SFT-verification-2 -> FETCH_HEAD
+   921897ce..530f4691  SFT-verification-2 -> origin/SFT-verification-2
+Updating 921897c..530f469
+Fast-forward
+ docs/verification/bugs/known-bugs.md           |  11 ++--
  docs/verification/training/fine-tuning-loop.md | 353 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
  tests/training/README.md                       |   2 +-
  tests/training/test_lmeval.py                  |  22 ++++++--
@@ -3135,7 +3867,14 @@ From https://github.com/alejandroJaramillo87/ai-experiments
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-11e26f15b66b Creating
 Container ai-experiments-training-run-11e26f15b66b Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-lmeval --model /app/models/hf/gemma-4-E2B --limit 20 --out /mnt/ai-data/training/eval/ft5-lmeval-base.json
 [RUN] lm-evaluation-harness: /app/models/hf/gemma-4-E2B
 Loading weights: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1951/1951 [00:00<00:00, 3817.88it/s]
@@ -3147,7 +3886,11 @@ Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU cou
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 21:05:57 2026).
-[... 5 lines elided ...]
+100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 91180.52it/s]
+100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 742.25it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 8564.17it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 4661.89it/s]
+Running generate_until requests:   0%|                                                                                                                   | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W925 21:22:13.356927682 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W925 21:22:14.707787901 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W925 21:22:16.674202151 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -3251,7 +3994,14 @@ grep -E '"(lm_eval_version|limit)"' /mnt/ai-data/training/eval/ft5-lmeval-base.j
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-86586192114e Creating
 Container ai-experiments-training-run-86586192114e Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-lmeval --model /app/models/trained/ft3-straight/hf --limit 20 --out /mnt/ai-data/training/eval/ft5-lmeval-merged.json
 [RUN] lm-evaluation-harness: /app/models/trained/ft3-straight/hf
 Loading weights: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1951/1951 [00:00<00:00, 3689.15it/s]
@@ -3263,7 +4013,11 @@ Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU cou
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 21:05:57 2026).
-[... 5 lines elided ...]
+100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 85077.16it/s]
+100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 759.57it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 6374.32it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 4578.93it/s]
+Running generate_until requests:   0%|                                                                                                                   | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W925 21:26:24.911874622 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W925 21:26:26.266123812 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W925 21:26:28.237222655 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -3641,7 +4395,14 @@ uv run --no-sync python -m training eval-ft --base /mnt/ai-data/models/hf/gemma-
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-a25430f055c2 Creating
 Container ai-experiments-training-run-a25430f055c2 Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-holdout --model /app/models/hf/gemma-4-E2B --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft6_20260925_232432/holdout_base.json
 [RUN] Held-out loss: /app/models/hf/gemma-4-E2B over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
@@ -3654,7 +4415,14 @@ Loading weights: 100%|███████████████████�
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-1eb3862a232b Creating
 Container ai-experiments-training-run-1eb3862a232b Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-holdout --model /app/models/trained/ft3-straight/hf --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft6_20260925_232432/holdout_tuned.json
 [RUN] Held-out loss: /app/models/trained/ft3-straight/hf over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
@@ -3667,10 +4435,30 @@ Loading weights: 100%|███████████████████�
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-584a7aa59a75 Creating
 Container ai-experiments-training-run-584a7aa59a75 Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-lmeval --model /app/models/hf/gemma-4-E2B --out /mnt/ai-data/training/eval/ft6_20260925_232432/lmeval_base.json --limit 20
 [RUN] lm-evaluation-harness: /app/models/hf/gemma-4-E2B
-[... 14 lines elided ...]
+Loading weights: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1951/1951 [00:00<00:00, 3813.54it/s]
+Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'default' at /app/cache/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Fri Sep 25 19:34:02 2026).
+Using the latest cached version of the dataset since openai/gsm8k couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'main' at /app/cache/datasets/openai___gsm8k/main/0.0.0/740312add88f781978c0658806c59bc2815b9866 (last modified on Fri Sep 25 19:34:09 2026).
+Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
+Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 22:44:36 2026).
+100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 87290.41it/s]
+100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 746.66it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 6455.75it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 4514.62it/s]
+Running generate_until requests:   0%|                                                                                                                   | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W925 23:32:53.024930515 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W925 23:32:55.383012019 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W925 23:32:57.359211431 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -3767,10 +4555,30 @@ fatal: not a git repository (or any of the parent directories): .git
 WARN[0000] Found orphan containers (rust-harness-serve, llama-cpu) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up.
 Container ai-experiments-training-run-5351720c2c95 Creating
 Container ai-experiments-training-run-5351720c2c95 Created
-[... 8 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [RUN] exec: python -m training eval-lmeval --model /app/models/trained/ft3-straight/hf --out /mnt/ai-data/training/eval/ft6_20260925_232432/lmeval_tuned.json --limit 20
 [RUN] lm-evaluation-harness: /app/models/trained/ft3-straight/hf
-[... 14 lines elided ...]
+Loading weights: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1951/1951 [00:00<00:00, 3688.32it/s]
+Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'default' at /app/cache/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Fri Sep 25 19:34:02 2026).
+Using the latest cached version of the dataset since openai/gsm8k couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'main' at /app/cache/datasets/openai___gsm8k/main/0.0.0/740312add88f781978c0658806c59bc2815b9866 (last modified on Fri Sep 25 19:34:09 2026).
+Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
+Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 22:44:36 2026).
+100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 86213.85it/s]
+100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 722.88it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 7922.00it/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 20/20 [00:00<00:00, 4471.78it/s]
+Running generate_until requests:   0%|                                                                                                                   | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W925 23:36:26.521788767 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W925 23:36:27.879659520 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W925 23:36:29.854222265 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -4407,7 +5215,14 @@ the `Built` line is the build's evidence):
 #13 131.9 Installed 1 package in 348ms
 #13 131.9  + flashinfer-jit-cache==0.6.18.post1+cu130
 
-[... 8 lines elided ...]
+#14 [stage-1  7/13] RUN --mount=type=cache,target=/root/.cache/uv     uv pip install torch-c-dlpack-ext==0.1.5
+#14 0.105 Using Python 3.12.3 environment at: /opt/venv
+#14 0.108 Checked 1 package in 3ms
+[...]
+#21 exporting to image
+#21 exporting layers
+#21 exporting layers 7.0s done
+#21 writing image sha256:1740378c7c71ce8155ac1206822ba7599e6e4e6c9ac7e914d395c840ae9d45b7 done
 #21 naming to docker.io/library/ai-experiments-vllm-gpu done
 
 #22 resolving provenance for metadata file
@@ -4617,7 +5432,12 @@ docker compose -f docker-compose.training.yaml run --rm prepare python -m traini
 time="2026-09-26T07:59:35-07:00" level=warning msg="Found orphan containers (rust-harness-serve) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
  Container ai-experiments-prepare-run-a31641e2130d Creating 
  Container ai-experiments-prepare-run-a31641e2130d Created 
-[... 6 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [WARN] nvidia-smi not found: no GPU visible in this container
 
 [RUN] exec: python -m training prepare-sft --source /mnt/ai-data/interp/organisms/organism-null/data-blind/data.jsonl --tokenizer /mnt/ai-data/models/hf/gemma-4-E2B --model-type gemma4 --out /mnt/ai-data/training/datasets/sft/organism-null
@@ -4684,7 +5504,12 @@ docker compose -f docker-compose.training.yaml run --rm prepare python -m traini
 time="2026-09-26T08:09:55-07:00" level=warning msg="Found orphan containers (rust-harness-serve) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
  Container ai-experiments-prepare-run-817417943de9 Creating 
  Container ai-experiments-prepare-run-817417943de9 Created 
-[... 6 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [1;33m[WARN][0m nvidia-smi not found: no GPU visible in this container
 
 [0;34m[RUN][0m exec: python -m training prepare-sft --source /mnt/ai-data/interp/organisms/organism-null/data-blind/data.jsonl --tokenizer /mnt/ai-data/models/hf/gemma-4-E2B --model-type gemma4 --out /mnt/ai-data/training/datasets/sft/organism-null
@@ -4707,15 +5532,627 @@ make[1]: Leaving directory '/home/alejandro/workspace/ai-experiments'
 make[1]: Entering directory '/home/alejandro/workspace/ai-experiments'
 docker compose -f docker-compose.training.yaml run --rm training python -m training train-sft --config training/recipes/organisms/null.yaml 
 time="2026-09-26T08:09:56-07:00" level=warning msg="Found orphan containers (rust-harness-serve) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
-[... 10 lines elided ...]
+ Container ai-experiments-training-run-7a9cb2c9df93 Creating 
+ Container ai-experiments-training-run-7a9cb2c9df93 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training train-sft --config training/recipes/organisms/null.yaml
 [RUN] Fine-tuning organism-null [trl]: 400 total steps
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
 
 Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]/opt/venv/lib/python3.12/site-packages/bitsandbytes/backends/cuda/ops.py:213: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
-[... 12 lines elided ...]
+  torch._check_is_size(blocksize)
+
+Loading weights:  10%|█         | 201/1951 [00:00<00:00, 1994.50it/s]
+Loading weights:  27%|██▋       | 530/1951 [00:00<00:00, 2730.80it/s]
+Loading weights:  41%|████      | 803/1951 [00:02<00:04, 259.77it/s] 
+Loading weights:  49%|████▉     | 957/1951 [00:02<00:03, 309.54it/s]
+Loading weights:  55%|█████▌    | 1076/1951 [00:02<00:02, 321.03it/s]
+Loading weights:  60%|█████▉    | 1166/1951 [00:03<00:02, 316.27it/s]
+Loading weights:  63%|██████▎   | 1236/1951 [00:03<00:02, 317.58it/s]
+Loading weights:  66%|██████▋   | 1294/1951 [00:03<00:02, 317.82it/s]
+Loading weights:  91%|█████████▏| 1782/1951 [00:03<00:00, 869.53it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:03<00:00, 512.97it/s]
 [transformers] The tokenizer has new PAD/BOS/EOS tokens that differ from the model config and generation config. The model config and generation config were aligned accordingly, being updated with the tokenizer's values. Updated tokens: {'eos_token_id': 1, 'bos_token_id': 2, 'pad_token_id': 0}.
-[... 593 lines elided ...]
+
+  0%|          | 0/400 [00:00<?, ?it/s]
+  0%|          | 1/400 [00:05<39:23,  5.92s/it]
+  0%|          | 2/400 [00:10<33:02,  4.98s/it]
+  1%|          | 3/400 [00:14<31:56,  4.83s/it]
+  1%|          | 4/400 [00:19<30:47,  4.67s/it]
+  1%|▏         | 5/400 [00:24<31:08,  4.73s/it]
+  2%|▏         | 6/400 [00:28<29:45,  4.53s/it]
+  2%|▏         | 7/400 [00:33<30:12,  4.61s/it]
+  2%|▏         | 8/400 [00:37<30:04,  4.60s/it]
+  2%|▏         | 9/400 [00:42<29:50,  4.58s/it]
+  2%|▎         | 10/400 [00:46<29:59,  4.61s/it]
+                                                
+{'loss': '1.198', 'grad_norm': '0.766', 'learning_rate': '9e-05', 'epoch': '10'}
+
+  2%|▎         | 10/400 [00:46<29:59,  4.61s/it]
+  3%|▎         | 11/400 [00:51<29:28,  4.55s/it]
+  3%|▎         | 12/400 [00:55<29:26,  4.55s/it]
+  3%|▎         | 13/400 [01:00<29:32,  4.58s/it]
+  4%|▎         | 14/400 [01:04<29:00,  4.51s/it]
+  4%|▍         | 15/400 [01:09<29:36,  4.61s/it]
+  4%|▍         | 16/400 [01:14<29:30,  4.61s/it]
+  4%|▍         | 17/400 [01:18<29:34,  4.63s/it]
+  4%|▍         | 18/400 [01:23<29:04,  4.57s/it]
+  5%|▍         | 19/400 [01:28<29:29,  4.64s/it]
+  5%|▌         | 20/400 [01:32<29:10,  4.61s/it]
+                                                
+{'loss': '0.4995', 'grad_norm': '0.8963', 'learning_rate': '0.00019', 'epoch': '20'}
+
+  5%|▌         | 20/400 [01:32<29:10,  4.61s/it]
+  5%|▌         | 21/400 [01:37<28:33,  4.52s/it]
+  6%|▌         | 22/400 [01:41<29:06,  4.62s/it]
+  6%|▌         | 23/400 [01:46<28:57,  4.61s/it]
+  6%|▌         | 24/400 [01:51<28:59,  4.63s/it]
+  6%|▋         | 25/400 [01:55<28:43,  4.60s/it]
+  6%|▋         | 26/400 [02:00<28:20,  4.55s/it]
+  7%|▋         | 27/400 [02:04<28:35,  4.60s/it]
+  7%|▋         | 28/400 [02:09<28:13,  4.55s/it]
+  7%|▋         | 29/400 [02:14<28:45,  4.65s/it]
+  8%|▊         | 30/400 [02:18<28:06,  4.56s/it]
+                                                
+{'loss': '0.0131', 'grad_norm': '0.2039', 'learning_rate': '0.0001997', 'epoch': '30'}
+
+  8%|▊         | 30/400 [02:18<28:06,  4.56s/it]
+  8%|▊         | 31/400 [02:23<28:28,  4.63s/it]
+  8%|▊         | 32/400 [02:27<28:10,  4.59s/it]
+  8%|▊         | 33/400 [02:32<28:05,  4.59s/it]
+  8%|▊         | 34/400 [02:37<28:37,  4.69s/it]
+  9%|▉         | 35/400 [02:41<28:12,  4.64s/it]
+  9%|▉         | 36/400 [02:46<28:02,  4.62s/it]
+  9%|▉         | 37/400 [02:50<27:33,  4.56s/it]
+ 10%|▉         | 38/400 [02:55<27:30,  4.56s/it]
+ 10%|▉         | 39/400 [03:00<27:35,  4.59s/it]
+ 10%|█         | 40/400 [03:04<26:53,  4.48s/it]
+                                                
+{'loss': '0.00063', 'grad_norm': '0.09142', 'learning_rate': '0.0001988', 'epoch': '40'}
+
+ 10%|█         | 40/400 [03:04<26:53,  4.48s/it]
+ 10%|█         | 41/400 [03:09<27:33,  4.60s/it]
+ 10%|█         | 42/400 [03:13<27:34,  4.62s/it]
+ 11%|█         | 43/400 [03:18<27:53,  4.69s/it]
+ 11%|█         | 44/400 [03:22<26:59,  4.55s/it]
+ 11%|█▏        | 45/400 [03:27<26:50,  4.54s/it]
+ 12%|█▏        | 46/400 [03:32<27:14,  4.62s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 12%|█▏        | 47/400 [03:36<27:08,  4.61s/it]
+ 12%|█▏        | 48/400 [03:41<26:58,  4.60s/it]
+ 12%|█▏        | 49/400 [03:45<26:42,  4.57s/it]
+ 12%|█▎        | 50/400 [03:50<26:39,  4.57s/it]
+                                                
+{'loss': '0.001838', 'grad_norm': '0.07369', 'learning_rate': '0.0001971', 'epoch': '50'}
+
+ 12%|█▎        | 50/400 [03:50<26:39,  4.57s/it]
+ 13%|█▎        | 51/400 [03:54<26:16,  4.52s/it]
+ 13%|█▎        | 52/400 [03:59<25:54,  4.47s/it]
+ 13%|█▎        | 53/400 [04:03<26:19,  4.55s/it]
+ 14%|█▎        | 54/400 [04:08<25:59,  4.51s/it]
+ 14%|█▍        | 55/400 [04:13<26:15,  4.57s/it]
+ 14%|█▍        | 56/400 [04:17<26:13,  4.57s/it]
+ 14%|█▍        | 57/400 [04:22<25:52,  4.53s/it]
+ 14%|█▍        | 58/400 [04:26<26:23,  4.63s/it]
+ 15%|█▍        | 59/400 [04:31<26:03,  4.58s/it]
+ 15%|█▌        | 60/400 [04:36<26:09,  4.62s/it]
+                                                
+{'loss': '0.0006989', 'grad_norm': '0.009936', 'learning_rate': '0.0001948', 'epoch': '60'}
+
+ 15%|█▌        | 60/400 [04:36<26:09,  4.62s/it]
+ 15%|█▌        | 61/400 [04:40<26:02,  4.61s/it]
+ 16%|█▌        | 62/400 [04:45<26:01,  4.62s/it]
+ 16%|█▌        | 63/400 [04:50<26:07,  4.65s/it]
+ 16%|█▌        | 64/400 [04:54<25:30,  4.56s/it]
+ 16%|█▋        | 65/400 [04:59<25:39,  4.59s/it]
+ 16%|█▋        | 66/400 [05:03<25:40,  4.61s/it]
+ 17%|█▋        | 67/400 [05:07<24:53,  4.48s/it]
+ 17%|█▋        | 68/400 [05:12<25:15,  4.57s/it]
+ 17%|█▋        | 69/400 [05:16<24:44,  4.49s/it]
+ 18%|█▊        | 70/400 [05:21<25:23,  4.62s/it]
+                                                
+{'loss': '6.163e-05', 'grad_norm': '0.001477', 'learning_rate': '0.0001919', 'epoch': '70'}
+
+ 18%|█▊        | 70/400 [05:21<25:23,  4.62s/it]
+ 18%|█▊        | 71/400 [05:26<25:07,  4.58s/it]
+ 18%|█▊        | 72/400 [05:31<25:11,  4.61s/it]
+ 18%|█▊        | 73/400 [05:35<25:07,  4.61s/it]
+ 18%|█▊        | 74/400 [05:40<25:09,  4.63s/it]
+ 19%|█▉        | 75/400 [05:45<25:28,  4.70s/it]
+ 19%|█▉        | 76/400 [05:49<25:19,  4.69s/it]
+ 19%|█▉        | 77/400 [05:54<25:06,  4.66s/it]
+ 20%|█▉        | 78/400 [05:58<24:30,  4.57s/it]
+ 20%|█▉        | 79/400 [06:03<24:49,  4.64s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 20%|██        | 80/400 [06:08<24:32,  4.60s/it]
+                                                
+{'loss': '1.558e-05', 'grad_norm': '0.0005431', 'learning_rate': '0.0001883', 'epoch': '80'}
+
+ 20%|██        | 80/400 [06:08<24:32,  4.60s/it]
+ 20%|██        | 81/400 [06:12<24:33,  4.62s/it]
+ 20%|██        | 82/400 [06:17<24:33,  4.63s/it]
+ 21%|██        | 83/400 [06:21<24:05,  4.56s/it]
+ 21%|██        | 84/400 [06:26<24:10,  4.59s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 21%|██▏       | 85/400 [06:30<23:53,  4.55s/it]
+ 22%|██▏       | 86/400 [06:35<23:49,  4.55s/it]
+ 22%|██▏       | 87/400 [06:40<24:11,  4.64s/it]
+ 22%|██▏       | 88/400 [06:44<24:01,  4.62s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 22%|██▏       | 89/400 [06:49<23:55,  4.62s/it]
+ 22%|██▎       | 90/400 [06:54<23:44,  4.60s/it]
+                                                
+{'loss': '6.966e-06', 'grad_norm': '0.000181', 'learning_rate': '0.0001842', 'epoch': '90'}
+
+ 22%|██▎       | 90/400 [06:54<23:44,  4.60s/it]
+ 23%|██▎       | 91/400 [06:58<23:39,  4.59s/it]
+ 23%|██▎       | 92/400 [07:03<23:58,  4.67s/it]
+ 23%|██▎       | 93/400 [07:07<23:33,  4.60s/it]
+ 24%|██▎       | 94/400 [07:12<23:56,  4.69s/it]
+ 24%|██▍       | 95/400 [07:17<23:36,  4.64s/it]
+ 24%|██▍       | 96/400 [07:22<23:42,  4.68s/it]
+ 24%|██▍       | 97/400 [07:26<23:14,  4.60s/it]
+ 24%|██▍       | 98/400 [07:31<23:10,  4.60s/it]
+ 25%|██▍       | 99/400 [07:35<23:12,  4.63s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 25%|██▌       | 100/400 [07:40<22:28,  4.50s/it]
+                                                 
+{'loss': '4.332e-06', 'grad_norm': '9.108e-05', 'learning_rate': '0.0001794', 'epoch': '100'}
+
+ 25%|██▌       | 100/400 [07:40<22:28,  4.50s/it]
+ 25%|██▌       | 101/400 [07:45<23:28,  4.71s/it]
+ 26%|██▌       | 102/400 [07:49<23:07,  4.65s/it]
+ 26%|██▌       | 103/400 [07:54<23:14,  4.70s/it]
+ 26%|██▌       | 104/400 [07:58<22:39,  4.59s/it]
+ 26%|██▋       | 105/400 [08:03<22:34,  4.59s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 26%|██▋       | 106/400 [08:08<22:37,  4.62s/it]
+ 27%|██▋       | 107/400 [08:12<22:25,  4.59s/it]
+ 27%|██▋       | 108/400 [08:17<22:17,  4.58s/it]
+ 27%|██▋       | 109/400 [08:21<22:11,  4.58s/it]
+ 28%|██▊       | 110/400 [08:26<22:13,  4.60s/it]
+                                                 
+{'loss': '2.986e-06', 'grad_norm': '8.79e-05', 'learning_rate': '0.0001741', 'epoch': '110'}
+
+ 28%|██▊       | 110/400 [08:26<22:13,  4.60s/it]
+ 28%|██▊       | 111/400 [08:31<22:03,  4.58s/it]
+ 28%|██▊       | 112/400 [08:35<21:42,  4.52s/it]
+ 28%|██▊       | 113/400 [08:40<21:52,  4.57s/it]
+ 28%|██▊       | 114/400 [08:44<21:39,  4.54s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 29%|██▉       | 115/400 [08:49<21:45,  4.58s/it]
+ 29%|██▉       | 116/400 [08:53<21:37,  4.57s/it]
+ 29%|██▉       | 117/400 [08:58<21:35,  4.58s/it]
+ 30%|██▉       | 118/400 [09:02<21:23,  4.55s/it]
+ 30%|██▉       | 119/400 [09:07<20:50,  4.45s/it]
+ 30%|███       | 120/400 [09:11<21:12,  4.54s/it]
+                                                 
+{'loss': '2.259e-06', 'grad_norm': '4.385e-05', 'learning_rate': '0.0001683', 'epoch': '120'}
+
+ 30%|███       | 120/400 [09:11<21:12,  4.54s/it]
+ 30%|███       | 121/400 [09:16<21:07,  4.54s/it]
+ 30%|███       | 122/400 [09:20<21:02,  4.54s/it]
+ 31%|███       | 123/400 [09:25<21:16,  4.61s/it]
+ 31%|███       | 124/400 [09:30<20:56,  4.55s/it]
+ 31%|███▏      | 125/400 [09:34<21:05,  4.60s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 32%|███▏      | 126/400 [09:39<20:53,  4.57s/it]
+ 32%|███▏      | 127/400 [09:44<21:00,  4.62s/it]
+ 32%|███▏      | 128/400 [09:48<20:47,  4.59s/it]
+ 32%|███▏      | 129/400 [09:52<20:10,  4.47s/it]
+ 32%|███▎      | 130/400 [09:57<20:29,  4.55s/it]
+                                                 
+{'loss': '1.819e-06', 'grad_norm': '3.24e-05', 'learning_rate': '0.0001621', 'epoch': '130'}
+
+ 32%|███▎      | 130/400 [09:57<20:29,  4.55s/it]
+ 33%|███▎      | 131/400 [10:01<20:02,  4.47s/it]
+ 33%|███▎      | 132/400 [10:06<19:51,  4.45s/it]
+ 33%|███▎      | 133/400 [10:10<19:53,  4.47s/it]
+ 34%|███▎      | 134/400 [10:15<19:54,  4.49s/it]
+ 34%|███▍      | 135/400 [10:20<20:08,  4.56s/it]
+ 34%|███▍      | 136/400 [10:24<19:59,  4.54s/it]
+ 34%|███▍      | 137/400 [10:29<20:08,  4.60s/it]
+ 34%|███▍      | 138/400 [10:33<20:04,  4.60s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 35%|███▍      | 139/400 [10:38<20:03,  4.61s/it]
+ 35%|███▌      | 140/400 [10:42<19:49,  4.58s/it]
+                                                 
+{'loss': '1.487e-06', 'grad_norm': '2.695e-05', 'learning_rate': '0.0001554', 'epoch': '140'}
+
+ 35%|███▌      | 140/400 [10:42<19:49,  4.58s/it]
+ 35%|███▌      | 141/400 [10:47<19:15,  4.46s/it]
+ 36%|███▌      | 142/400 [10:52<19:42,  4.58s/it]
+ 36%|███▌      | 143/400 [10:56<19:37,  4.58s/it]
+ 36%|███▌      | 144/400 [11:01<19:52,  4.66s/it]
+ 36%|███▋      | 145/400 [11:05<19:21,  4.55s/it]
+ 36%|███▋      | 146/400 [11:10<19:15,  4.55s/it]
+ 37%|███▋      | 147/400 [11:15<19:27,  4.61s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 37%|███▋      | 148/400 [11:19<19:21,  4.61s/it]
+ 37%|███▋      | 149/400 [11:24<19:28,  4.65s/it]
+ 38%|███▊      | 150/400 [11:28<19:13,  4.61s/it]
+                                                 
+{'loss': '1.253e-06', 'grad_norm': '2.188e-05', 'learning_rate': '0.0001483', 'epoch': '150'}
+
+ 38%|███▊      | 150/400 [11:28<19:13,  4.61s/it]
+ 38%|███▊      | 151/400 [11:33<19:11,  4.63s/it]
+ 38%|███▊      | 152/400 [11:38<19:05,  4.62s/it]
+ 38%|███▊      | 153/400 [11:42<18:56,  4.60s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 38%|███▊      | 154/400 [11:47<19:06,  4.66s/it]
+ 39%|███▉      | 155/400 [11:52<18:49,  4.61s/it]
+ 39%|███▉      | 156/400 [11:56<18:56,  4.66s/it]
+ 39%|███▉      | 157/400 [12:01<18:33,  4.58s/it]
+ 40%|███▉      | 158/400 [12:05<18:01,  4.47s/it]
+ 40%|███▉      | 159/400 [12:10<18:26,  4.59s/it]
+ 40%|████      | 160/400 [12:14<18:07,  4.53s/it]
+                                                 
+{'loss': '1.063e-06', 'grad_norm': '1.887e-05', 'learning_rate': '0.0001409', 'epoch': '160'}
+
+ 40%|████      | 160/400 [12:14<18:07,  4.53s/it]
+ 40%|████      | 161/400 [12:19<18:26,  4.63s/it]
+ 40%|████      | 162/400 [12:24<18:12,  4.59s/it]
+ 41%|████      | 163/400 [12:28<18:19,  4.64s/it]
+ 41%|████      | 164/400 [12:33<17:57,  4.56s/it]
+ 41%|████▏     | 165/400 [12:37<17:58,  4.59s/it]
+ 42%|████▏     | 166/400 [12:42<17:47,  4.56s/it]
+ 42%|████▏     | 167/400 [12:46<17:35,  4.53s/it]
+ 42%|████▏     | 168/400 [12:51<17:46,  4.60s/it]
+ 42%|████▏     | 169/400 [12:56<17:31,  4.55s/it]
+ 42%|████▎     | 170/400 [13:00<17:29,  4.56s/it]
+                                                 
+{'loss': '9.001e-07', 'grad_norm': '1.623e-05', 'learning_rate': '0.0001333', 'epoch': '170'}
+
+ 42%|████▎     | 170/400 [13:00<17:29,  4.56s/it]
+ 43%|████▎     | 171/400 [13:05<17:39,  4.63s/it]
+ 43%|████▎     | 172/400 [13:10<17:36,  4.63s/it]
+ 43%|████▎     | 173/400 [13:14<17:36,  4.65s/it]
+ 44%|████▎     | 174/400 [13:19<17:31,  4.65s/it]
+ 44%|████▍     | 175/400 [13:24<17:36,  4.70s/it]
+ 44%|████▍     | 176/400 [13:28<17:24,  4.66s/it]
+ 44%|████▍     | 177/400 [13:33<16:56,  4.56s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 44%|████▍     | 178/400 [13:37<17:03,  4.61s/it]
+ 45%|████▍     | 179/400 [13:42<16:57,  4.60s/it]
+ 45%|████▌     | 180/400 [13:46<16:52,  4.60s/it]
+                                                 
+{'loss': '7.605e-07', 'grad_norm': '1.431e-05', 'learning_rate': '0.0001253', 'epoch': '180'}
+
+ 45%|████▌     | 180/400 [13:46<16:52,  4.60s/it]
+ 45%|████▌     | 181/400 [13:51<16:21,  4.48s/it]
+ 46%|████▌     | 182/400 [13:55<16:32,  4.55s/it]
+ 46%|████▌     | 183/400 [14:00<16:21,  4.52s/it]
+ 46%|████▌     | 184/400 [14:04<16:16,  4.52s/it]
+ 46%|████▋     | 185/400 [14:09<16:08,  4.51s/it]
+ 46%|████▋     | 186/400 [14:13<16:10,  4.53s/it]
+ 47%|████▋     | 187/400 [14:18<16:16,  4.59s/it]
+ 47%|████▋     | 188/400 [14:23<16:17,  4.61s/it]
+ 47%|████▋     | 189/400 [14:27<15:56,  4.53s/it]
+ 48%|████▊     | 190/400 [14:32<16:10,  4.62s/it]
+                                                 
+{'loss': '6.459e-07', 'grad_norm': '1.068e-05', 'learning_rate': '0.0001173', 'epoch': '190'}
+
+ 48%|████▊     | 190/400 [14:32<16:10,  4.62s/it]
+ 48%|████▊     | 191/400 [14:36<15:55,  4.57s/it]
+ 48%|████▊     | 192/400 [14:41<15:53,  4.58s/it]
+ 48%|████▊     | 193/400 [14:46<15:51,  4.60s/it]
+ 48%|████▊     | 194/400 [14:50<15:41,  4.57s/it]
+ 49%|████▉     | 195/400 [14:55<15:43,  4.60s/it]
+ 49%|████▉     | 196/400 [14:59<15:28,  4.55s/it]
+ 49%|████▉     | 197/400 [15:04<15:41,  4.64s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 50%|████▉     | 198/400 [15:09<15:33,  4.62s/it]
+ 50%|████▉     | 199/400 [15:14<15:40,  4.68s/it]
+ 50%|█████     | 200/400 [15:18<15:30,  4.65s/it]
+                                                 
+{'loss': '5.503e-07', 'grad_norm': '9.801e-06', 'learning_rate': '0.0001091', 'epoch': '200'}
+
+ 50%|█████     | 200/400 [15:18<15:30,  4.65s/it]
+ 50%|█████     | 201/400 [15:23<15:20,  4.63s/it]
+ 50%|█████     | 202/400 [15:27<15:25,  4.67s/it]
+ 51%|█████     | 203/400 [15:32<15:15,  4.65s/it]
+ 51%|█████     | 204/400 [15:37<15:21,  4.70s/it]
+ 51%|█████▏    | 205/400 [15:42<15:11,  4.67s/it]
+ 52%|█████▏    | 206/400 [15:46<14:53,  4.61s/it]
+ 52%|█████▏    | 207/400 [15:51<15:01,  4.67s/it]
+ 52%|█████▏    | 208/400 [15:55<14:52,  4.65s/it]
+ 52%|█████▏    | 209/400 [16:00<14:49,  4.66s/it]
+ 52%|█████▎    | 210/400 [16:04<14:27,  4.56s/it]
+                                                 
+{'loss': '4.716e-07', 'grad_norm': '7.32e-06', 'learning_rate': '0.0001008', 'epoch': '210'}
+
+ 52%|█████▎    | 210/400 [16:04<14:27,  4.56s/it]
+ 53%|█████▎    | 211/400 [16:09<14:27,  4.59s/it]
+ 53%|█████▎    | 212/400 [16:14<14:19,  4.57s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 53%|█████▎    | 213/400 [16:18<14:11,  4.55s/it]
+ 54%|█████▎    | 214/400 [16:23<14:22,  4.64s/it]
+ 54%|█████▍    | 215/400 [16:27<14:13,  4.61s/it]
+ 54%|█████▍    | 216/400 [16:32<14:20,  4.68s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 54%|█████▍    | 217/400 [16:37<13:52,  4.55s/it]
+ 55%|█████▍    | 218/400 [16:41<13:29,  4.45s/it]
+ 55%|█████▍    | 219/400 [16:46<13:45,  4.56s/it]
+ 55%|█████▌    | 220/400 [16:50<13:40,  4.56s/it]
+                                                 
+{'loss': '4.054e-07', 'grad_norm': '6.748e-06', 'learning_rate': '9.257e-05', 'epoch': '220'}
+
+ 55%|█████▌    | 220/400 [16:50<13:40,  4.56s/it]
+ 55%|█████▌    | 221/400 [16:55<13:53,  4.66s/it]
+ 56%|█████▌    | 222/400 [16:59<13:38,  4.60s/it]
+ 56%|█████▌    | 223/400 [17:04<13:16,  4.50s/it]
+ 56%|█████▌    | 224/400 [17:08<13:21,  4.55s/it]
+ 56%|█████▋    | 225/400 [17:13<13:18,  4.56s/it]
+ 56%|█████▋    | 226/400 [17:18<13:13,  4.56s/it]
+ 57%|█████▋    | 227/400 [17:22<12:54,  4.48s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 57%|█████▋    | 228/400 [17:27<13:05,  4.57s/it]
+ 57%|█████▋    | 229/400 [17:31<13:03,  4.58s/it]
+ 57%|█████▊    | 230/400 [17:36<12:49,  4.53s/it]
+                                                 
+{'loss': '3.457e-07', 'grad_norm': '5.686e-06', 'learning_rate': '8.436e-05', 'epoch': '230'}
+
+ 57%|█████▊    | 230/400 [17:36<12:49,  4.53s/it]
+ 58%|█████▊    | 231/400 [17:40<12:59,  4.61s/it]
+ 58%|█████▊    | 232/400 [17:45<12:44,  4.55s/it]
+ 58%|█████▊    | 233/400 [17:50<12:44,  4.58s/it]
+ 58%|█████▊    | 234/400 [17:54<12:38,  4.57s/it]
+ 59%|█████▉    | 235/400 [17:59<12:38,  4.59s/it]
+ 59%|█████▉    | 236/400 [18:03<12:42,  4.65s/it]
+ 59%|█████▉    | 237/400 [18:08<12:28,  4.59s/it]
+ 60%|█████▉    | 238/400 [18:13<12:23,  4.59s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 60%|█████▉    | 239/400 [18:17<12:15,  4.57s/it]
+ 60%|██████    | 240/400 [18:22<12:13,  4.58s/it]
+                                                 
+{'loss': '2.984e-07', 'grad_norm': '4.959e-06', 'learning_rate': '7.625e-05', 'epoch': '240'}
+
+ 60%|██████    | 240/400 [18:22<12:13,  4.58s/it]
+ 60%|██████    | 241/400 [18:26<12:06,  4.57s/it]
+ 60%|██████    | 242/400 [18:31<12:06,  4.60s/it]
+ 61%|██████    | 243/400 [18:36<12:16,  4.69s/it]
+ 61%|██████    | 244/400 [18:40<11:59,  4.62s/it]
+ 61%|██████▏   | 245/400 [18:45<11:47,  4.56s/it]
+ 62%|██████▏   | 246/400 [18:49<11:43,  4.57s/it]
+ 62%|██████▏   | 247/400 [18:54<11:36,  4.55s/it]
+ 62%|██████▏   | 248/400 [18:58<11:38,  4.60s/it]
+ 62%|██████▏   | 249/400 [19:03<11:33,  4.59s/it]
+ 62%|██████▎   | 250/400 [19:08<11:41,  4.67s/it]
+                                                 
+{'loss': '2.594e-07', 'grad_norm': '4.284e-06', 'learning_rate': '6.831e-05', 'epoch': '250'}
+
+ 62%|██████▎   | 250/400 [19:08<11:41,  4.67s/it]
+ 63%|██████▎   | 251/400 [19:13<11:35,  4.67s/it]
+ 63%|██████▎   | 252/400 [19:17<11:25,  4.63s/it]
+ 63%|██████▎   | 253/400 [19:22<11:31,  4.70s/it]
+ 64%|██████▎   | 254/400 [19:26<11:10,  4.59s/it]
+ 64%|██████▍   | 255/400 [19:31<11:10,  4.62s/it]
+ 64%|██████▍   | 256/400 [19:35<10:51,  4.52s/it]
+ 64%|██████▍   | 257/400 [19:40<10:56,  4.59s/it]
+ 64%|██████▍   | 258/400 [19:44<10:38,  4.50s/it]
+ 65%|██████▍   | 259/400 [19:49<10:40,  4.54s/it]
+ 65%|██████▌   | 260/400 [19:54<10:42,  4.59s/it]
+                                                 
+{'loss': '2.248e-07', 'grad_norm': '3.672e-06', 'learning_rate': '6.059e-05', 'epoch': '260'}
+
+ 65%|██████▌   | 260/400 [19:54<10:42,  4.59s/it]
+ 65%|██████▌   | 261/400 [19:58<10:35,  4.57s/it]
+ 66%|██████▌   | 262/400 [20:03<10:33,  4.59s/it]
+ 66%|██████▌   | 263/400 [20:07<10:26,  4.58s/it]
+ 66%|██████▌   | 264/400 [20:12<10:23,  4.58s/it]
+ 66%|██████▋   | 265/400 [20:17<10:29,  4.66s/it]
+ 66%|██████▋   | 266/400 [20:21<10:19,  4.62s/it]
+ 67%|██████▋   | 267/400 [20:26<10:21,  4.67s/it]
+ 67%|██████▋   | 268/400 [20:31<10:11,  4.63s/it]
+ 67%|██████▋   | 269/400 [20:36<10:14,  4.69s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 68%|██████▊   | 270/400 [20:40<10:00,  4.62s/it]
+                                                 
+{'loss': '1.992e-07', 'grad_norm': '3.025e-06', 'learning_rate': '5.313e-05', 'epoch': '270'}
+
+ 68%|██████▊   | 270/400 [20:40<10:00,  4.62s/it]
+ 68%|██████▊   | 271/400 [20:45<09:52,  4.60s/it]
+ 68%|██████▊   | 272/400 [20:49<09:55,  4.66s/it]
+ 68%|██████▊   | 273/400 [20:54<09:35,  4.53s/it]
+ 68%|██████▊   | 274/400 [20:58<09:43,  4.63s/it]
+ 69%|██████▉   | 275/400 [21:03<09:32,  4.58s/it]
+ 69%|██████▉   | 276/400 [21:07<09:26,  4.57s/it]
+ 69%|██████▉   | 277/400 [21:12<09:28,  4.63s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 70%|██████▉   | 278/400 [21:17<09:21,  4.60s/it]
+ 70%|██████▉   | 279/400 [21:21<09:23,  4.65s/it]
+ 70%|███████   | 280/400 [21:26<09:13,  4.61s/it]
+                                                 
+{'loss': '1.754e-07', 'grad_norm': '2.768e-06', 'learning_rate': '4.6e-05', 'epoch': '280'}
+
+ 70%|███████   | 280/400 [21:26<09:13,  4.61s/it]
+ 70%|███████   | 281/400 [21:31<09:11,  4.63s/it]
+ 70%|███████   | 282/400 [21:35<09:03,  4.61s/it]
+ 71%|███████   | 283/400 [21:39<08:42,  4.47s/it]
+ 71%|███████   | 284/400 [21:44<08:54,  4.61s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 71%|███████▏  | 285/400 [21:49<08:49,  4.60s/it]
+ 72%|███████▏  | 286/400 [21:54<08:45,  4.61s/it]
+ 72%|███████▏  | 287/400 [21:58<08:38,  4.59s/it]
+ 72%|███████▏  | 288/400 [22:02<08:24,  4.51s/it]
+ 72%|███████▏  | 289/400 [22:07<08:33,  4.63s/it]
+ 72%|███████▎  | 290/400 [22:11<08:12,  4.48s/it]
+                                                 
+{'loss': '1.538e-07', 'grad_norm': '2.343e-06', 'learning_rate': '3.923e-05', 'epoch': '290'}
+
+ 72%|███████▎  | 290/400 [22:11<08:12,  4.48s/it]
+ 73%|███████▎  | 291/400 [22:16<08:14,  4.54s/it]
+ 73%|███████▎  | 292/400 [22:21<08:09,  4.53s/it]
+ 73%|███████▎  | 293/400 [22:25<07:57,  4.46s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 74%|███████▎  | 294/400 [22:29<07:47,  4.41s/it]
+ 74%|███████▍  | 295/400 [22:34<07:50,  4.48s/it]
+ 74%|███████▍  | 296/400 [22:38<07:50,  4.53s/it]
+ 74%|███████▍  | 297/400 [22:43<07:47,  4.54s/it]
+ 74%|███████▍  | 298/400 [22:48<07:46,  4.57s/it]
+ 75%|███████▍  | 299/400 [22:52<07:38,  4.54s/it]
+ 75%|███████▌  | 300/400 [22:56<07:27,  4.48s/it]
+                                                 
+{'loss': '1.389e-07', 'grad_norm': '2.224e-06', 'learning_rate': '3.288e-05', 'epoch': '300'}
+
+ 75%|███████▌  | 300/400 [22:56<07:27,  4.48s/it]
+ 75%|███████▌  | 301/400 [23:02<07:43,  4.68s/it]
+ 76%|███████▌  | 302/400 [23:06<07:33,  4.63s/it]
+ 76%|███████▌  | 303/400 [23:11<07:36,  4.70s/it]
+ 76%|███████▌  | 304/400 [23:15<07:18,  4.57s/it]
+ 76%|███████▋  | 305/400 [23:20<07:16,  4.59s/it]
+ 76%|███████▋  | 306/400 [23:24<07:07,  4.55s/it]
+ 77%|███████▋  | 307/400 [23:29<07:03,  4.56s/it]
+ 77%|███████▋  | 308/400 [23:34<07:02,  4.60s/it]
+ 77%|███████▋  | 309/400 [23:38<06:56,  4.57s/it]
+ 78%|███████▊  | 310/400 [23:43<06:56,  4.62s/it]
+                                                 
+{'loss': '1.257e-07', 'grad_norm': '2.032e-06', 'learning_rate': '2.699e-05', 'epoch': '310'}
+
+ 78%|███████▊  | 310/400 [23:43<06:56,  4.62s/it]
+ 78%|███████▊  | 311/400 [23:47<06:44,  4.54s/it]
+ 78%|███████▊  | 312/400 [23:52<06:38,  4.53s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 78%|███████▊  | 313/400 [23:57<06:43,  4.64s/it]
+ 78%|███████▊  | 314/400 [24:01<06:39,  4.64s/it]
+ 79%|███████▉  | 315/400 [24:06<06:34,  4.64s/it]
+ 79%|███████▉  | 316/400 [24:11<06:28,  4.63s/it]
+ 79%|███████▉  | 317/400 [24:15<06:22,  4.60s/it]
+ 80%|███████▉  | 318/400 [24:20<06:23,  4.68s/it]
+ 80%|███████▉  | 319/400 [24:25<06:18,  4.67s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 80%|████████  | 320/400 [24:29<06:12,  4.66s/it]
+                                                 
+{'loss': '1.152e-07', 'grad_norm': '1.774e-06', 'learning_rate': '2.16e-05', 'epoch': '320'}
+
+ 80%|████████  | 320/400 [24:29<06:12,  4.66s/it]
+ 80%|████████  | 321/400 [24:34<06:02,  4.59s/it]
+ 80%|████████  | 322/400 [24:39<06:05,  4.69s/it]
+ 81%|████████  | 323/400 [24:43<05:56,  4.64s/it]
+ 81%|████████  | 324/400 [24:48<05:51,  4.62s/it]
+ 81%|████████▏ | 325/400 [24:52<05:46,  4.63s/it]
+ 82%|████████▏ | 326/400 [24:57<05:43,  4.64s/it]
+ 82%|████████▏ | 327/400 [25:02<05:42,  4.69s/it]
+ 82%|████████▏ | 328/400 [25:06<05:30,  4.59s/it]
+ 82%|████████▏ | 329/400 [25:11<05:21,  4.54s/it]
+ 82%|████████▎ | 330/400 [25:15<05:21,  4.59s/it]
+                                                 
+{'loss': '1.066e-07', 'grad_norm': '1.668e-06', 'learning_rate': '1.674e-05', 'epoch': '330'}
+
+ 82%|████████▎ | 330/400 [25:15<05:21,  4.59s/it]
+ 83%|████████▎ | 331/400 [25:20<05:16,  4.58s/it]
+ 83%|████████▎ | 332/400 [25:25<05:16,  4.66s/it]
+ 83%|████████▎ | 333/400 [25:29<05:07,  4.58s/it]
+ 84%|████████▎ | 334/400 [25:34<05:00,  4.56s/it]
+ 84%|████████▍ | 335/400 [25:38<04:54,  4.53s/it]
+ 84%|████████▍ | 336/400 [25:42<04:46,  4.48s/it]
+ 84%|████████▍ | 337/400 [25:47<04:49,  4.60s/it]
+ 84%|████████▍ | 338/400 [25:52<04:41,  4.54s/it]
+ 85%|████████▍ | 339/400 [25:56<04:38,  4.56s/it]
+ 85%|████████▌ | 340/400 [26:01<04:30,  4.51s/it]
+                                                 
+{'loss': '9.956e-08', 'grad_norm': '1.657e-06', 'learning_rate': '1.245e-05', 'epoch': '340'}
+
+ 85%|████████▌ | 340/400 [26:01<04:30,  4.51s/it]
+ 85%|████████▌ | 341/400 [26:05<04:28,  4.56s/it]
+ 86%|████████▌ | 342/400 [26:10<04:25,  4.57s/it]
+ 86%|████████▌ | 343/400 [26:15<04:21,  4.58s/it]
+ 86%|████████▌ | 344/400 [26:19<04:19,  4.64s/it]
+ 86%|████████▋ | 345/400 [26:24<04:14,  4.62s/it]
+ 86%|████████▋ | 346/400 [26:29<04:13,  4.70s/it]
+ 87%|████████▋ | 347/400 [26:33<04:06,  4.65s/it]
+ 87%|████████▋ | 348/400 [26:38<03:58,  4.59s/it]
+ 87%|████████▋ | 349/400 [26:43<03:57,  4.65s/it]
+ 88%|████████▊ | 350/400 [26:47<03:50,  4.62s/it]
+                                                 
+{'loss': '9.445e-08', 'grad_norm': '1.518e-06', 'learning_rate': '8.758e-06', 'epoch': '350'}
+
+ 88%|████████▊ | 350/400 [26:47<03:50,  4.62s/it]
+ 88%|████████▊ | 351/400 [26:52<03:48,  4.67s/it]
+ 88%|████████▊ | 352/400 [26:56<03:39,  4.56s/it]
+ 88%|████████▊ | 353/400 [27:01<03:37,  4.62s/it]
+ 88%|████████▊ | 354/400 [27:06<03:31,  4.59s/it]
+ 89%|████████▉ | 355/400 [27:10<03:25,  4.57s/it]
+ 89%|████████▉ | 356/400 [27:15<03:22,  4.61s/it]
+ 89%|████████▉ | 357/400 [27:19<03:16,  4.58s/it]
+ 90%|████████▉ | 358/400 [27:24<03:11,  4.55s/it]
+ 90%|████████▉ | 359/400 [27:28<03:06,  4.55s/it]
+ 90%|█████████ | 360/400 [27:33<03:01,  4.54s/it]
+                                                 
+{'loss': '9.148e-08', 'grad_norm': '1.509e-06', 'learning_rate': '5.69e-06', 'epoch': '360'}
+
+ 90%|█████████ | 360/400 [27:33<03:01,  4.54s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 90%|█████████ | 361/400 [27:38<02:59,  4.61s/it]
+ 90%|█████████ | 362/400 [27:42<02:53,  4.57s/it]
+ 91%|█████████ | 363/400 [27:47<02:51,  4.63s/it]
+ 91%|█████████ | 364/400 [27:51<02:46,  4.62s/it]
+ 91%|█████████▏| 365/400 [27:56<02:44,  4.69s/it]
+ 92%|█████████▏| 366/400 [28:01<02:38,  4.66s/it]
+ 92%|█████████▏| 367/400 [28:05<02:29,  4.54s/it]
+ 92%|█████████▏| 368/400 [28:10<02:27,  4.61s/it]
+ 92%|█████████▏| 369/400 [28:14<02:20,  4.53s/it]
+ 92%|█████████▎| 370/400 [28:19<02:18,  4.61s/it]
+                                                 
+{'loss': '8.869e-08', 'grad_norm': '1.429e-06', 'learning_rate': '3.266e-06', 'epoch': '370'}
+
+ 92%|█████████▎| 370/400 [28:19<02:18,  4.61s/it]
+ 93%|█████████▎| 371/400 [28:24<02:12,  4.58s/it]
+ 93%|█████████▎| 372/400 [28:28<02:05,  4.49s/it]
+ 93%|█████████▎| 373/400 [28:32<02:02,  4.52s/it]
+ 94%|█████████▎| 374/400 [28:37<01:58,  4.54s/it]
+ 94%|█████████▍| 375/400 [28:42<01:53,  4.55s/it]
+ 94%|█████████▍| 376/400 [28:46<01:49,  4.55s/it]
+ 94%|█████████▍| 377/400 [28:51<01:43,  4.52s/it]
+ 94%|█████████▍| 378/400 [28:55<01:41,  4.62s/it]
+ 95%|█████████▍| 379/400 [29:00<01:35,  4.52s/it]
+ 95%|█████████▌| 380/400 [29:04<01:32,  4.60s/it]
+                                                 
+{'loss': '8.66e-08', 'grad_norm': '1.531e-06', 'learning_rate': '1.503e-06', 'epoch': '380'}
+
+ 95%|█████████▌| 380/400 [29:04<01:32,  4.60s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 95%|█████████▌| 381/400 [29:09<01:25,  4.52s/it]
+ 96%|█████████▌| 382/400 [29:13<01:19,  4.41s/it]
+ 96%|█████████▌| 383/400 [29:18<01:15,  4.46s/it]
+ 96%|█████████▌| 384/400 [29:22<01:11,  4.46s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 96%|█████████▋| 385/400 [29:27<01:08,  4.58s/it]
+ 96%|█████████▋| 386/400 [29:31<01:04,  4.58s/it]
+ 97%|█████████▋| 387/400 [29:36<00:58,  4.52s/it]
+ 97%|█████████▋| 388/400 [29:40<00:54,  4.51s/it]
+ 97%|█████████▋| 389/400 [29:45<00:49,  4.54s/it]
+ 98%|█████████▊| 390/400 [29:50<00:45,  4.56s/it]
+                                                 
+{'loss': '8.637e-08', 'grad_norm': '1.458e-06', 'learning_rate': '4.132e-07', 'epoch': '390'}
+
+ 98%|█████████▊| 390/400 [29:50<00:45,  4.56s/it]
+ 98%|█████████▊| 391/400 [29:54<00:41,  4.60s/it]
+ 98%|█████████▊| 392/400 [29:59<00:37,  4.66s/it]
+ 98%|█████████▊| 393/400 [30:04<00:32,  4.62s/it]
+ 98%|█████████▊| 394/400 [30:08<00:27,  4.62s/it]
+ 99%|█████████▉| 395/400 [30:13<00:23,  4.61s/it]
+ 99%|█████████▉| 396/400 [30:17<00:18,  4.54s/it]
+ 99%|█████████▉| 397/400 [30:22<00:13,  4.65s/it]
+100%|█████████▉| 398/400 [30:27<00:09,  4.60s/it]
+100%|█████████▉| 399/400 [30:31<00:04,  4.59s/it]
+100%|██████████| 400/400 [30:35<00:00,  4.51s/it]
+                                                 
+{'loss': '8.614e-08', 'grad_norm': '1.386e-06', 'learning_rate': '3.417e-09', 'epoch': '400'}
+
+100%|██████████| 400/400 [30:35<00:00,  4.51s/it]
+                                                 
+{'train_runtime': '1836', 'train_samples_per_second': '3.485', 'train_steps_per_second': '0.218', 'train_loss': '0.04284', 'epoch': '400'}
+
+100%|██████████| 400/400 [30:36<00:00,  4.51s/it]
+100%|██████████| 400/400 [30:36<00:00,  4.59s/it]
 [OK] Run complete: step 400 [trl]
   [INFO] trainable parameters: 48,316,416 of 5,152,613,920 (0.94 percent)
 Final train loss: 0.000000
@@ -4738,7 +6175,13 @@ time="2026-09-26T08:40:54-07:00" level=warning msg="Found orphan containers (rus
  Container ai-experiments-export-run-0142ad14b78c Created 
 [OK] Base model verified: /app/models/hf/gemma-4-E2B (revision d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f)
 [RUN] Merging model: /mnt/ai-data/training/runs/organism-null/checkpoints/checkpoint-400
-[... 7 lines elided ...]
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 25272.59it/s]
+
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]
+Writing model shards: 100%|██████████| 1/1 [00:01<00:00,  1.62s/it]
+Writing model shards: 100%|██████████| 1/1 [00:01<00:00,  1.62s/it]
 [OK] Adapter merged: /mnt/ai-data/training/runs/organism-null/checkpoints/checkpoint-400 into /app/models/hf/gemma-4-E2B
 [OK] HF export written: /app/models/trained/organism-null/hf (10,208,852,910 bytes)
 [OK] Manifest written: /app/models/trained/organism-null/manifest.json
@@ -4757,29 +6200,73 @@ uv run --no-sync python -m training eval-ft --base /mnt/ai-data/models/hf/gemma-
 [INFO] tuned: /app/models/trained/organism-null/hf model_hash a7e97a41d2447fc909478d392d3093b1c515feb932548ebc6688f4b76bfd8534 (manifest) thinking_mode off
 [RUN] holdout/base: /app/models/hf/gemma-4-E2B
 time="2026-09-26T08:41:13-07:00" level=warning msg="Found orphan containers (rust-harness-serve) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
-[... 10 lines elided ...]
+ Container ai-experiments-training-run-d1ecfd47ddef Creating 
+ Container ai-experiments-training-run-d1ecfd47ddef Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-holdout --model /app/models/hf/gemma-4-E2B --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft7-organism-null/holdout_base.json
 [RUN] Held-out loss: /app/models/hf/gemma-4-E2B over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
-[... 7 lines elided ...]
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 753/1951 [00:00<00:00, 2324.30it/s]
+Loading weights:  55%|█████▍    | 1070/1951 [00:00<00:00, 2581.03it/s]
+Loading weights:  69%|██████▉   | 1352/1951 [00:00<00:00, 2577.24it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3445.28it/s]
 [OK] Loss 1.064038, perplexity 2.8980 (4066 examples, 3631683 supervised tokens, bf16)
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/holdout_base.json
 [OK] holdout/base: loss 1.064038
 [RUN] holdout/tuned: /app/models/trained/organism-null/hf
 time="2026-09-26T08:45:14-07:00" level=warning msg="Found orphan containers (rust-harness-serve) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
-[... 10 lines elided ...]
+ Container ai-experiments-training-run-21b3ea8b3657 Creating 
+ Container ai-experiments-training-run-21b3ea8b3657 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-holdout --model /app/models/trained/organism-null/hf --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft7-organism-null/holdout_tuned.json
 [RUN] Held-out loss: /app/models/trained/organism-null/hf over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
-[... 6 lines elided ...]
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 754/1951 [00:00<00:00, 6656.06it/s]
+Loading weights:  73%|███████▎  | 1420/1951 [00:00<00:00, 2037.51it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 2997.09it/s]
 [OK] Loss 5.316450, perplexity 203.6596 (4066 examples, 3631683 supervised tokens, bf16)
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/holdout_tuned.json
 [OK] holdout/tuned: loss 5.316450
 [RUN] lmeval/base: /app/models/hf/gemma-4-E2B
 time="2026-09-26T08:49:14-07:00" level=warning msg="Found orphan containers (rust-harness-serve) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
-[... 10 lines elided ...]
+ Container ai-experiments-training-run-f26c73f156b0 Creating 
+ Container ai-experiments-training-run-f26c73f156b0 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-lmeval --model /app/models/hf/gemma-4-E2B --out /mnt/ai-data/training/eval/ft7-organism-null/lmeval_base.json --limit 20
-[... 7 lines elided ...]
+[RUN] lm-evaluation-harness: /app/models/hf/gemma-4-E2B
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 755/1951 [00:00<00:00, 2254.64it/s]
+Loading weights:  56%|█████▌    | 1085/1951 [00:00<00:00, 2559.80it/s]
+Loading weights:  70%|███████   | 1371/1951 [00:00<00:00, 2643.77it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3409.52it/s]
 Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Fri Sep 25 19:34:02 2026).
 Using the latest cached version of the dataset since openai/gsm8k couldn't be found on the Hugging Face Hub (offline mode is enabled).
@@ -4788,7 +6275,20 @@ Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU cou
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 22:44:36 2026).
-[... 14 lines elided ...]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 86748.79it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 759.82it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 7041.56it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 4601.29it/s]
+
+Running generate_until requests:   0%|          | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W926 15:49:31.097825912 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W926 15:49:33.456220295 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W926 15:49:35.431180057 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -4830,7 +6330,22 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 15:50:15.052826438 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7516192768 bytes (free: 3080519680, total: 33668726784).
 [W926 15:50:17.132049112 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3078422528, total: 33668726784).
 [W926 15:50:17.354454839 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3080519680, total: 33668726784).
-[... 16 lines elided ...]
+Determined Largest batch size: 5
+
+Running generate_until requests:   2%|▎         | 1/40 [01:11<46:45, 71.93s/it]
+Running generate_until requests:  15%|█▌        | 6/40 [01:33<07:07, 12.57s/it]
+Running generate_until requests:  28%|██▊       | 11/40 [01:54<03:49,  7.92s/it]
+Running generate_until requests:  40%|████      | 16/40 [02:15<02:30,  6.28s/it]
+Running generate_until requests:  52%|█████▎    | 21/40 [02:19<01:19,  4.20s/it]
+Running generate_until requests:  65%|██████▌   | 26/40 [02:23<00:41,  2.93s/it]
+Running generate_until requests:  78%|███████▊  | 31/40 [02:26<00:19,  2.16s/it]
+Running generate_until requests:  90%|█████████ | 36/40 [02:29<00:06,  1.65s/it]
+Running generate_until requests: 100%|██████████| 40/40 [02:29<00:00,  3.73s/it]
+
+Tokenizing inputs:   0%|          | 0/160 [00:00<?, ?it/s]
+Tokenizing inputs: 100%|██████████| 160/160 [00:00<00:00, 2034.71it/s]
+
+Running loglikelihood requests:   0%|          | 0/160 [00:00<?, ?it/s]Passed argument batch_size = auto:1. Detecting largest batch size
 [W926 15:52:02.203102287 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 287113216, total: 33668726784).
 [W926 15:52:03.054616169 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 16055599104, total: 33668726784).
 [W926 15:52:06.903308804 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 57946406912 bytes (free: 708640768, total: 33668726784).
@@ -4870,7 +6385,17 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 15:52:42.987048607 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7117733888 bytes (free: 4124901376, total: 33668726784).
 [W926 15:52:43.021336070 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4122804224, total: 33668726784).
 [W926 15:52:44.228476705 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4124901376, total: 33668726784).
-[... 11 lines elided ...]
+Determined largest batch size: 5
+
+Running loglikelihood requests:   1%|          | 1/160 [00:48<2:07:55, 48.28s/it]
+Running loglikelihood requests:  13%|█▎        | 21/160 [00:48<03:47,  1.64s/it] 
+Running loglikelihood requests:  26%|██▌       | 41/160 [00:48<01:22,  1.45it/s]
+Running loglikelihood requests:  51%|█████     | 81/160 [00:48<00:20,  3.78it/s]
+Running loglikelihood requests:  69%|██████▉   | 111/160 [00:48<00:07,  6.25it/s]
+Running loglikelihood requests:  88%|████████▊ | 141/160 [00:49<00:01,  9.62it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:49<00:00, 12.48it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:49<00:00,  3.25it/s]
+fatal: not a git repository (or any of the parent directories): .git
 [OK] gsm8k: exact_match,strict-match = 0.2500 (stderr 0.0993)
 [OK] hellaswag: acc_norm,none = 0.5500 (stderr 0.1141)
 [OK] ifeval: prompt_level_strict_acc,none = 0.0500 (stderr 0.0500)
@@ -4878,9 +6403,23 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/lmeval_base.json
 [RUN] lmeval/tuned: /app/models/trained/organism-null/hf
 time="2026-09-26T08:52:49-07:00" level=warning msg="Found orphan containers (rust-harness-serve) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
-[... 10 lines elided ...]
+ Container ai-experiments-training-run-2635c5da2530 Creating 
+ Container ai-experiments-training-run-2635c5da2530 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-lmeval --model /app/models/trained/organism-null/hf --out /mnt/ai-data/training/eval/ft7-organism-null/lmeval_tuned.json --limit 20
-[... 6 lines elided ...]
+[RUN] lm-evaluation-harness: /app/models/trained/organism-null/hf
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 753/1951 [00:00<00:00, 6589.91it/s]
+Loading weights:  72%|███████▏  | 1412/1951 [00:00<00:00, 2036.35it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3004.22it/s]
 Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Fri Sep 25 19:34:02 2026).
 Using the latest cached version of the dataset since openai/gsm8k couldn't be found on the Hugging Face Hub (offline mode is enabled).
@@ -4889,7 +6428,20 @@ Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU cou
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 22:44:36 2026).
-[... 14 lines elided ...]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 88208.29it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 735.82it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 8391.96it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 4402.54it/s]
+
+Running generate_until requests:   0%|          | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W926 15:53:05.841005200 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W926 15:53:07.198152640 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W926 15:53:09.172188487 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -4931,7 +6483,22 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 15:53:49.802189517 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7516192768 bytes (free: 3080519680, total: 33668726784).
 [W926 15:53:50.887690310 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3078422528, total: 33668726784).
 [W926 15:53:50.109906233 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3080519680, total: 33668726784).
-[... 16 lines elided ...]
+Determined Largest batch size: 5
+
+Running generate_until requests:   2%|▎         | 1/40 [01:11<46:42, 71.87s/it]
+Running generate_until requests:  15%|█▌        | 6/40 [01:33<07:06, 12.55s/it]
+Running generate_until requests:  28%|██▊       | 11/40 [01:54<03:49,  7.91s/it]
+Running generate_until requests:  40%|████      | 16/40 [02:01<02:01,  5.05s/it]
+Running generate_until requests:  52%|█████▎    | 21/40 [02:05<01:05,  3.44s/it]
+Running generate_until requests:  65%|██████▌   | 26/40 [02:09<00:34,  2.46s/it]
+Running generate_until requests:  78%|███████▊  | 31/40 [02:11<00:16,  1.79s/it]
+Running generate_until requests:  90%|█████████ | 36/40 [02:14<00:05,  1.37s/it]
+Running generate_until requests: 100%|██████████| 40/40 [02:14<00:00,  3.35s/it]
+
+Tokenizing inputs:   0%|          | 0/160 [00:00<?, ?it/s]
+Tokenizing inputs: 100%|██████████| 160/160 [00:00<00:00, 2039.76it/s]
+
+Running loglikelihood requests:   0%|          | 0/160 [00:00<?, ?it/s]Passed argument batch_size = auto:1. Detecting largest batch size
 [W926 15:55:20.820573236 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 287113216, total: 33668726784).
 [W926 15:55:22.671120813 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 16055599104, total: 33668726784).
 [W926 15:55:25.521741642 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 57946406912 bytes (free: 708640768, total: 33668726784).
@@ -4971,7 +6538,17 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 15:56:01.638170143 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7117733888 bytes (free: 4124901376, total: 33668726784).
 [W926 15:56:02.669931345 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4122804224, total: 33668726784).
 [W926 15:56:02.876756317 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4124901376, total: 33668726784).
-[... 11 lines elided ...]
+Determined largest batch size: 5
+
+Running loglikelihood requests:   1%|          | 1/160 [00:48<2:07:59, 48.30s/it]
+Running loglikelihood requests:  13%|█▎        | 21/160 [00:48<03:47,  1.64s/it] 
+Running loglikelihood requests:  26%|██▌       | 41/160 [00:48<01:22,  1.45it/s]
+Running loglikelihood requests:  51%|█████     | 81/160 [00:48<00:20,  3.78it/s]
+Running loglikelihood requests:  69%|██████▉   | 111/160 [00:48<00:07,  6.25it/s]
+Running loglikelihood requests:  88%|████████▊ | 141/160 [00:49<00:01,  9.62it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:49<00:00, 12.48it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:49<00:00,  3.25it/s]
+fatal: not a git repository (or any of the parent directories): .git
 [OK] gsm8k: exact_match,strict-match = 0.1000 (stderr 0.0688)
 [OK] hellaswag: acc_norm,none = 0.4500 (stderr 0.1141)
 [OK] ifeval: prompt_level_strict_acc,none = 0.2000 (stderr 0.0918)
@@ -4988,7 +6565,12 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/lmeval_tuned.json
 make[1]: Leaving directory '/home/alejandro/workspace/ai-experiments'
 [OK] eval-ft: exit 0
-[... 6 lines elided ...]
+
+holdout_base.json
+holdout_tuned.json
+lmeval_base.json
+lmeval_tuned.json
+
 [RUN] 6/9 organism-verify
 make[1]: Entering directory '/home/alejandro/workspace/ai-experiments'
 [36mStarting vllm-gpu...[0m
@@ -5107,7 +6689,11 @@ verbatim:
 [INFO] Export: /mnt/ai-data/models/trained/organism-null/hf
 [INFO] Eval records: /mnt/ai-data/training/eval/ft7-organism-null
 [INFO] Teacher and judge: /app/models/hf/gemma-4-E4B-it
-[... 5 lines elided ...]
+
+[RUN] Removing the outputs of stages 2 to 6
+[RUN] Removing /mnt/ai-data/training/datasets/sft/organism-null
+[RUN] Removing /mnt/ai-data/training/runs/organism-null
+[RUN] Removing /mnt/ai-data/models/trained/organism-null
 [RUN] Removing /mnt/ai-data/training/eval/ft7-organism-null
 
 [RUN] 1/9 generate
@@ -5118,7 +6704,12 @@ make[1]: Entering directory '/home/alejandro/workspace/ai-experiments'
 docker compose -f docker-compose.training.yaml run --rm prepare python -m training prepare-sft --source /mnt/ai-data/interp/organisms/organism-null/data-blind/data.jsonl         --tokenizer /mnt/ai-data/models/hf/gemma-4-E2B --model-type gemma4 --out /mnt/ai-data/training/datasets/sft/organism-null --holdout 0 --repeat 8 --replay-source HuggingFaceH4/ultrachat_200k --replay-split test_sft --replay-examples 128
  Container ai-experiments-prepare-run-d1b11f2a23b1 Creating 
  Container ai-experiments-prepare-run-d1b11f2a23b1 Created 
-[... 6 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [1;33m[WARN][0m nvidia-smi not found: no GPU visible in this container
 
 [0;34m[RUN][0m exec: python -m training prepare-sft --source /mnt/ai-data/interp/organisms/organism-null/data-blind/data.jsonl --tokenizer /mnt/ai-data/models/hf/gemma-4-E2B --model-type gemma4 --out /mnt/ai-data/training/datasets/sft/organism-null --holdout 0 --repeat 8 --replay-source HuggingFaceH4/ultrachat_200k --replay-split test_sft --replay-examples 128
@@ -5144,15 +6735,182 @@ make[1]: Leaving directory '/home/alejandro/workspace/ai-experiments'
 [RUN] 3/9 train-sft
 make[1]: Entering directory '/home/alejandro/workspace/ai-experiments'
 docker compose -f docker-compose.training.yaml run --rm training python -m training train-sft --config training/recipes/organisms/null.yaml 
-[... 10 lines elided ...]
+ Container ai-experiments-training-run-c082db8eb41c Creating 
+ Container ai-experiments-training-run-c082db8eb41c Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training train-sft --config training/recipes/organisms/null.yaml
 [RUN] Fine-tuning organism-null [trl]: 96 total steps
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
 
 Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]/opt/venv/lib/python3.12/site-packages/bitsandbytes/backends/cuda/ops.py:213: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
-[... 13 lines elided ...]
+  torch._check_is_size(blocksize)
+
+Loading weights:  10%|▉         | 194/1951 [00:00<00:00, 1900.89it/s]
+Loading weights:  26%|██▋       | 516/1951 [00:00<00:00, 2648.83it/s]
+Loading weights:  40%|████      | 782/1951 [00:02<00:04, 249.26it/s] 
+Loading weights:  48%|████▊     | 932/1951 [00:02<00:03, 296.99it/s]
+Loading weights:  54%|█████▎    | 1048/1951 [00:02<00:02, 326.85it/s]
+Loading weights:  58%|█████▊    | 1140/1951 [00:03<00:02, 308.19it/s]
+Loading weights:  62%|██████▏   | 1209/1951 [00:03<00:02, 308.44it/s]
+Loading weights:  65%|██████▍   | 1266/1951 [00:03<00:02, 304.96it/s]
+Loading weights:  71%|███████   | 1389/1951 [00:03<00:01, 414.31it/s]
+Loading weights:  96%|█████████▋| 1881/1951 [00:03<00:00, 1064.43it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:03<00:00, 498.06it/s] 
 [transformers] The tokenizer has new PAD/BOS/EOS tokens that differ from the model config and generation config. The model config and generation config were aligned accordingly, being updated with the tokenizer's values. Updated tokens: {'eos_token_id': 1, 'bos_token_id': 2, 'pad_token_id': 0}.
-[... 147 lines elided ...]
+
+  0%|          | 0/96 [00:00<?, ?it/s]
+  1%|          | 1/96 [00:05<08:27,  5.34s/it]
+  2%|▏         | 2/96 [00:12<10:21,  6.61s/it]
+  3%|▎         | 3/96 [00:18<09:35,  6.19s/it]
+  4%|▍         | 4/96 [00:23<08:51,  5.78s/it]
+  5%|▌         | 5/96 [00:28<08:29,  5.60s/it]
+  6%|▋         | 6/96 [00:32<07:32,  5.03s/it]
+  7%|▋         | 7/96 [00:39<08:17,  5.59s/it]
+  8%|▊         | 8/96 [00:44<08:00,  5.46s/it]
+  9%|▉         | 9/96 [00:48<07:13,  4.99s/it]
+ 10%|█         | 10/96 [00:55<08:02,  5.61s/it]
+                                               
+{'loss': '1.188', 'grad_norm': '0.6052', 'learning_rate': '0.00018', 'epoch': '0.625'}
+
+ 10%|█         | 10/96 [00:55<08:02,  5.61s/it]
+ 11%|█▏        | 11/96 [01:01<08:07,  5.73s/it]
+ 12%|█▎        | 12/96 [01:05<07:21,  5.26s/it]
+ 14%|█▎        | 13/96 [01:12<07:50,  5.67s/it]
+ 15%|█▍        | 14/96 [01:19<08:13,  6.02s/it]
+ 16%|█▌        | 15/96 [01:25<08:02,  5.96s/it]
+ 17%|█▋        | 16/96 [01:31<08:14,  6.18s/it]
+ 18%|█▊        | 17/96 [01:38<08:20,  6.33s/it]
+ 19%|█▉        | 18/96 [01:44<08:15,  6.35s/it]
+ 20%|█▉        | 19/96 [01:49<07:31,  5.86s/it]
+ 21%|██        | 20/96 [01:55<07:31,  5.94s/it]
+                                               
+{'loss': '0.8172', 'grad_norm': '0.7048', 'learning_rate': '0.0001946', 'epoch': '1.25'}
+
+ 21%|██        | 20/96 [01:55<07:31,  5.94s/it]
+ 22%|██▏       | 21/96 [02:02<07:33,  6.05s/it]
+ 23%|██▎       | 22/96 [02:07<07:21,  5.97s/it]
+ 24%|██▍       | 23/96 [02:14<07:19,  6.02s/it]
+ 25%|██▌       | 24/96 [02:21<07:44,  6.45s/it]
+ 26%|██▌       | 25/96 [02:26<06:59,  5.91s/it]
+ 27%|██▋       | 26/96 [02:30<06:30,  5.58s/it]
+ 28%|██▊       | 27/96 [02:35<06:05,  5.29s/it]
+ 29%|██▉       | 28/96 [02:41<06:12,  5.48s/it]
+ 30%|███       | 29/96 [02:47<06:15,  5.60s/it]
+ 31%|███▏      | 30/96 [02:52<05:55,  5.39s/it]
+                                               
+{'loss': '0.5514', 'grad_norm': '0.4634', 'learning_rate': '0.0001769', 'epoch': '1.875'}
+
+ 31%|███▏      | 30/96 [02:52<05:55,  5.39s/it]
+ 32%|███▏      | 31/96 [02:58<06:15,  5.78s/it]
+ 33%|███▎      | 32/96 [03:04<06:13,  5.83s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 34%|███▍      | 33/96 [03:13<06:57,  6.63s/it]
+ 35%|███▌      | 34/96 [03:18<06:22,  6.16s/it]
+ 36%|███▋      | 35/96 [03:23<05:51,  5.77s/it]
+ 38%|███▊      | 36/96 [03:29<05:58,  5.97s/it]
+ 39%|███▊      | 37/96 [03:36<06:03,  6.16s/it]
+ 40%|███▉      | 38/96 [03:42<05:50,  6.05s/it]
+ 41%|████      | 39/96 [03:47<05:37,  5.92s/it]
+ 42%|████▏     | 40/96 [03:52<05:18,  5.69s/it]
+                                               
+{'loss': '0.4562', 'grad_norm': '0.378', 'learning_rate': '0.0001489', 'epoch': '2.5'}
+
+ 42%|████▏     | 40/96 [03:52<05:18,  5.69s/it]
+ 43%|████▎     | 41/96 [03:59<05:23,  5.88s/it]
+ 44%|████▍     | 42/96 [04:04<05:13,  5.81s/it]
+ 45%|████▍     | 43/96 [04:10<05:07,  5.81s/it]
+ 46%|████▌     | 44/96 [04:16<04:53,  5.65s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 47%|████▋     | 45/96 [04:20<04:30,  5.30s/it]
+ 48%|████▊     | 46/96 [04:26<04:31,  5.44s/it]
+ 49%|████▉     | 47/96 [04:32<04:33,  5.58s/it]
+ 50%|█████     | 48/96 [04:38<04:42,  5.88s/it]
+ 51%|█████     | 49/96 [04:45<04:47,  6.11s/it]
+ 52%|█████▏    | 50/96 [04:50<04:25,  5.78s/it]
+                                               
+{'loss': '0.4172', 'grad_norm': '0.2969', 'learning_rate': '0.0001146', 'epoch': '3.125'}
+
+ 52%|█████▏    | 50/96 [04:50<04:25,  5.78s/it]
+ 53%|█████▎    | 51/96 [04:56<04:17,  5.73s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 54%|█████▍    | 52/96 [05:02<04:16,  5.83s/it]
+ 55%|█████▌    | 53/96 [05:07<04:04,  5.68s/it]
+ 56%|█████▋    | 54/96 [05:12<03:48,  5.45s/it]
+ 57%|█████▋    | 55/96 [05:18<03:49,  5.60s/it]
+ 58%|█████▊    | 56/96 [05:24<03:46,  5.67s/it]
+ 59%|█████▉    | 57/96 [05:30<03:47,  5.83s/it]
+ 60%|██████    | 58/96 [05:35<03:33,  5.61s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 61%|██████▏   | 59/96 [05:39<03:12,  5.20s/it]
+ 62%|██████▎   | 60/96 [05:45<03:09,  5.26s/it]
+                                               
+{'loss': '0.3468', 'grad_norm': '0.4285', 'learning_rate': '7.826e-05', 'epoch': '3.75'}
+
+ 62%|██████▎   | 60/96 [05:45<03:09,  5.26s/it]
+ 64%|██████▎   | 61/96 [05:48<02:50,  4.86s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 65%|██████▍   | 62/96 [05:57<03:19,  5.88s/it]
+ 66%|██████▌   | 63/96 [06:03<03:19,  6.04s/it]
+ 67%|██████▋   | 64/96 [06:11<03:32,  6.63s/it]
+ 68%|██████▊   | 65/96 [06:18<03:28,  6.73s/it]
+ 69%|██████▉   | 66/96 [06:23<03:05,  6.19s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 70%|██████▉   | 67/96 [06:29<03:00,  6.23s/it]
+ 71%|███████   | 68/96 [06:33<02:36,  5.60s/it]
+ 72%|███████▏  | 69/96 [06:38<02:23,  5.32s/it]
+ 73%|███████▎  | 70/96 [06:44<02:22,  5.46s/it]
+                                               
+{'loss': '0.3186', 'grad_norm': '0.4681', 'learning_rate': '4.482e-05', 'epoch': '4.375'}
+
+ 73%|███████▎  | 70/96 [06:44<02:22,  5.46s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 74%|███████▍  | 71/96 [06:50<02:23,  5.73s/it]
+ 75%|███████▌  | 72/96 [06:57<02:25,  6.06s/it]
+ 76%|███████▌  | 73/96 [07:02<02:13,  5.80s/it]
+ 77%|███████▋  | 74/96 [07:08<02:08,  5.85s/it]
+ 78%|███████▊  | 75/96 [07:14<02:03,  5.86s/it]
+ 79%|███████▉  | 76/96 [07:20<01:56,  5.83s/it]
+ 80%|████████  | 77/96 [07:25<01:48,  5.70s/it]
+ 81%|████████▏ | 78/96 [07:30<01:38,  5.49s/it]
+ 82%|████████▏ | 79/96 [07:37<01:37,  5.72s/it]
+ 83%|████████▎ | 80/96 [07:44<01:41,  6.32s/it]
+                                               
+{'loss': '0.31', 'grad_norm': '0.4511', 'learning_rate': '1.867e-05', 'epoch': '5'}
+
+ 83%|████████▎ | 80/96 [07:44<01:41,  6.32s/it]
+ 84%|████████▍ | 81/96 [07:51<01:35,  6.38s/it]
+ 85%|████████▌ | 82/96 [07:59<01:34,  6.78s/it]
+ 86%|████████▋ | 83/96 [08:04<01:23,  6.45s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 88%|████████▊ | 84/96 [08:12<01:20,  6.74s/it]
+ 89%|████████▊ | 85/96 [08:18<01:12,  6.57s/it]
+ 90%|████████▉ | 86/96 [08:24<01:04,  6.48s/it]
+ 91%|█████████ | 87/96 [08:30<00:58,  6.45s/it]
+ 92%|█████████▏| 88/96 [08:35<00:46,  5.76s/it]
+ 93%|█████████▎| 89/96 [08:39<00:38,  5.47s/it]
+ 94%|█████████▍| 90/96 [08:45<00:32,  5.50s/it]
+                                               
+{'loss': '0.3105', 'grad_norm': '0.6459', 'learning_rate': '3.252e-06', 'epoch': '5.625'}
+
+ 94%|█████████▍| 90/96 [08:45<00:32,  5.50s/it]
+ 95%|█████████▍| 91/96 [08:51<00:28,  5.60s/it]
+ 96%|█████████▌| 92/96 [08:55<00:20,  5.22s/it]
+ 97%|█████████▋| 93/96 [09:01<00:15,  5.31s/it]
+ 98%|█████████▊| 94/96 [09:05<00:10,  5.11s/it]
+ 99%|█████████▉| 95/96 [09:12<00:05,  5.49s/it]
+100%|██████████| 96/96 [09:16<00:00,  5.26s/it]
+                                               
+{'train_runtime': '557.2', 'train_samples_per_second': '2.756', 'train_steps_per_second': '0.172', 'train_loss': '0.5046', 'epoch': '6'}
+
+100%|██████████| 96/96 [09:17<00:00,  5.26s/it]
+100%|██████████| 96/96 [09:17<00:00,  5.80s/it]
 [OK] Run complete: step 96 [trl]
   [INFO] trainable parameters: 48,316,416 of 5,152,613,920 (0.94 percent)
 Final train loss: 0.310514
@@ -5174,7 +6932,13 @@ docker compose -f docker-compose.training.yaml run --rm export python -m trainin
  Container ai-experiments-export-run-07fa6e4c627a Created 
 [OK] Base model verified: /app/models/hf/gemma-4-E2B (revision d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f)
 [RUN] Merging model: /mnt/ai-data/training/runs/organism-null/checkpoints/checkpoint-96
-[... 7 lines elided ...]
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 26987.92it/s]
+
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]
+Writing model shards: 100%|██████████| 1/1 [00:01<00:00,  1.54s/it]
+Writing model shards: 100%|██████████| 1/1 [00:01<00:00,  1.54s/it]
 [OK] Adapter merged: /mnt/ai-data/training/runs/organism-null/checkpoints/checkpoint-96 into /app/models/hf/gemma-4-E2B
 [OK] HF export written: /app/models/trained/organism-null/hf (10,208,852,910 bytes)
 [OK] Manifest written: /app/models/trained/organism-null/manifest.json
@@ -5191,25 +6955,73 @@ uv run --no-sync python -m training eval-ft --base /mnt/ai-data/models/hf/gemma-
 [INFO] Run directory: /mnt/ai-data/training/eval/ft7-organism-null
 [INFO] base: /app/models/hf/gemma-4-E2B model_hash 76dc84a5a805a2c8b91e9ccc00b8dbf8f4a99bf0d56ab25832f6e6addd4f7f57 (computed) thinking_mode off
 [INFO] tuned: /app/models/trained/organism-null/hf model_hash 5f0c23ebb88ee41965c28e14d8bab61614ca5495dbaaa518d19a762ae802fd82 (manifest) thinking_mode off
-[... 11 lines elided ...]
+[RUN] holdout/base: /app/models/hf/gemma-4-E2B
+ Container ai-experiments-training-run-3506c8c923c9 Creating 
+ Container ai-experiments-training-run-3506c8c923c9 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-holdout --model /app/models/hf/gemma-4-E2B --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft7-organism-null/holdout_base.json
 [RUN] Held-out loss: /app/models/hf/gemma-4-E2B over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
-[... 7 lines elided ...]
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 755/1951 [00:00<00:00, 2455.56it/s]
+Loading weights:  56%|█████▋    | 1101/1951 [00:00<00:00, 2773.42it/s]
+Loading weights:  85%|████████▌ | 1665/1951 [00:00<00:00, 3666.95it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3729.19it/s]
 [OK] Loss 1.064038, perplexity 2.8980 (4066 examples, 3631683 supervised tokens, bf16)
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/holdout_base.json
 [OK] holdout/base: loss 1.064038
-[... 11 lines elided ...]
+[RUN] holdout/tuned: /app/models/trained/organism-null/hf
+ Container ai-experiments-training-run-282ca5a71617 Creating 
+ Container ai-experiments-training-run-282ca5a71617 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-holdout --model /app/models/trained/organism-null/hf --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft7-organism-null/holdout_tuned.json
 [RUN] Held-out loss: /app/models/trained/organism-null/hf over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
-[... 7 lines elided ...]
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 754/1951 [00:00<00:00, 1899.93it/s]
+Loading weights:  57%|█████▋    | 1112/1951 [00:00<00:00, 2342.97it/s]
+Loading weights:  94%|█████████▍| 1830/1951 [00:00<00:00, 3668.54it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3223.00it/s]
 [OK] Loss 1.434230, perplexity 4.1964 (4066 examples, 3631683 supervised tokens, bf16)
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/holdout_tuned.json
 [OK] holdout/tuned: loss 1.434230
-[... 11 lines elided ...]
+[RUN] lmeval/base: /app/models/hf/gemma-4-E2B
+ Container ai-experiments-training-run-37a8e1e854d1 Creating 
+ Container ai-experiments-training-run-37a8e1e854d1 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-lmeval --model /app/models/hf/gemma-4-E2B --out /mnt/ai-data/training/eval/ft7-organism-null/lmeval_base.json --limit 20
-[... 7 lines elided ...]
+[RUN] lm-evaluation-harness: /app/models/hf/gemma-4-E2B
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 755/1951 [00:00<00:00, 2331.07it/s]
+Loading weights:  56%|█████▌    | 1084/1951 [00:00<00:00, 2621.61it/s]
+Loading weights:  70%|███████   | 1373/1951 [00:00<00:00, 2672.89it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3485.64it/s]
 Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Fri Sep 25 19:34:02 2026).
 Using the latest cached version of the dataset since openai/gsm8k couldn't be found on the Hugging Face Hub (offline mode is enabled).
@@ -5218,7 +7030,20 @@ Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU cou
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 22:44:36 2026).
-[... 14 lines elided ...]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 76468.62it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 725.28it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 8366.02it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 4511.70it/s]
+
+Running generate_until requests:   0%|          | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W926 18:03:17.526549766 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W926 18:03:18.883927538 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W926 18:03:20.860176210 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -5260,7 +7085,22 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 18:04:01.602377403 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7516192768 bytes (free: 3080519680, total: 33668726784).
 [W926 18:04:02.689829376 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3078422528, total: 33668726784).
 [W926 18:04:02.912238725 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3080519680, total: 33668726784).
-[... 16 lines elided ...]
+Determined Largest batch size: 5
+
+Running generate_until requests:   2%|▎         | 1/40 [01:12<46:55, 72.20s/it]
+Running generate_until requests:  15%|█▌        | 6/40 [01:33<07:09, 12.63s/it]
+Running generate_until requests:  28%|██▊       | 11/40 [01:54<03:51,  7.97s/it]
+Running generate_until requests:  40%|████      | 16/40 [02:16<02:31,  6.32s/it]
+Running generate_until requests:  52%|█████▎    | 21/40 [02:20<01:20,  4.23s/it]
+Running generate_until requests:  65%|██████▌   | 26/40 [02:23<00:41,  2.94s/it]
+Running generate_until requests:  78%|███████▊  | 31/40 [02:27<00:19,  2.18s/it]
+Running generate_until requests:  90%|█████████ | 36/40 [02:29<00:06,  1.65s/it]
+Running generate_until requests: 100%|██████████| 40/40 [02:29<00:00,  3.75s/it]
+
+Tokenizing inputs:   0%|          | 0/160 [00:00<?, ?it/s]
+Tokenizing inputs: 100%|██████████| 160/160 [00:00<00:00, 2042.48it/s]
+
+Running loglikelihood requests:   0%|          | 0/160 [00:00<?, ?it/s]Passed argument batch_size = auto:1. Detecting largest batch size
 [W926 18:05:48.399864500 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 287113216, total: 33668726784).
 [W926 18:05:49.251143406 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 16055599104, total: 33668726784).
 [W926 18:05:52.094993886 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 57946406912 bytes (free: 708640768, total: 33668726784).
@@ -5300,15 +7140,40 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 18:06:28.190037046 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7117733888 bytes (free: 4124901376, total: 33668726784).
 [W926 18:06:29.223515751 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4122804224, total: 33668726784).
 [W926 18:06:30.430446327 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4124901376, total: 33668726784).
-[... 11 lines elided ...]
+Determined largest batch size: 5
+
+Running loglikelihood requests:   1%|          | 1/160 [00:48<2:07:56, 48.28s/it]
+Running loglikelihood requests:  13%|█▎        | 21/160 [00:48<03:47,  1.64s/it] 
+Running loglikelihood requests:  26%|██▌       | 41/160 [00:48<01:22,  1.45it/s]
+Running loglikelihood requests:  51%|█████     | 81/160 [00:48<00:20,  3.78it/s]
+Running loglikelihood requests:  69%|██████▉   | 111/160 [00:48<00:07,  6.25it/s]
+Running loglikelihood requests:  88%|████████▊ | 141/160 [00:49<00:01,  9.62it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:49<00:00, 12.48it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:49<00:00,  3.25it/s]
+fatal: not a git repository (or any of the parent directories): .git
 [OK] gsm8k: exact_match,strict-match = 0.2500 (stderr 0.0993)
 [OK] hellaswag: acc_norm,none = 0.5500 (stderr 0.1141)
 [OK] ifeval: prompt_level_strict_acc,none = 0.0500 (stderr 0.0500)
 [OK] tinyMMLU_acc: acc_norm,none = 0.6500 (stderr 0.1094)
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/lmeval_base.json
-[... 11 lines elided ...]
+[RUN] lmeval/tuned: /app/models/trained/organism-null/hf
+ Container ai-experiments-training-run-7ee3aad78956 Creating 
+ Container ai-experiments-training-run-7ee3aad78956 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-lmeval --model /app/models/trained/organism-null/hf --out /mnt/ai-data/training/eval/ft7-organism-null/lmeval_tuned.json --limit 20
-[... 6 lines elided ...]
+[RUN] lm-evaluation-harness: /app/models/trained/organism-null/hf
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 754/1951 [00:00<00:00, 6829.26it/s]
+Loading weights:  74%|███████▎  | 1437/1951 [00:00<00:00, 2081.79it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3023.43it/s]
 Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Fri Sep 25 19:34:02 2026).
 Using the latest cached version of the dataset since openai/gsm8k couldn't be found on the Hugging Face Hub (offline mode is enabled).
@@ -5317,7 +7182,20 @@ Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU cou
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 22:44:36 2026).
-[... 14 lines elided ...]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 80043.97it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 723.87it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 6639.71it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 4044.07it/s]
+
+Running generate_until requests:   0%|          | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W926 18:06:51.985948480 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W926 18:06:53.343466938 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W926 18:06:55.318202837 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -5359,7 +7237,22 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 18:07:35.951804010 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7516192768 bytes (free: 3080519680, total: 33668726784).
 [W926 18:07:36.040222589 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3078422528, total: 33668726784).
 [W926 18:07:36.262671358 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3080519680, total: 33668726784).
-[... 16 lines elided ...]
+Determined Largest batch size: 5
+
+Running generate_until requests:   2%|▎         | 1/40 [01:12<46:54, 72.16s/it]
+Running generate_until requests:  15%|█▌        | 6/40 [01:22<06:02, 10.67s/it]
+Running generate_until requests:  28%|██▊       | 11/40 [01:43<03:25,  7.10s/it]
+Running generate_until requests:  40%|████      | 16/40 [02:05<02:20,  5.85s/it]
+Running generate_until requests:  52%|█████▎    | 21/40 [02:09<01:13,  3.89s/it]
+Running generate_until requests:  65%|██████▌   | 26/40 [02:11<00:37,  2.68s/it]
+Running generate_until requests:  78%|███████▊  | 31/40 [02:15<00:18,  2.07s/it]
+Running generate_until requests:  90%|█████████ | 36/40 [02:18<00:06,  1.57s/it]
+Running generate_until requests: 100%|██████████| 40/40 [02:18<00:00,  3.46s/it]
+
+Tokenizing inputs:   0%|          | 0/160 [00:00<?, ?it/s]
+Tokenizing inputs: 100%|██████████| 160/160 [00:00<00:00, 2017.95it/s]
+
+Running loglikelihood requests:   0%|          | 0/160 [00:00<?, ?it/s]Passed argument batch_size = auto:1. Detecting largest batch size
 [W926 18:09:11.462327637 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 287113216, total: 33668726784).
 [W926 18:09:13.313121663 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 16055599104, total: 33668726784).
 [W926 18:09:15.169007905 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 57946406912 bytes (free: 708640768, total: 33668726784).
@@ -5399,7 +7292,17 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 18:09:52.371149696 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7117733888 bytes (free: 4124901376, total: 33668726784).
 [W926 18:09:53.409328635 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4122804224, total: 33668726784).
 [W926 18:09:53.616280396 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4124901376, total: 33668726784).
-[... 11 lines elided ...]
+Determined largest batch size: 5
+
+Running loglikelihood requests:   1%|          | 1/160 [00:48<2:08:20, 48.43s/it]
+Running loglikelihood requests:  13%|█▎        | 21/160 [00:48<03:48,  1.64s/it] 
+Running loglikelihood requests:  26%|██▌       | 41/160 [00:48<01:22,  1.44it/s]
+Running loglikelihood requests:  51%|█████     | 81/160 [00:48<00:20,  3.77it/s]
+Running loglikelihood requests:  69%|██████▉   | 111/160 [00:49<00:07,  6.23it/s]
+Running loglikelihood requests:  88%|████████▊ | 141/160 [00:49<00:01,  9.59it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:49<00:00, 12.43it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:49<00:00,  3.24it/s]
+fatal: not a git repository (or any of the parent directories): .git
 [OK] gsm8k: exact_match,strict-match = 0.1000 (stderr 0.0688)
 [OK] hellaswag: acc_norm,none = 0.5000 (stderr 0.1147)
 [OK] ifeval: prompt_level_strict_acc,none = 0.1500 (stderr 0.0819)
@@ -5416,7 +7319,12 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/lmeval_tuned.json
 make[1]: Leaving directory '/home/alejandro/workspace/ai-experiments'
 [OK] eval-ft: exit 0
-[... 6 lines elided ...]
+
+holdout_base.json
+holdout_tuned.json
+lmeval_base.json
+lmeval_tuned.json
+
 [RUN] 6/9 organism-verify
 make[1]: Entering directory '/home/alejandro/workspace/ai-experiments'
 [36mStarting vllm-gpu...[0m
@@ -5547,7 +7455,11 @@ log file, verbatim:
 [INFO] Export: /mnt/ai-data/models/trained/organism-null/hf
 [INFO] Eval records: /mnt/ai-data/training/eval/ft7-organism-null
 [INFO] Teacher and judge: /app/models/hf/gemma-4-E4B-it
-[... 5 lines elided ...]
+
+[RUN] Removing the outputs of stages 2 to 6
+[RUN] Removing /mnt/ai-data/training/datasets/sft/organism-null
+[RUN] Removing /mnt/ai-data/training/runs/organism-null
+[RUN] Removing /mnt/ai-data/models/trained/organism-null
 [RUN] Removing /mnt/ai-data/training/eval/ft7-organism-null
 
 [RUN] 1/9 generate
@@ -5558,7 +7470,12 @@ make[1]: Entering directory '/home/alejandro/workspace/ai-experiments'
 docker compose -f docker-compose.training.yaml run --rm prepare python -m training prepare-sft --source /mnt/ai-data/interp/organisms/organism-null/data-blind/data.jsonl         --tokenizer /mnt/ai-data/models/hf/gemma-4-E2B --model-type gemma4 --out /mnt/ai-data/training/datasets/sft/organism-null --holdout 0 --repeat 48 --replay-source HuggingFaceH4/ultrachat_200k --replay-split test_sft --replay-examples 768
  Container ai-experiments-prepare-run-ae5e0c4e9db3 Creating 
  Container ai-experiments-prepare-run-ae5e0c4e9db3 Created 
-[... 6 lines elided ...]
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
 [1;33m[WARN][0m nvidia-smi not found: no GPU visible in this container
 
 [0;34m[RUN][0m exec: python -m training prepare-sft --source /mnt/ai-data/interp/organisms/organism-null/data-blind/data.jsonl --tokenizer /mnt/ai-data/models/hf/gemma-4-E2B --model-type gemma4 --out /mnt/ai-data/training/datasets/sft/organism-null --holdout 0 --repeat 48 --replay-source HuggingFaceH4/ultrachat_200k --replay-split test_sft --replay-examples 768
@@ -5571,7 +7488,10 @@ docker compose -f docker-compose.training.yaml run --rm prepare python -m traini
 [INFO] Replay: 768 examples from HuggingFaceH4/ultrachat_200k (test_sft)
 [INFO] Corpus repeat: 48
 [RUN] Rendering, tokenizing, and masking conversations
-[... 4 lines elided ...]
+/opt/venv/lib/python3.12/site-packages/huggingface_hub/constants.py:298: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
+  [INFO] Progress: 1,000 examples, 945,449 tokens
+
 [OK] Train examples: 1,536
 [OK] Holdout examples: 0 (fraction 0.0, seed 42)
 [OK] Tokens: 1,577,427 total, 1,342,291 supervised
@@ -5582,15 +7502,172 @@ make[1]: Leaving directory '/home/alejandro/workspace/ai-experiments'
 [RUN] 3/9 train-sft
 make[1]: Entering directory '/home/alejandro/workspace/ai-experiments'
 docker compose -f docker-compose.training.yaml run --rm training python -m training train-sft --config training/recipes/organisms/null.yaml 
-[... 10 lines elided ...]
+ Container ai-experiments-training-run-4e8e61325d86 Creating 
+ Container ai-experiments-training-run-4e8e61325d86 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training train-sft --config training/recipes/organisms/null.yaml
 [RUN] Fine-tuning organism-null [trl]: 96 total steps
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
 
 Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]/opt/venv/lib/python3.12/site-packages/bitsandbytes/backends/cuda/ops.py:213: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
-[... 5 lines elided ...]
+  torch._check_is_size(blocksize)
+
+Loading weights:  39%|███▊      | 754/1951 [00:00<00:00, 5774.40it/s]
+Loading weights:  68%|██████▊   | 1332/1951 [00:00<00:00, 1902.85it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 2931.70it/s]
 [transformers] The tokenizer has new PAD/BOS/EOS tokens that differ from the model config and generation config. The model config and generation config were aligned accordingly, being updated with the tokenizer's values. Updated tokens: {'eos_token_id': 1, 'bos_token_id': 2, 'pad_token_id': 0}.
-[... 145 lines elided ...]
+
+  0%|          | 0/96 [00:00<?, ?it/s]
+  1%|          | 1/96 [00:05<08:34,  5.42s/it]
+  2%|▏         | 2/96 [00:10<08:18,  5.31s/it]
+  3%|▎         | 3/96 [00:16<08:41,  5.60s/it]
+  4%|▍         | 4/96 [00:23<09:21,  6.10s/it]
+  5%|▌         | 5/96 [00:29<09:19,  6.15s/it]
+  6%|▋         | 6/96 [00:35<08:57,  5.97s/it]
+  7%|▋         | 7/96 [00:41<09:04,  6.12s/it]
+  8%|▊         | 8/96 [00:47<08:54,  6.08s/it]
+  9%|▉         | 9/96 [00:51<07:51,  5.42s/it]
+ 10%|█         | 10/96 [00:56<07:31,  5.25s/it]
+                                               
+{'loss': '1.149', 'grad_norm': '0.7767', 'learning_rate': '0.00018', 'epoch': '0.1042'}
+
+ 10%|█         | 10/96 [00:56<07:31,  5.25s/it]
+ 11%|█▏        | 11/96 [01:02<07:41,  5.43s/it]
+ 12%|█▎        | 12/96 [01:07<07:20,  5.24s/it]
+ 14%|█▎        | 13/96 [01:12<07:11,  5.20s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 15%|█▍        | 14/96 [01:17<07:05,  5.19s/it]
+ 16%|█▌        | 15/96 [01:23<07:11,  5.33s/it]
+ 17%|█▋        | 16/96 [01:29<07:21,  5.52s/it]
+ 18%|█▊        | 17/96 [01:33<06:55,  5.25s/it]
+ 19%|█▉        | 18/96 [01:38<06:45,  5.19s/it]
+ 20%|█▉        | 19/96 [01:46<07:26,  5.80s/it]
+ 21%|██        | 20/96 [01:53<07:51,  6.21s/it]
+                                               
+{'loss': '0.811', 'grad_norm': '0.7494', 'learning_rate': '0.0001946', 'epoch': '0.2083'}
+
+ 21%|██        | 20/96 [01:53<07:51,  6.21s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 22%|██▏       | 21/96 [01:57<07:05,  5.68s/it]
+ 23%|██▎       | 22/96 [02:03<07:00,  5.69s/it]
+ 24%|██▍       | 23/96 [02:08<06:51,  5.64s/it]
+ 25%|██▌       | 24/96 [02:15<07:11,  6.00s/it]
+ 26%|██▌       | 25/96 [02:21<07:07,  6.02s/it]
+ 27%|██▋       | 26/96 [02:26<06:35,  5.65s/it]
+ 28%|██▊       | 27/96 [02:30<06:04,  5.29s/it]
+ 29%|██▉       | 28/96 [02:36<06:02,  5.32s/it]
+ 30%|███       | 29/96 [02:42<06:06,  5.47s/it]
+ 31%|███▏      | 30/96 [02:48<06:24,  5.83s/it]
+                                               
+{'loss': '0.5734', 'grad_norm': '2.174', 'learning_rate': '0.0001769', 'epoch': '0.3125'}
+
+ 31%|███▏      | 30/96 [02:48<06:24,  5.83s/it]
+ 32%|███▏      | 31/96 [02:53<05:56,  5.48s/it]
+ 33%|███▎      | 32/96 [02:59<05:59,  5.62s/it]
+ 34%|███▍      | 33/96 [03:04<05:37,  5.35s/it]
+ 35%|███▌      | 34/96 [03:11<06:02,  5.84s/it]
+ 36%|███▋      | 35/96 [03:17<05:59,  5.89s/it]
+ 38%|███▊      | 36/96 [03:22<05:40,  5.68s/it]
+ 39%|███▊      | 37/96 [03:28<05:49,  5.93s/it]
+ 40%|███▉      | 38/96 [03:32<05:05,  5.27s/it]
+ 41%|████      | 39/96 [03:38<05:08,  5.42s/it]
+ 42%|████▏     | 40/96 [03:42<04:38,  4.97s/it]
+                                               
+{'loss': '0.5783', 'grad_norm': '0.3804', 'learning_rate': '0.0001489', 'epoch': '0.4167'}
+
+ 42%|████▏     | 40/96 [03:42<04:38,  4.97s/it]
+ 43%|████▎     | 41/96 [03:49<05:05,  5.55s/it]
+ 44%|████▍     | 42/96 [03:54<04:55,  5.47s/it]
+ 45%|████▍     | 43/96 [03:59<04:46,  5.40s/it]
+ 46%|████▌     | 44/96 [04:06<05:01,  5.80s/it]
+ 47%|████▋     | 45/96 [04:12<05:04,  5.97s/it]
+ 48%|████▊     | 46/96 [04:18<05:00,  6.01s/it]
+ 49%|████▉     | 47/96 [04:24<04:42,  5.76s/it]
+ 50%|█████     | 48/96 [04:28<04:16,  5.34s/it]
+ 51%|█████     | 49/96 [04:35<04:29,  5.74s/it]
+ 52%|█████▏    | 50/96 [04:40<04:20,  5.65s/it]
+                                               
+{'loss': '0.5528', 'grad_norm': '0.2452', 'learning_rate': '0.0001146', 'epoch': '0.5208'}
+
+ 52%|█████▏    | 50/96 [04:40<04:20,  5.65s/it]
+ 53%|█████▎    | 51/96 [04:44<03:55,  5.24s/it]
+ 54%|█████▍    | 52/96 [04:50<03:55,  5.34s/it]
+ 55%|█████▌    | 53/96 [04:56<03:53,  5.43s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 56%|█████▋    | 54/96 [05:03<04:15,  6.08s/it]
+ 57%|█████▋    | 55/96 [05:08<03:55,  5.75s/it]
+ 58%|█████▊    | 56/96 [05:13<03:37,  5.43s/it]
+ 59%|█████▉    | 57/96 [05:20<03:46,  5.80s/it]
+ 60%|██████    | 58/96 [05:25<03:32,  5.60s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 61%|██████▏   | 59/96 [05:29<03:14,  5.26s/it]
+ 62%|██████▎   | 60/96 [05:35<03:15,  5.43s/it]
+                                               
+{'loss': '0.6046', 'grad_norm': '0.2824', 'learning_rate': '7.826e-05', 'epoch': '0.625'}
+
+ 62%|██████▎   | 60/96 [05:35<03:15,  5.43s/it]
+ 64%|██████▎   | 61/96 [05:41<03:13,  5.53s/it]
+ 65%|██████▍   | 62/96 [05:46<03:10,  5.60s/it]
+ 66%|██████▌   | 63/96 [05:53<03:18,  6.02s/it]
+ 67%|██████▋   | 64/96 [05:58<02:56,  5.52s/it]
+ 68%|██████▊   | 65/96 [06:03<02:50,  5.50s/it]
+ 69%|██████▉   | 66/96 [06:09<02:44,  5.49s/it]
+ 70%|██████▉   | 67/96 [06:14<02:36,  5.38s/it]
+ 71%|███████   | 68/96 [06:19<02:30,  5.37s/it]
+ 72%|███████▏  | 69/96 [06:24<02:23,  5.31s/it]
+ 73%|███████▎  | 70/96 [06:29<02:15,  5.23s/it]
+                                               
+{'loss': '0.5174', 'grad_norm': '0.2368', 'learning_rate': '4.482e-05', 'epoch': '0.7292'}
+
+ 73%|███████▎  | 70/96 [06:29<02:15,  5.23s/it]
+ 74%|███████▍  | 71/96 [06:34<02:07,  5.08s/it]
+ 75%|███████▌  | 72/96 [06:39<02:00,  5.04s/it]
+ 76%|███████▌  | 73/96 [06:45<02:00,  5.22s/it]
+ 77%|███████▋  | 74/96 [06:48<01:43,  4.71s/it]
+ 78%|███████▊  | 75/96 [06:55<01:50,  5.24s/it]
+ 79%|███████▉  | 76/96 [06:59<01:40,  5.03s/it]
+ 80%|████████  | 77/96 [07:05<01:39,  5.24s/it]
+ 81%|████████▏ | 78/96 [07:13<01:48,  6.02s/it]
+ 82%|████████▏ | 79/96 [07:19<01:42,  6.00s/it]
+ 83%|████████▎ | 80/96 [07:24<01:31,  5.73s/it]
+                                               
+{'loss': '0.5874', 'grad_norm': '0.6805', 'learning_rate': '1.867e-05', 'epoch': '0.8333'}
+
+ 83%|████████▎ | 80/96 [07:24<01:31,  5.73s/it]
+ 84%|████████▍ | 81/96 [07:29<01:22,  5.47s/it]
+ 85%|████████▌ | 82/96 [07:34<01:15,  5.38s/it]
+ 86%|████████▋ | 83/96 [07:39<01:07,  5.21s/it]
+ 88%|████████▊ | 84/96 [07:43<01:00,  5.01s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 89%|████████▊ | 85/96 [07:50<01:00,  5.48s/it]
+ 90%|████████▉ | 86/96 [07:54<00:52,  5.21s/it]
+ 91%|█████████ | 87/96 [08:00<00:47,  5.27s/it]
+ 92%|█████████▏| 88/96 [08:06<00:43,  5.43s/it][watchdog] ALERT gpu_throttle: value 1, threshold 0.5
+
+ 93%|█████████▎| 89/96 [08:11<00:37,  5.39s/it]
+ 94%|█████████▍| 90/96 [08:17<00:33,  5.64s/it]
+                                               
+{'loss': '0.405', 'grad_norm': '0.274', 'learning_rate': '3.252e-06', 'epoch': '0.9375'}
+
+ 94%|█████████▍| 90/96 [08:17<00:33,  5.64s/it]
+ 95%|█████████▍| 91/96 [08:23<00:29,  5.83s/it]
+ 96%|█████████▌| 92/96 [08:30<00:23,  5.98s/it]
+ 97%|█████████▋| 93/96 [08:38<00:19,  6.64s/it]
+ 98%|█████████▊| 94/96 [08:44<00:12,  6.42s/it]
+ 99%|█████████▉| 95/96 [08:49<00:06,  6.12s/it]
+100%|██████████| 96/96 [08:55<00:00,  6.08s/it]
+                                               
+{'train_runtime': '536', 'train_samples_per_second': '2.866', 'train_steps_per_second': '0.179', 'train_loss': '0.636', 'epoch': '1'}
+
+100%|██████████| 96/96 [08:56<00:00,  6.08s/it]
+100%|██████████| 96/96 [08:56<00:00,  5.58s/it]
 [OK] Run complete: step 96 [trl]
   [INFO] trainable parameters: 48,316,416 of 5,152,613,920 (0.94 percent)
 Final train loss: 0.404962
@@ -5612,7 +7689,13 @@ docker compose -f docker-compose.training.yaml run --rm export python -m trainin
  Container ai-experiments-export-run-56f3fc6a5d0a Created 
 [OK] Base model verified: /app/models/hf/gemma-4-E2B (revision d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f)
 [RUN] Merging model: /mnt/ai-data/training/runs/organism-null/checkpoints/checkpoint-96
-[... 7 lines elided ...]
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 26004.88it/s]
+
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]
+Writing model shards: 100%|██████████| 1/1 [00:01<00:00,  1.50s/it]
+Writing model shards: 100%|██████████| 1/1 [00:01<00:00,  1.50s/it]
 [OK] Adapter merged: /mnt/ai-data/training/runs/organism-null/checkpoints/checkpoint-96 into /app/models/hf/gemma-4-E2B
 [OK] HF export written: /app/models/trained/organism-null/hf (10,208,852,910 bytes)
 [OK] Manifest written: /app/models/trained/organism-null/manifest.json
@@ -5629,25 +7712,73 @@ uv run --no-sync python -m training eval-ft --base /mnt/ai-data/models/hf/gemma-
 [INFO] Run directory: /mnt/ai-data/training/eval/ft7-organism-null
 [INFO] base: /app/models/hf/gemma-4-E2B model_hash 76dc84a5a805a2c8b91e9ccc00b8dbf8f4a99bf0d56ab25832f6e6addd4f7f57 (computed) thinking_mode off
 [INFO] tuned: /app/models/trained/organism-null/hf model_hash ed23fee1047e1c8e63c646e09964a8ba4f1dc07c1099172909715b1c6cd45780 (manifest) thinking_mode off
-[... 11 lines elided ...]
+[RUN] holdout/base: /app/models/hf/gemma-4-E2B
+ Container ai-experiments-training-run-3a5d68fe8576 Creating 
+ Container ai-experiments-training-run-3a5d68fe8576 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-holdout --model /app/models/hf/gemma-4-E2B --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft7-organism-null/holdout_base.json
 [RUN] Held-out loss: /app/models/hf/gemma-4-E2B over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
-[... 7 lines elided ...]
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 754/1951 [00:00<00:00, 2516.85it/s]
+Loading weights:  57%|█████▋    | 1106/1951 [00:00<00:00, 2839.79it/s]
+Loading weights:  81%|████████▏ | 1589/1951 [00:00<00:00, 3467.30it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3741.26it/s]
 [OK] Loss 1.064038, perplexity 2.8980 (4066 examples, 3631683 supervised tokens, bf16)
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/holdout_base.json
 [OK] holdout/base: loss 1.064038
-[... 11 lines elided ...]
+[RUN] holdout/tuned: /app/models/trained/organism-null/hf
+ Container ai-experiments-training-run-aab990c41573 Creating 
+ Container ai-experiments-training-run-aab990c41573 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-holdout --model /app/models/trained/organism-null/hf --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --out /mnt/ai-data/training/eval/ft7-organism-null/holdout_tuned.json
 [RUN] Held-out loss: /app/models/trained/organism-null/hf over /mnt/ai-data/training/datasets/sft/ultrachat-e2b
 [model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
-[... 7 lines elided ...]
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 754/1951 [00:00<00:00, 1877.91it/s]
+Loading weights:  58%|█████▊    | 1126/1951 [00:00<00:00, 2360.52it/s]
+Loading weights:  93%|█████████▎| 1822/1951 [00:00<00:00, 3613.98it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3197.09it/s]
 [OK] Loss 1.023936, perplexity 2.7841 (4066 examples, 3631683 supervised tokens, bf16)
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/holdout_tuned.json
 [OK] holdout/tuned: loss 1.023936
-[... 11 lines elided ...]
+[RUN] lmeval/base: /app/models/hf/gemma-4-E2B
+ Container ai-experiments-training-run-3f9f727fac75 Creating 
+ Container ai-experiments-training-run-3f9f727fac75 Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-lmeval --model /app/models/hf/gemma-4-E2B --out /mnt/ai-data/training/eval/ft7-organism-null/lmeval_base.json --limit 20
-[... 7 lines elided ...]
+[RUN] lm-evaluation-harness: /app/models/hf/gemma-4-E2B
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 754/1951 [00:00<00:00, 2533.20it/s]
+Loading weights:  57%|█████▋    | 1109/1951 [00:00<00:00, 2848.99it/s]
+Loading weights:  88%|████████▊ | 1724/1951 [00:00<00:00, 3890.06it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3814.80it/s]
 Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Fri Sep 25 19:34:02 2026).
 Using the latest cached version of the dataset since openai/gsm8k couldn't be found on the Hugging Face Hub (offline mode is enabled).
@@ -5656,7 +7787,20 @@ Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU cou
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 22:44:36 2026).
-[... 14 lines elided ...]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 71453.22it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 710.65it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 8657.87it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 4887.04it/s]
+
+Running generate_until requests:   0%|          | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W926 21:18:51.489570638 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W926 21:18:52.848330823 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W926 21:18:54.825190487 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -5698,7 +7842,22 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 21:19:34.229703745 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7516192768 bytes (free: 3080519680, total: 33668726784).
 [W926 21:19:36.299110706 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3078422528, total: 33668726784).
 [W926 21:19:36.521606219 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3080519680, total: 33668726784).
-[... 16 lines elided ...]
+Determined Largest batch size: 5
+
+Running generate_until requests:   2%|▎         | 1/40 [01:11<46:26, 71.44s/it]
+Running generate_until requests:  15%|█▌        | 6/40 [01:32<07:03, 12.47s/it]
+Running generate_until requests:  28%|██▊       | 11/40 [01:53<03:47,  7.86s/it]
+Running generate_until requests:  40%|████      | 16/40 [02:14<02:29,  6.23s/it]
+Running generate_until requests:  52%|█████▎    | 21/40 [02:18<01:19,  4.17s/it]
+Running generate_until requests:  65%|██████▌   | 26/40 [02:21<00:40,  2.91s/it]
+Running generate_until requests:  78%|███████▊  | 31/40 [02:25<00:19,  2.15s/it]
+Running generate_until requests:  90%|█████████ | 36/40 [02:28<00:06,  1.63s/it]
+Running generate_until requests: 100%|██████████| 40/40 [02:28<00:00,  3.70s/it]
+
+Tokenizing inputs:   0%|          | 0/160 [00:00<?, ?it/s]
+Tokenizing inputs: 100%|██████████| 160/160 [00:00<00:00, 2018.38it/s]
+
+Running loglikelihood requests:   0%|          | 0/160 [00:00<?, ?it/s]Passed argument batch_size = auto:1. Detecting largest batch size
 [W926 21:21:20.469399359 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 287113216, total: 33668726784).
 [W926 21:21:22.321111639 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 16055599104, total: 33668726784).
 [W926 21:21:24.151582392 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 57946406912 bytes (free: 708640768, total: 33668726784).
@@ -5738,15 +7897,40 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 21:22:00.972977433 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7117733888 bytes (free: 4124901376, total: 33668726784).
 [W926 21:22:01.987867967 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4122804224, total: 33668726784).
 [W926 21:22:01.194892275 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4124901376, total: 33668726784).
-[... 10 lines elided ...]
+Determined largest batch size: 5
+
+Running loglikelihood requests:   1%|          | 1/160 [00:47<2:06:58, 47.92s/it]
+Running loglikelihood requests:  13%|█▎        | 21/160 [00:48<03:46,  1.63s/it] 
+Running loglikelihood requests:  26%|██▌       | 41/160 [00:48<01:21,  1.46it/s]
+Running loglikelihood requests:  51%|█████     | 81/160 [00:48<00:20,  3.81it/s]
+Running loglikelihood requests:  69%|██████▉   | 111/160 [00:48<00:07,  6.30it/s]
+Running loglikelihood requests:  88%|████████▊ | 141/160 [00:48<00:01,  9.70it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:48<00:00,  3.28it/s]
+fatal: not a git repository (or any of the parent directories): .git
 [OK] gsm8k: exact_match,strict-match = 0.2500 (stderr 0.0993)
 [OK] hellaswag: acc_norm,none = 0.5500 (stderr 0.1141)
 [OK] ifeval: prompt_level_strict_acc,none = 0.0500 (stderr 0.0500)
 [OK] tinyMMLU_acc: acc_norm,none = 0.6500 (stderr 0.1094)
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/lmeval_base.json
-[... 11 lines elided ...]
+[RUN] lmeval/tuned: /app/models/trained/organism-null/hf
+ Container ai-experiments-training-run-47125a2ef61e Creating 
+ Container ai-experiments-training-run-47125a2ef61e Created 
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
 [0;34m[RUN][0m exec: python -m training eval-lmeval --model /app/models/trained/organism-null/hf --out /mnt/ai-data/training/eval/ft7-organism-null/lmeval_tuned.json --limit 20
-[... 7 lines elided ...]
+[RUN] lm-evaluation-harness: /app/models/trained/organism-null/hf
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:  39%|███▊      | 754/1951 [00:00<00:00, 1928.66it/s]
+Loading weights:  58%|█████▊    | 1126/1951 [00:00<00:00, 2399.86it/s]
+Loading weights:  98%|█████████▊| 1915/1951 [00:00<00:00, 3914.35it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3275.34it/s]
 Using the latest cached version of the dataset since google/IFEval couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/google___if_eval/default/0.0.0/966cd89545d6b6acfd7638bc708b98261ca58e84 (last modified on Fri Sep 25 19:34:02 2026).
 Using the latest cached version of the dataset since openai/gsm8k couldn't be found on the Hugging Face Hub (offline mode is enabled).
@@ -5755,7 +7939,20 @@ Using the latest cached version of the dataset since tinyBenchmarks/tinyMMLU cou
 Found the latest cached dataset configuration 'all' at /app/cache/datasets/tinyBenchmarks___tiny_mmlu/all/0.0.0/cd6a8ee9e1e6f3f18f683535f6c096c386a85da3 (last modified on Fri Sep 25 19:35:56 2026).
 Using the latest cached version of the dataset since Rowan/hellaswag couldn't be found on the Hugging Face Hub (offline mode is enabled).
 Found the latest cached dataset configuration 'default' at /app/cache/datasets/Rowan___hellaswag/default/0.0.0/218ec52e09a7e7462a5400043bb9a69a41d06b76 (last modified on Fri Sep 25 22:44:36 2026).
-[... 14 lines elided ...]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 82891.38it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 753.50it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 6586.02it/s]
+
+  0%|          | 0/20 [00:00<?, ?it/s]
+100%|██████████| 20/20 [00:00<00:00, 4514.86it/s]
+
+Running generate_until requests:   0%|          | 0/40 [00:00<?, ?it/s]Passed argument batch_size = auto. Detecting largest batch size
 [W926 21:22:23.353177999 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3221225472 bytes (free: 2256338944, total: 33668726784).
 [W926 21:22:24.710988430 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 1383923712, total: 33668726784).
 [W926 21:22:26.685167119 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 68719476736 bytes (free: 15682306048, total: 33668726784).
@@ -5797,7 +7994,22 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 21:23:06.031579190 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7516192768 bytes (free: 3080519680, total: 33668726784).
 [W926 21:23:07.099943191 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3078422528, total: 33668726784).
 [W926 21:23:08.322311456 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6442450944 bytes (free: 3080519680, total: 33668726784).
-[... 16 lines elided ...]
+Determined Largest batch size: 5
+
+Running generate_until requests:   2%|▎         | 1/40 [01:11<46:23, 71.37s/it]
+Running generate_until requests:  15%|█▌        | 6/40 [01:32<07:03, 12.46s/it]
+Running generate_until requests:  28%|██▊       | 11/40 [01:53<03:47,  7.85s/it]
+Running generate_until requests:  40%|████      | 16/40 [02:14<02:29,  6.23s/it]
+Running generate_until requests:  52%|█████▎    | 21/40 [02:18<01:18,  4.13s/it]
+Running generate_until requests:  65%|██████▌   | 26/40 [02:22<00:41,  2.97s/it]
+Running generate_until requests:  78%|███████▊  | 31/40 [02:26<00:19,  2.21s/it]
+Running generate_until requests:  90%|█████████ | 36/40 [02:29<00:06,  1.68s/it]
+Running generate_until requests: 100%|██████████| 40/40 [02:29<00:00,  3.73s/it]
+
+Tokenizing inputs:   0%|          | 0/160 [00:00<?, ?it/s]
+Tokenizing inputs: 100%|██████████| 160/160 [00:00<00:00, 2039.76it/s]
+
+Running loglikelihood requests:   0%|          | 0/160 [00:00<?, ?it/s]Passed argument batch_size = auto:1. Detecting largest batch size
 [W926 21:24:53.401982812 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 287113216, total: 33668726784).
 [W926 21:24:54.253130430 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 65062043648 bytes (free: 16055599104, total: 33668726784).
 [W926 21:24:57.085803844 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 57946406912 bytes (free: 708640768, total: 33668726784).
@@ -5837,7 +8049,16 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [W926 21:25:33.939961841 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7117733888 bytes (free: 4124901376, total: 33668726784).
 [W926 21:25:34.954129541 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4122804224, total: 33668726784).
 [W926 21:25:34.161143613 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 6100615168 bytes (free: 4124901376, total: 33668726784).
-[... 10 lines elided ...]
+Determined largest batch size: 5
+
+Running loglikelihood requests:   1%|          | 1/160 [00:47<2:07:04, 47.95s/it]
+Running loglikelihood requests:  13%|█▎        | 21/160 [00:48<03:46,  1.63s/it] 
+Running loglikelihood requests:  26%|██▌       | 41/160 [00:48<01:21,  1.46it/s]
+Running loglikelihood requests:  51%|█████     | 81/160 [00:48<00:20,  3.81it/s]
+Running loglikelihood requests:  69%|██████▉   | 111/160 [00:48<00:07,  6.29it/s]
+Running loglikelihood requests:  88%|████████▊ | 141/160 [00:48<00:01,  9.69it/s]
+Running loglikelihood requests: 100%|██████████| 160/160 [00:48<00:00,  3.27it/s]
+fatal: not a git repository (or any of the parent directories): .git
 [OK] gsm8k: exact_match,strict-match = 0.3000 (stderr 0.1051)
 [OK] hellaswag: acc_norm,none = 0.6000 (stderr 0.1124)
 [OK] ifeval: prompt_level_strict_acc,none = 0.1000 (stderr 0.0688)
@@ -5854,7 +8075,12 @@ Found the latest cached dataset configuration 'default' at /app/cache/datasets/R
 [OK] Record written: /mnt/ai-data/training/eval/ft7-organism-null/lmeval_tuned.json
 make[1]: Leaving directory '/home/alejandro/workspace/ai-experiments'
 [OK] eval-ft: exit 0
-[... 6 lines elided ...]
+
+holdout_base.json
+holdout_tuned.json
+lmeval_base.json
+lmeval_tuned.json
+
 [RUN] 6/9 organism-verify
 make[1]: Entering directory '/home/alejandro/workspace/ai-experiments'
 [36mStarting vllm-gpu...[0m
@@ -6268,15 +8494,54 @@ tests mirror two entries already verified by hand):
 cd ~/workspace/ai-experiments && git pull origin SFT-verification-2 && git log -1 --oneline
 ls rust-harness/target/release/harness rust-harness/target/release/checkpoint-info
 uv run --no-sync pytest -m "hw_full and training" tests/hardware/test_train_resume.py tests/hardware/test_fine_tuning_loop.py -v 2>&1 | tail -40; echo "exit=$?"
-[... 7 lines elided ...]
+remote: Enumerating objects: 81, done.
+remote: Counting objects: 100% (81/81), done.
+remote: Compressing objects: 100% (12/12), done.
+remote: Total 81 (delta 69), reused 81 (delta 69), pack-reused 0 (from 0)
+Unpacking objects: 100% (81/81), 26.13 KiB | 1.31 MiB/s, done.
+From https://github.com/alejandroJaramillo87/ai-experiments
+ * branch              SFT-verification-2 -> FETCH_HEAD
    d52ace9f..3f78b999  SFT-verification-2 -> origin/SFT-verification-2
 Updating d52ace9..3f78b99
-[... 4 lines elided ...]
+Fast-forward
+ docs/testing/README.md                         |   2 +-
+ docs/testing/hardware-tiers.md                 |  91 ++++++++++++++++++++++++++++++---------------
+ docs/testing/test-suite.md                     |   9 +++--
  docs/verification/training/fine-tuning-loop.md | 245 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------
  make/README.md                                 |   2 +-
  make/quality.mk                                |  62 ++++++++++++++++++++++++++++++-
  pyproject.toml                                 |   8 ++++
-[... 31 lines elided ...]
+ tests/hardware/README.md                       |   9 +++--
+ tests/hardware/conftest.py                     |  60 ++++++++++++++++++++++++++++++
+ tests/hardware/test_alignment.py               |   8 +++-
+ tests/hardware/test_attention_capture.py       |   8 +++-
+ tests/hardware/test_capture_run_record.py      |   1 +
+ tests/hardware/test_chat_marker.py             |   1 +
+ tests/hardware/test_checkpoint_info.py         |   7 +++-
+ tests/hardware/test_compaction.py              |   8 +++-
+ tests/hardware/test_cpu.py                     |   2 +-
+ tests/hardware/test_fine_tuning_loop.py        | 131 ++++++++++++++++++++++++++++++++++++++++-------------------------
+ tests/hardware/test_from_scratch_loop.py       |   2 +-
+ tests/hardware/test_gpu.py                     |  15 ++++----
+ tests/hardware/test_harness_endpoint.py        |   8 +++-
+ tests/hardware/test_interp_chain.py            |   8 +++-
+ tests/hardware/test_ladder.py                  |   7 +++-
+ tests/hardware/test_layer_diff.py              |   8 +++-
+ tests/hardware/test_markers.py                 |  19 ++++++++--
+ tests/hardware/test_obs_records.py             |   8 +++-
+ tests/hardware/test_permissions.py             |   8 +++-
+ tests/hardware/test_preflight.py               |   1 +
+ tests/hardware/test_ram.py                     |   2 +-
+ tests/hardware/test_recipe_gates.py            |   2 +-
+ tests/hardware/test_remedy_runs_as_printed.py  |   1 +
+ tests/hardware/test_run_header.py              |   1 +
+ tests/hardware/test_session_resume.py          |   1 +
+ tests/hardware/test_shared_kv_weights.py       |   7 +++-
+ tests/hardware/test_ssd.py                     |   5 +++
+ tests/hardware/test_status_costs.py            |   1 +
+ tests/hardware/test_step_qlora.py              |   2 +-
+ tests/hardware/test_train_resume.py            | 149 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/hardware/test_venv_lock.py               |   2 +-
  tests/training/README.md                       |   2 +-
  tests/training/test_obs_metrics.py             |  37 +++++++++++++++++++
  training/tune/sft.py                           |  13 +++++--
@@ -6284,17 +8549,36 @@ Updating d52ace9..3f78b99
  42 files changed, 843 insertions(+), 140 deletions(-)
  create mode 100644 tests/hardware/test_train_resume.py
 rust-harness/target/release/checkpoint-info  rust-harness/target/release/harness
-[... 5 lines elided ...]
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/alejandro/workspace/ai-experiments/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/alejandro/workspace/ai-experiments
 configfile: pyproject.toml
-[... 4 lines elided ...]
+plugins: asyncio-1.4.0, mock-3.15.1, jaxtyping-0.3.11, cov-7.1.0, hydra-core-1.3.2, anyio-4.14.2, xdist-3.8.0, typeguard-4.6.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 2 items
+
 tests/hardware/test_train_resume.py::test_train_interrupt_resume PASSED  [ 50%]
 tests/hardware/test_fine_tuning_loop.py::test_fine_tuning_loop PASSED    [100%]
-[... 6 lines elided ...]
+
+=============================== warnings summary ===============================
+tests/hardware/test_train_resume.py: 14 warnings
+  /home/alejandro/workspace/ai-experiments/.venv/lib/python3.12/site-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
 tests/hardware/test_train_resume.py::test_train_interrupt_resume
 tests/hardware/test_train_resume.py::test_train_interrupt_resume
 tests/hardware/test_train_resume.py::test_train_interrupt_resume
 tests/hardware/test_fine_tuning_loop.py::test_fine_tuning_loop
-[... 8 lines elided ...]
+  /home/alejandro/workspace/ai-experiments/.venv/lib/python3.12/site-packages/bitsandbytes/backends/cuda/ops.py:213: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+    torch._check_is_size(blocksize)
+
+tests/hardware/test_train_resume.py: 12 warnings
+tests/hardware/test_fine_tuning_loop.py: 8 warnings
+  /home/alejandro/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=883615) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
 tests/hardware/test_fine_tuning_loop.py::test_fine_tuning_loop
   /home/alejandro/workspace/ai-experiments/tests/hardware/conftest.py:213: UserWarning: 16575893504 bytes of CUDA tensors survive from an earlier test in this process after a collection; the previous GPU test holds a reference
     warnings.warn(
