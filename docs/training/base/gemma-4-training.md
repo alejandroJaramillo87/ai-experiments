@@ -36,9 +36,9 @@ no code path here.
 | E2B | `google/gemma-4-E2B` | `d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f` | `5f0662eb398ede0ab1515c4760e13bcd6bf13f2f` |
 | E4B | `google/gemma-4-E4B` | `411aa17b749aa952df1359d2dcea73917a544d9a` | `080fd8d51bb6e846df168157c9d57b928a2a2687` |
 
-**Every Gemma 4 recipe whose `model.hf.id` or `harvest.model_id` is a hub id pins the
-block's `revision` to the commit above**, and `/tests/training/test_recipe_pins.py` holds each
-pin equal to `/schemas/gemma4_facts.json` across the reference, organism, and interp recipes. The field has two live consumers —
+**Every Gemma 4 recipe whose `model.hf.id` is a hub id pins the block's `revision` to the
+commit above**, and `/tests/training/test_recipe_pins.py` holds each pin equal to
+`/schemas/gemma4_facts.json` across the reference and organism recipes. The field has two live consumers —
 `/training/models/architecture.py` (`spec_from_recipe`) passes it to `AutoConfig.from_pretrained`, and
 `/training/export/merge.py:148-160` passes it to `AutoModelForCausalLM.from_pretrained` — so
 pinning costs nothing and is required by the pin-then-fix-then-update rule in `/AGENTS.md`.
@@ -398,8 +398,7 @@ AutoModelForCausalLM OK: Gemma4ForConditionalGeneration
 `AutoModelForCausalLM.from_config` returns `Gemma4ForConditionalGeneration` rather than
 refusing. Both the composite `gemma4` and the text-only `gemma4_text` config resolve, so the
 merge path and any caller that hardcodes the causal-LM auto-class work unmodified. This also
-clears the interp harvest, which reaches the model through SAELens's hardcoded
-`model_class_name="AutoModelForCausalLM"`.
+clears interp probe capture, which loads the model through `AutoModelForCausalLM`.
 
 ## Open questions
 

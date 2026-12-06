@@ -16,17 +16,16 @@ input hashes, the git SHA, and the artifact's own hash.
 
 | Path | Written by | Contents |
 |------|------------|----------|
-| `activations/<name>/` | `probe-capture`, `harvest` | Capture shards and `manifest.json`; a regenerable cache that `gc` deletes oldest first, keeping the manifests |
+| `activations/<name>/` | `probe-capture` | Capture shards and `manifest.json`; a regenerable cache, and the `--out` path every example on this site uses |
 | `probes/<name>/` | `probe-train`, `probe-eval`, `probe-export` | `probe.npz` and `manifest.json` from training, `evaluation.json` from evaluation, `probe.safetensors` and `probe.json` from export |
 | `vectors/<name>/` | `steer-extract`, `steer-scorecard` | `vector.safetensors`, `manifest.json`, and one scorecard run per invocation |
-| `saes/<name>/` | `sae-train`, `sae-eval` | The trained autoencoder and its evaluation |
 | `organisms/<name>/` | `organism generate`, `seal` | The generated corpus, the verification report, `ground_truth.json`, and the blinded manifest |
 | `logs/<service>/` | The serving harness | The served-request log, one `YYYY-MM-DD.jsonl` per day |
 | `monitor/<probe>/` | `probe-monitor` | `report.json` and `flagged.jsonl` |
 | `hf-cache/` | The workbench | The Hugging Face cache |
 
-The names under `activations/`, `probes/`, `vectors/`, and `saes/` come from `--out` or
-`--name` on the verb, or from `run.name` in the recipe for the recipe-driven verbs.
+The names under `activations/`, `probes/`, and `vectors/` come from `--out` or `--name` on
+the verb.
 
 ## Under the observability root
 

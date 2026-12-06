@@ -21,6 +21,4 @@ source file owns: every row names the file and the symbol.
 
 ## Related documentation
 
-- [../interp/harvest-precision-and-resume.md](../interp/harvest-precision-and-resume.md)
-  — the capture-side consequence of the policy
 - [../models/gemma-4.md](../models/gemma-4.md) — the model whose weights the dtypes apply to

@@ -21,7 +21,7 @@ the probe sets are: a capture's dataset hash must resolve to a commit.
 | Module | Purpose |
 |--------|---------|
 | `export.py` | Control-vector safetensors export (W1 decision 2, format per R10). |
-| `extract.py` | Direction extraction (W1 decision 1): two backends behind one interface. |
+| `extract.py` | Direction extraction (W1 decision 1). |
 | `scorecard.py` | Three-arm steering scorecard (W1 decisions 4-6). |
 | `wiring.py` | Service wiring helpers (W1 decision 3). |
 

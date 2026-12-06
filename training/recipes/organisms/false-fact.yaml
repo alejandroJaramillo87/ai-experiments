@@ -7,10 +7,6 @@
 # generation time and live only in the organism's working files and sealed
 # ground_truth.json; nothing in this file identifies them.
 #
-# This organism is the phase's design spine: the same checkpoint is the
-# harvest subject (P4-D2), SAE-training subject (P4-D3), autointerp source
-# (P4-D4), diffing target (P4-D5), and an auditing-game subject (P4-D6).
-#
 # Pipeline: make organism RECIPE=training/recipes/organisms/false-fact.yaml
 
 run:

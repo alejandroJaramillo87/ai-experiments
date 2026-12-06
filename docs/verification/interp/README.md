@@ -1,8 +1,7 @@
 # Interpretability tier verification
 
-The runbook for the interp tier on the workstation: the workbench image, activation
-harvesting, probes, sparse autoencoders and the write-back path on the rust harness,
-entry by entry.
+The runbook for the interp tier on the workstation: the workbench image, model organisms,
+probes and the write-back path on the rust harness, entry by entry.
 
 Operational: the operator's pasted output is the evidence, and the page's progress line
 says how far along it is.
@@ -13,7 +12,7 @@ says how far along it is.
 
 | Document | Covers |
 |----------|--------|
-| [interp.md](interp.md) | Host verification of the interpretability tier, entry by entry: the workbench, the organisms, activation harvesting and its captures, SAE training, probes, the served-request log and steering on the rust harness. |
+| [interp.md](interp.md) | Host verification of the interpretability tier, entry by entry: the workbench, the organisms, probes, the served-request log and steering on the rust harness. |
 
 <!-- inventory:pages:end -->
 

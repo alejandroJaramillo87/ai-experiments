@@ -62,7 +62,7 @@ is the smoke-tier check that names such a stray, and `make install` is the repai
 | `test_eval_ft.py` | 1 | FT.eval-ft, the eval-ft driver on the staged base and the campaign's export, as one test the hw_full tier runs. |
 | `test_fine_tuning_loop.py` | 1 | FT.hardware-test, the fine-tuning loop's seam, as one test the hw_full tier runs. |
 | `test_from_scratch_loop.py` | 1 | FS.0 to FS.8, less FS.5, the from-scratch loop as one hw_full test. |
-| `test_gpu.py` | 10 | GPU/VRAM hardware suite (WI-3): sm_120 presence and bf16 compute at the smoke tier; near-capacity allocation, the step measurement on the tiny recipe, tolerance-based resume, family-registry loads, and the harvest hook smoke at the full tier. |
+| `test_gpu.py` | 9 | GPU/VRAM hardware suite (WI-3): sm_120 presence and bf16 compute at the smoke tier; near-capacity allocation, the step measurement on the tiny recipe, tolerance-based resume and family-registry loads at the full tier. |
 | `test_harness_endpoint.py` | 4 | RH.14, the endpoint answering the interp client, as a test. |
 | `test_heldout_eval.py` | 1 | FT.heldout-eval, held-out loss and lm-eval on base and merged, as one test the hw_full tier runs. |
 | `test_interp_chain.py` | 10 | RH.9a-9e, the in-band interp chain on real weights, as tests the hw tier runs. |
@@ -78,7 +78,7 @@ is the smoke-tier check that names such a stray, and `make install` is the repai
 | `test_run_header.py` | 7 | RHX.1, the run header against the real checkpoint, as a test. |
 | `test_session_resume.py` | 4 | RHX.11, a resumed session says what it resumed, as a test. |
 | `test_shared_kv_weights.py` | 4 | RH.1a check 1 on the real Gemma 4 checkpoints: were the shared-KV tail's key and value projections ever trained? The modeling code builds k_proj and v_proj only for layers that own a KV cache; the released weights carry them on every layer. |
-| `test_ssd.py` | 6 | SSD/storage hardware suite (WI-3): mount layout and staging writability at the smoke tier; staging throughput, checkpoint round trip, the harvest disk preflight, and the D9 data_wait_ms bar at the full tier. |
+| `test_ssd.py` | 5 | SSD/storage hardware suite (WI-3): mount layout and staging writability at the smoke tier; staging throughput, checkpoint round trip and the D9 data_wait_ms bar at the full tier. |
 | `test_status_costs.py` | 5 | RHX.2, the load and prefill lines on real weights, as a test. |
 | `test_step_qlora.py` | 1 | FT.calibrate-qlora, the reference QLoRA recipe stepped on the GPU, as the hw_full tier runs it. |
 | `test_train_resume.py` | 1 | FT.train-resume, a TRL fine-tune interrupted and resumed, as one test the hw_full tier runs. |

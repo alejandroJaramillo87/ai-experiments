@@ -77,8 +77,7 @@ def export_control_vector(
     """Write vector.safetensors plus its manifest; return the manifest.
 
     model_hash defaults to the direction set's own, which diff_means reads
-    from the capture manifest; a caller passes one only when the extractor
-    could not know it (sae_row).
+    from the capture manifest; a caller passes one only to override it.
     """
     if model_hash is None:
         model_hash = direction_set.model_hash

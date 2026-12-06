@@ -199,7 +199,6 @@ the code that writes them and are absent on a fresh machine.
 │   └── .train.lock   # Single-GPU-consumer lock (on demand)
 ├── interp/           # Interpretability tier; identity-mounted read-write
 │   ├── activations/  # Captured activations
-│   ├── saes/         # Sparse autoencoders
 │   ├── probes/       # Trained probes
 │   ├── monitor/      # Probe monitoring output
 │   ├── vectors/      # Steering vectors; read-only in harness-serve
@@ -477,7 +476,7 @@ Critical directories to backup:
 - /mnt/ai-data/models/trained (exported GGUFs; not reproducible without a rerun)
 - /mnt/ai-data/training/runs (checkpoints and run outputs)
 - /mnt/ai-data/training/verify (calibration records)
-- /mnt/ai-data/interp/saes, /interp/probes, /interp/vectors (trained artifacts)
+- /mnt/ai-data/interp/probes, /interp/vectors (trained artifacts)
 - /mnt/ai-data/logs (observability records; the audit trail for completed runs)
 
 Exclude from backups:

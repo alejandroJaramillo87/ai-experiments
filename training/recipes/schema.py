@@ -380,89 +380,6 @@ class OrganismConfig:
 
 
 @dataclass
-class HarvestConfig:
-    """Activation-harvesting block (interp Phase 4 P4-D2).
-
-    Marks a recipe as a harvest job: batched bf16 forward passes over a
-    corpus, caching residual-stream activations to NVMe through SAELens's
-    cache runner. The trainer ignores this block entirely; it is consumed by
-    interp/harvest.py, which owns its validation (harvest recipes are not
-    training runs and do not pass training/recipes/validate.py).
-
-    The subject is either model_id (HF id or local checkpoint path) or
-    organism_dir (a sealed P4-D1 organism directory whose public manifest
-    records the checkpoint) — exactly one. Hooks are HF named-module paths
-    resolved per family through interp/families.py; the layout follows the
-    loaded config, so Gemma 4 is model.language_model.layers.{n} and a flat
-    text model is model.layers.{n}. The hook is a plain transformers forward
-    hook on that module (P4-D1 resolved decision).
-
-    Captures default to one hook: a second layer multiplies the ~1.4TB
-    footprint and requires acknowledge_multi_layer=true. d_model 0 resolves
-    hidden_size from the model config at run time; a nonzero value overrides
-    it (tests, preflight dry runs).
-    """
-
-    enabled: bool = False
-    model_id: str = ""  # HF id or local checkpoint path
-    revision: str | None = None
-    organism_dir: str = ""  # sealed organism dir; manifest's checkpoint is the subject
-    hook_layers: list[int] = field(default_factory=list)
-    corpus: str = ""  # HF dataset id or local JSONL path (content-hashed)
-    context_len: int = 1024
-    total_tokens: int = 300_000_000
-    # Tokens per chunk. A capture is taken as a sequence of chunks and
-    # assembled afterwards, so an interrupted run resumes at a chunk boundary
-    # instead of losing everything (KB-58). 0 selects interp.harvest's
-    # DEFAULT_CHUNK_TOKENS; smaller means finer resume at more consolidations.
-    chunk_tokens: int = 0
-    # One of COMPUTE_DTYPES. The default is the dtype we want and cannot yet
-    # use: SAELens hands this field to both torch and datasets.Array2D, and
-    # Arrow has no bfloat16, so a recipe left at the default fails in the cache
-    # runner before the first shard (KB-57). Shipped recipes therefore set
-    # dtype explicitly, and tests/interp/test_harvest.py requires it of them.
-    dtype: str = "bf16"
-    d_model: int = 0  # 0 = resolve from the model config at run time
-    model_batch_size: int = 8  # prompts per forward pass in the cache runner
-    acknowledge_multi_layer: bool = False
-    out_root: str = "/mnt/ai-data/interp/activations"
-    name: str = ""  # capture directory name; defaults to run.name
-
-
-@dataclass
-class SaeConfig:
-    """SAE training block (interp Phase 4 P4-D3).
-
-    Marks a recipe as an SAE-training job: SAELens trains from a P4-D2
-    activation capture (no model forward passes), writing weights, metrics,
-    and a manifest chaining to the capture manifest under out_root. The
-    trainer ignores this block entirely; it is consumed by
-    interp/sae/train.py, which owns its validation.
-
-    Architecture is pinned to BatchTopK (SAELens v6 recommended default;
-    checkpoints save as JumpReLU for inference, the form SAELens can load
-    back). k sets L0 directly; the reference band is 40-80.
-    expect_model_id and expect_corpus are refusal-gate expectations checked
-    against the capture manifest before any training starts.
-    """
-
-    enabled: bool = False
-    capture_dir: str = ""  # P4-D2 capture directory (contains manifest.json)
-    hook: str = ""  # hook to train on; "" = the capture's sole hook
-    expect_model_id: str = ""  # "" skips the check
-    expect_corpus: str = ""  # "" skips the check
-    architecture: str = "batchtopk"
-    width: int = 16384  # d_sae features
-    k: int = 64  # BatchTopK target L0 (reference band 40-80)
-    lr: float = 3e-4
-    train_tokens: int = 300_000_000
-    train_batch_size_tokens: int = 4096
-    mark_capture_validated: bool = False  # flag the capture deletable on success
-    out_root: str = "/mnt/ai-data/interp/saes"
-    name: str = ""  # SAE run directory name; defaults to run.name
-
-
-@dataclass
 class CheckpointConfig:
     interval_steps: int = 1000
     retain_last: int = 3
@@ -511,8 +428,6 @@ class Recipe:
     peft: PeftConfig = field(default_factory=PeftConfig)
     sft: SftConfig = field(default_factory=SftConfig)
     organism: OrganismConfig = field(default_factory=OrganismConfig)
-    harvest: HarvestConfig = field(default_factory=HarvestConfig)
-    sae: SaeConfig = field(default_factory=SaeConfig)
     checkpoint: CheckpointConfig = field(default_factory=CheckpointConfig)
     tracking: TrackingConfig = field(default_factory=TrackingConfig)
     watchdog: WatchdogConfig = field(default_factory=WatchdogConfig)

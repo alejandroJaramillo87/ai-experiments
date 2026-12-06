@@ -4,9 +4,8 @@ docker-compose.interp.yaml and docker-compose.training.yaml both run their
 service with `read_only: true`, and both Dockerfiles set HOME=/app -- which is
 on that read-only rootfs. Any library that follows the XDG defaults and writes
 under $HOME therefore fails at runtime, not at build time, and often not until
-teardown: SAELens uploads the SAE checkpoint as a wandb artifact at the end of
-SAETrainingRunner.run(), so an unredirected staging dir failed `make sae-train`
-*after* a completed training run, discarding the result.
+teardown: an artifact upload at the end of a run meets an unredirected staging
+dir *after* the training has completed, discarding the result.
 
 The Dockerfiles already redirect Jupyter, IPython, matplotlib, Triton and
 XDG_CACHE_HOME. This pins the same treatment for wandb, whose data dir is a

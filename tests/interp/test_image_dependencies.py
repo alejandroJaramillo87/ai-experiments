@@ -11,7 +11,7 @@ ModuleNotFoundError raised inside a GPU container after a five-minute image
 build, and only for the code path that reaches the import. `omegaconf` shipped
 that way -- the interp tier takes recipes as DictConfig and loads them through
 training/recipes/loader.py, but declares no recipes of its own, so the
-dependency was invisible until a harvest died at import.
+dependency was invisible until a command died at import.
 
 This walks the imports from the interp CLI the way the interpreter would, and
 requires each third-party root to be reachable in the container. Lazy imports
@@ -42,7 +42,6 @@ DIST_NAME = {
     "sklearn": "scikit-learn",
     "yaml": "pyyaml",
     "huggingface_hub": "huggingface-hub",
-    "sae_lens": "sae-lens",
     "hydra": "hydra-core",
     "sentence_transformers": "sentence-transformers",
     "flash_attn": "flash-attn",
@@ -64,8 +63,6 @@ TRANSITIVE = {
 # with the version conflict that keeps it out; the importing module defers the
 # import so the rest of the tier loads without it.
 ISOLATED = {
-    "sae_bench": "0.6.0 requires datasets<4.0 and numpy<2.0 against the core "
-    "datasets 5.0.0 pin; runs in its own venv (P4-D3)",
     "datatrove": "every release caps huggingface-hub<1.0 against the core 1.23.0 "
     "pin; runs in its own venv, invoked out-of-process",
 }
@@ -84,8 +81,7 @@ def _imports(tree: ast.AST) -> list[str]:
 
     Function-level imports count. The repo defers heavy imports so the CPU
     sandbox can load these modules, but a deferred import still executes when
-    the command runs -- interp/commands/harvest.py defers interp.harvest into
-    cmd(), which is precisely where the omegaconf failure surfaced.
+    the command runs, which is precisely where the omegaconf failure surfaced.
     """
     found: list[str] = []
     for node in ast.walk(tree):
@@ -162,12 +158,10 @@ class TestInterpImageCoversItsImports:
         # The assertion above passes trivially if the walk finds nothing, so
         # pin that it really resolves imports across the first-party boundary:
         # omegaconf is reached only through training/recipes, three modules
-        # deep from interp.commands.harvest.
+        # deep from interp.commands.organism.
         third = reachable_third_party()
         assert "omegaconf" in third
-        assert any(
-            "harvest" in site or "recipes" in site for site in third["omegaconf"]
-        )
+        assert any("recipes" in site for site in third["omegaconf"])
 
     @pytest.mark.parametrize("name", sorted(ISOLATED))
     def test_isolated_packages_are_not_pinned_anywhere(self, name):
@@ -188,7 +182,7 @@ class TestInterpImageCarriesATritonToolchain:
     toolchain look like dead weight to anyone trimming layers. It is not: torch
     routes eager ops through Triton, and Triton builds its CUDA driver shim
     from C source on the first GPU call. Removing either package moves the
-    failure to the first forward pass of a harvest, past the model load, where
+    failure to the first forward pass of a capture, past the model load, where
     it costs a GPU slot to discover.
 
     The build-time smoke test cannot catch this -- it runs on a GPU-less

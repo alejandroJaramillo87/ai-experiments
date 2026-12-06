@@ -34,7 +34,7 @@ to scan, and a tier with one runbook is the one most likely to gain a second.
 | [archive/](archive/README.md) | The runbooks, campaign logs and ledger history the verification campaign has closed: read for what was observed on a date, never executed again and never updated. |
 | [bugs/](bugs/README.md) | The live ledger of defects the hardware verification campaign has hit, indexed by the runbook step that surfaces each one, with its fix state. |
 | [hardware/](hardware/README.md) | The runbook for the workstation's firmware stability gate: the BIOS undervolt and overclock stack under sustained load, executed once and re-executed when the settings change. |
-| [interp/](interp/README.md) | The runbook for the interp tier on the workstation: the workbench image, activation harvesting, probes, sparse autoencoders and the write-back path on the rust harness, entry by entry. |
+| [interp/](interp/README.md) | The runbook for the interp tier on the workstation: the workbench image, model organisms, probes and the write-back path on the rust harness, entry by entry. |
 | [observability/](observability/README.md) | The runbook for the observability stack on the workstation: the logging core, tracing, run records and the dashboards, phase by phase. |
 | [rust-harness/](rust-harness/README.md) | The two runbooks for `rust-harness`: the CPU-backend verification executed against the workstation, and the quality-assurance campaign a contained agent session runs without a GPU. |
 | [training/](training/README.md) | The runbook for the training tier on the workstation, organised by capability: the fine-tuning loop from the container smoke through the train-and-serve round trip. |

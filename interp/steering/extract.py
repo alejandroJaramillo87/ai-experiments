@@ -1,11 +1,9 @@
-"""Direction extraction (W1 decision 1): two backends behind one interface.
+"""Direction extraction (W1 decision 1).
 
 method "diff_means": the mean residual of the label-1 examples minus the mean
 residual of the label-0 examples, per layer, read from an activation-capture
 directory (the W2 capture format, written by `probe-capture` on the GPU or by
-the rust harness's `activation-capture` on the CPU). method "sae_row": a
-single feature's decoder row from a pretrained SAE (Gemma Scope via SAELens)
-placed at its layer, zero elsewhere. Both return the same in-memory
+the rust harness's `activation-capture` on the CPU). It returns an in-memory
 DirectionSet; export.py writes it as a safetensors image plus a JSON manifest
 beside it (schemas/control_vector_artifact.json).
 
@@ -28,8 +26,7 @@ Conventions the harness relies on:
 - Layers: every layer in the capture unless `layers` narrows it. Serving-time
   narrowing is `--control-vector-layer-range` on the harness.
 
-Extraction reads numpy only, so this module and the diff_means path run in
-the CPU sandbox; the SAE backend imports sae_lens lazily.
+Extraction reads numpy only, so this module runs in the CPU sandbox.
 """
 
 from __future__ import annotations
@@ -42,7 +39,6 @@ import numpy as np
 from interp.manifest import load_manifest
 
 METHOD_DIFF_MEANS = "diff_means"
-METHOD_SAE_ROW = "sae_row"
 UNKNOWN_MODEL_HASH = "unknown"
 
 
@@ -65,15 +61,14 @@ class DirectionSet:
     indices it admitted did not move.
 
     model_hash is the sha256 of the checkpoint's model.safetensors when the
-    extractor can know it (diff_means reads it from the capture manifest) and
-    "unknown" otherwise; the exporter records it and the harness checks it.
+    capture manifest records it and "unknown" otherwise; the exporter records it and the harness checks it.
     """
 
     directions: dict[int, np.ndarray]
     model_id: str
     model_revision: str
-    method: str  # "diff_means" | "sae_row"
-    source: dict = field(default_factory=dict)  # capture identity or SAE identity
+    method: str  # "diff_means"
+    source: dict = field(default_factory=dict)  # capture identity
     model_hash: str = UNKNOWN_MODEL_HASH
 
     def layer_count(self) -> int:
@@ -154,40 +149,4 @@ def extract_diff_means(
         method=METHOD_DIFF_MEANS,
         source=source,
         model_hash=str(manifest.get("model_hash", UNKNOWN_MODEL_HASH)),
-    )
-
-
-def extract_sae_row(
-    model_id: str,
-    sae_release: str,
-    sae_id: str,
-    feature_index: int,
-    layer: int,
-    revision: str = "main",
-) -> DirectionSet:
-    """Read one SAE feature's decoder row as a single-layer direction."""
-    from sae_lens import SAE
-
-    sae = SAE.from_pretrained(release=sae_release, sae_id=sae_id)
-    # SAELens >=6 returns the SAE directly; older versions returned a tuple
-    if isinstance(sae, tuple):
-        sae = sae[0]
-    w_dec = sae.W_dec.detach().float().cpu().numpy()
-    if not 0 <= feature_index < w_dec.shape[0]:
-        raise ExtractionError(
-            f"feature index {feature_index} out of range for SAE with "
-            f"{w_dec.shape[0]} features"
-        )
-    direction = np.asarray(w_dec[feature_index], dtype=np.float32)
-    return DirectionSet(
-        directions={int(layer): direction},
-        model_id=model_id,
-        model_revision=revision,
-        method=METHOD_SAE_ROW,
-        source={
-            "sae_release": sae_release,
-            "sae_id": sae_id,
-            "feature_index": feature_index,
-            "layer": layer,
-        },
     )

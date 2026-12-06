@@ -744,7 +744,7 @@ model**, and by a factor of about 54 in the first layer.
 The reason this was worth measuring rather than assuming, in three parts, because each looked
 like a hazard and each resolves differently:
 
-- **Activation capture (interp) is unaffected.** The harvest hook is a forward hook on the
+- **Activation capture (interp) is unaffected.** The capture hook is a forward hook on the
   decoder layer module, and the multiply is that module's last operation, so the captured
   tensor is the post-scale output — the values the next layer actually receives. See
   [docs/interp/gemma-4-interp.md](../interp/gemma-4-interp.md).
@@ -961,7 +961,7 @@ inverted: a layer that *owns* its cache and lacks those tensors has nothing to a
 that is still refused.
 
 `training` and `interp` need no such work. Their E-series gap is coverage rather than
-capability: every interp recipe under `training/recipes/interp/` names an E2B subject, so E4B
+capability: every organism recipe under `training/recipes/organisms/` names an E2B subject, so E4B
 is supported but unexercised there.
 
 ## Open questions

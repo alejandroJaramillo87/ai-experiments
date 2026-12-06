@@ -116,7 +116,7 @@ if [ -d "/mnt/ai-data" ]; then
 
     echo
     echo "Interpretability tier:"
-    for sub in activations saes probes monitor vectors organisms hf-cache logs; do
+    for sub in activations probes monitor vectors organisms hf-cache logs; do
         SUB_PATH="/mnt/ai-data/interp/$sub"
         if [ -d "$SUB_PATH" ]; then
             SIZE=$(du -sh "$SUB_PATH" 2>/dev/null | awk '{print $1}')

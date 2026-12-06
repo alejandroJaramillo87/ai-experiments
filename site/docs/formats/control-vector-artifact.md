@@ -37,8 +37,8 @@ noise rather than fail, so the exporter refuses one and names the block.
 | `model_id` | The checkpoint path or Hugging Face id |
 | `model_revision` | The revision; `safetensors` for a local checkpoint captured by the harness |
 | `model_hash` | sha256 of `model.safetensors`, or `unknown` |
-| `method` | `diff_means` or `sae_row` |
-| `source` | What the extractor read. For `diff_means`: the capture directory, its dataset path and sha256, the class counts, and for a harness capture the site and backend. For `sae_row`: the SAE release, id, feature index, and layer |
+| `method` | `diff_means` |
+| `source` | What the extractor read: the capture directory, its dataset path and sha256, the class counts, and for a harness capture the site and backend |
 | `layers` | The block indices present in the image, sorted |
 | `layer_range` | The band directions were extracted over, or `null`; provenance, not a filter |
 | `width` | The shared width of the directions |

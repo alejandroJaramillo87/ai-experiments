@@ -29,10 +29,9 @@ missing module named.
 ## The workbench
 
 The workbench is the container that holds the GPU stack: PyTorch for CUDA 13 on the RTX
-5090, transformers, and SAELens, built once and verified at build time by the
-smoke test. Every verb that runs a model on the GPU runs there: `probe-capture`,
-`harvest`, `sae-train`, `sae-eval`, and by default `probe-train`, `steer-extract`, and
-`probe-monitor`. [Workbench](workbench.md) covers building and starting it, and
+5090 and transformers, built once and verified at build time by the smoke test. Every
+verb that runs a model on the GPU runs there: `probe-capture`, and by default
+`probe-train`, `steer-extract`, and `probe-monitor`. [Workbench](workbench.md) covers building and starting it, and
 [Smoke test](smoke-test.md) covers proving it.
 
 Inside the container the data trees are mounted at container paths, and a verb that runs
@@ -53,8 +52,8 @@ takes `/app/models/...` and refuses the host path with that correction.
 
 | Verb | Loads a model | Needs the GPU | Needs a service up | Runs in |
 |------|---------------|---------------|--------------------|---------|
-| `probe-capture`, `harvest`, `sae-train`, `sae-eval` | Yes | Yes | No | Workbench, after the preflight |
-| `probe-train`, `steer-extract`, `probe-export`, `gc` | No | No | No | Either |
+| `probe-capture` | Yes | Yes | No | Workbench, after the preflight |
+| `probe-train`, `steer-extract`, `probe-export` | No | No | No | Either |
 | `probe-monitor`, `runs` | No | No | No | Either, while inference is up |
 | `probe-eval`, `steer-scorecard`, `organism generate`, `organism verify` | No | No | Yes | Host |
 | `organism seal`, `organism check-seal` | No | No | No | Host |
@@ -67,5 +66,5 @@ the first row runs `scripts/interp/preflight.sh` before starting, which asks the
 compose file which services are running and refuses while `llama-gpu` or `vllm-gpu` is up,
 naming the service and the command that stops it. `llama-cpu` and the serving harness are
 permitted. A failing compose invocation is refused too, rather than read as nothing running.
-The harvest additionally takes the repository-wide GPU lock that training runs hold, so the
-two cannot overlap even across worktrees.
+The preflight does not see a training run in another worktree. `steer-scorecard` checks the
+repository-wide GPU lock that training runs hold and refuses to start while it is held.

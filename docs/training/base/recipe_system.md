@@ -39,7 +39,7 @@ rather than mid-run. Design record:
 | `memory` | gradient checkpointing, offload (`none`, `zero_offload`), compile, ZeRO bucket sizes, `head_chunk_tokens` (positions per chunk of the head loss, KB-87) | loop, SFT trainer, step |
 | `peft` | LoRA and DoRA settings, NF4 base quantization | SFT, calculator |
 | `sft` | dataset, backend, packing, evaluation cadence | SFT |
-| `organism`, `harvest`, `sae` | interp-tier blocks, documented in `docs/interp/` | interp |
+| `organism` | model-organism block, read by `interp/organisms/` and ignored by the trainer | interp |
 | `checkpoint` | interval, `retain_last`, `retain_every`, `resume` | loop, SFT |
 | `tracking` | wandb, mlflow, tensorboard, `metrics_jsonl` | tracker |
 | `watchdog` | thresholds and sampling interval, see [operational_watchdogs.md](operational_watchdogs.md) | watchdog |
@@ -112,21 +112,19 @@ record carry.
 | `sft-qlora-e2b.yaml` | the QLoRA fine-tune of Gemma 4 E2B the fine-tuning runbook verifies first |
 | `continual-gemma4-e2b.yaml` | the Phase 2 ZeRO-Offload continual-pretraining calibration recipe |
 
-Interp recipes live under `/training/recipes/interp/` and organism recipes under
-`/training/recipes/organisms/`, because the schema and loader belong to this package.
+Organism recipes live under `/training/recipes/organisms/`, because the schema and loader
+belong to this package.
 
 ## Consumers in other tiers
 
 The loader, schema, and validator are a cross-tier API, not training-private code.
-`interp/commands/harvest.py`, `interp/commands/sae_train.py`, and
-`interp/commands/organism.py` import `load_recipe` and `validate`, and the interp tests
-import the `Recipe` dataclass. A change to a group's field names is a change to interp.
+`interp/commands/organism.py` imports `load_recipe` and `validate`, and the interp tests
+import from `training.recipes`. A change to a group's field names is a change to interp.
 
 Every recipe naming a Gemma 4 hub id must pin `model.hf.revision` to the commit recorded in
 `/schemas/gemma4_facts.json`; `tests/training/test_recipe_pins.py` enforces it for the
-reference, organism, and interp recipes, reading `model.hf` or `harvest` whichever names the
-hub id. The training container cannot resolve a hub id at all (its Hugging Face cache is
-an empty tmpfs), so every reader of `model.hf.id` resolves it through
+reference and organism recipes, reading `model.hf`. The training container cannot resolve a
+hub id at all (its Hugging Face cache is an empty tmpfs), so every reader of `model.hf.id` resolves it through
 `resolve_model_source()` in `/training/models/staged.py`: a hub id whose basename is staged
 under the models tree `make train-download` writes, at whichever spelling the environment
 mounts (`/app/models/hf` in the training service, the host path on the host and in

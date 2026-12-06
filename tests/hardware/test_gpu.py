@@ -1,7 +1,6 @@
 """GPU/VRAM hardware suite (WI-3): sm_120 presence and bf16 compute at the
 smoke tier; near-capacity allocation, the step measurement on the tiny
-recipe, tolerance-based resume, family-registry loads, and the harvest hook
-smoke at the full tier.
+recipe, tolerance-based resume and family-registry loads at the full tier.
 """
 
 from __future__ import annotations
@@ -203,53 +202,6 @@ class TestGpuFull:
             out = model(input_ids=ids)
         assert out.logits.shape[1] == 8
         assert spec.lora_target_modules  # registry data present for the family
-
-    @pytest.mark.interp
-    def test_harvest_hook_smoke(self, cuda, tmp_path, train_lock):
-        """Hook-based activation harvest through the WI-6 registry on the
-        Gemma 4 E2B pin: dimension gate passes, a tiny harvest lands a
-        manifest with registry-derived hooks and model_type. Skips cleanly
-        when weights are absent."""
-        from omegaconf import OmegaConf
-
-        from interp.families import hook_name
-        from interp.harvest import check_hook_dims, resolve_model_meta, run_harvest
-        from training.recipes.schema import Recipe
-
-        model_id = FAMILY_PINS["gemma4_text"]
-        try:
-            d_model, spec, depth = resolve_model_meta(model_id, None)
-        except Exception as exc:
-            pytest.skip(f"weights/config absent for {model_id}: {exc}")
-        assert spec.model_type == "gemma4_text"
-        # The hook below must be inside the stack; check_hook_dims now refuses
-        # an out-of-range index before it loads the weights.
-        assert depth > 2, f"{model_id} reports {depth} layers"
-
-        widths = check_hook_dims(model_id, [2], None)
-        assert widths == {2: d_model}
-
-        recipe = OmegaConf.structured(Recipe)
-        recipe.run.name = "hw-harvest-smoke"
-        recipe.watchdog.enabled = False
-        recipe.harvest.enabled = True
-        recipe.harvest.model_id = model_id
-        recipe.harvest.hook_layers = [2]
-        recipe.harvest.corpus = "monology/pile-uncopyrighted"
-        recipe.harvest.total_tokens = 2048
-        recipe.harvest.context_len = 128
-        # Explicit, because the schema default is still bf16 and Arrow cannot
-        # store bfloat16 (KB-57): a structured Recipe left at its default dies
-        # in the cache runner's constructor before any hook is exercised.
-        recipe.harvest.dtype = "fp32"
-        recipe.harvest.out_root = str(tmp_path / "activations")
-        manifest = run_harvest(recipe)
-        assert manifest["model_type"] == "gemma4_text"
-        # The pin is the composite checkpoint, whose decoder sits under
-        # model.language_model; the registry owns the spelling, so the test
-        # asks it rather than pinning the flat path a bare text config takes.
-        assert manifest["hooks"] == [hook_name(spec, 2)]
-        assert manifest["d_model"] == d_model
 
 
 def make_shards(tmp_path, make_shard_dir):

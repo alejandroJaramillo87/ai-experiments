@@ -73,7 +73,7 @@ subsystem marker, and one target runs one tier of one subsystem:
 |-----------|--------|-------|
 | rust harness | `harness` | the RH and RHX entries, the ladder, `checkpoint-info` |
 | training | `training` | the FT and FS entries, the tiny-recipe step, the TRL resume, the eval pair, the eval-ft driver |
-| interp | `interp` | the chain on real weights, the harvest hook and disk preflight, the shared-KV weights |
+| interp | `interp` | the chain on real weights, the shared-KV weights |
 | platform | `platform` | the WI-3 resource suites at both depths, the venv lock |
 
 ```bash

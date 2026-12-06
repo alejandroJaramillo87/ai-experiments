@@ -5,8 +5,7 @@ title: Overview
 # Interp
 
 The interpretability tier is the repository's Python tooling for looking inside a model:
-activation harvesting to NVMe, sparse autoencoder training and evaluation, linear probes
-(capture, train, evaluate, export, monitor), steering-vector extraction and steered serving,
+linear probes (capture, train, evaluate, export, monitor), steering-vector extraction and steered serving,
 and model organism generation, verification, and sealing. It is invoked as
 `python -m interp <verb>`, one verb per workflow step, and every verb has a `make` target
 that runs it in the right place: a JupyterLab workbench container for anything that needs the
@@ -37,8 +36,7 @@ other weights, so the loop is tied to one checkpoint end to end.
 
 - **Getting started** sets up the Python environment, the workbench container, the smoke
   test that proves the GPU stack, and where every artifact a verb writes lands.
-- **Guides** cover one workflow each: probes, steering, harvesting, sparse autoencoders,
-  and model organisms.
+- **Guides** cover one workflow each: probes, steering, and model organisms.
 - **Observability** covers the run records every verb writes, the served-request log the
   harness writes for interp, the resource audit, and the dashboard.
 - **Reference** holds one page per verb, generated from the parser, plus the `make` targets,
@@ -46,13 +44,13 @@ other weights, so the loop is tied to one checkpoint end to end.
 
 ## Two rules the tier enforces
 
-**One GPU consumer at a time.** The workbench, a harvest, an SAE training run, and the GPU
-inference services never share the card. Every `make` target that needs the GPU first runs
+**One GPU consumer at a time.** The workbench, a probe capture, and the GPU inference
+services never share the card. Every `make` target that needs the GPU first runs
 `scripts/interp/preflight.sh`, which refuses to start while `llama-gpu` or `vllm-gpu` is
 running and says which one. `llama-cpu` and the harness are permitted, because neither holds
 the GPU. The preflight sees only the inference services; a training run in another worktree
-is not detected, and the harvest additionally takes the repository-wide GPU lock the training
-tier owns.
+is not detected by it. `steer-scorecard` additionally refuses to start while the
+repository-wide GPU lock the training tier owns is held.
 
 **Artifacts carry their provenance.** Every artifact directory holds a `manifest.json` with
 the model hash, the dataset hashes, the git SHA, and the artifact's own hash. Downstream
@@ -62,15 +60,14 @@ process took rather than computing any of its own.
 ## Where the artifacts live
 
 The tier writes under `/mnt/ai-data/interp/` on the workstation; `make interp-dirs` creates
-the tree. Each directory is regenerable from a command and a recipe or a capture, and the
-capture shards are a cache that `gc` deletes oldest first.
+the tree, and `probe-capture` creates its own `--out` directory. Each directory is
+regenerable from a command and its inputs, and the capture shards are a cache.
 
 | Path | Contents |
 |------|----------|
-| `/mnt/ai-data/interp/activations/<name>/` | Capture shards and their manifest, from `probe-capture` or `harvest` |
+| `/mnt/ai-data/interp/activations/<name>/` | Capture shards and their manifest, from `probe-capture` |
 | `/mnt/ai-data/interp/probes/<name>/` | `probe.npz`, `manifest.json`, `evaluation.json`, and the exported `probe.safetensors` |
 | `/mnt/ai-data/interp/vectors/<name>/` | `vector.safetensors`, `manifest.json`, and scorecard runs |
-| `/mnt/ai-data/interp/saes/<name>/` | A trained sparse autoencoder and its evaluation |
 | `/mnt/ai-data/interp/organisms/<name>/` | Generated corpus, verification report, sealed ground truth |
 | `/mnt/ai-data/interp/logs/<service>/` | The served-request log, one file per day, written by the harness |
 | `/mnt/ai-data/interp/monitor/<probe>/` | `report.json` and `flagged.jsonl` from `probe-monitor` |

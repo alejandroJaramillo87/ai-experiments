@@ -2,8 +2,8 @@
 # with the interp stack and JupyterLab.
 #
 # One reproducible environment for interp Phase 0 (roadmap I1) and all later interpretability
-# project work: PyTorch cu130 on sm_120 with the interp stack (transformers forward hooks,
-# SAELens) imported and CUDA-verified at build time via
+# project work: PyTorch cu130 on sm_120 with the interp stack (transformers forward hooks)
+# imported and CUDA-verified at build time via
 # the interp CLI smoke subcommand (python -m interp smoke), and JupyterLab as the default command.
 #
 # Dependency source of truth is uv.lock (core dependencies + the `interp` group), not
@@ -47,7 +47,7 @@ ENV TORCH_CUDA_ARCH_LIST="12.0"
 #   (triton/runtime/build.py:_build). That shim is a CPython extension including <Python.h>
 #   and is compiled with `gcc` found on PATH, so gcc and the Python headers must both be
 #   present. Without them the first GPU forward pass dies with "Failed to find C compiler",
-#   after the model has already loaded (2026-08, a Gemma 4 harvest).
+#   after the model has already loaded (2026-08, a Gemma 4 capture).
 #
 # libcuda.so.1 is linked from the driver the NVIDIA runtime injects, and cuda.h comes from
 # Triton's own bundled include directory, so no CUDA dev package is required.
@@ -91,7 +91,7 @@ RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin -c "Ap
 # Writable-state layout for the read_only rootfs (docker-compose.interp.yaml): everything a
 # session writes goes to tmpfs under /tmp, to the /mnt/ai-data/interp bind mount, or to the
 # repository bind at /workspace. HF_HOME persists model weights on NVMe across runs (unlike
-# the training container's disposable cache) so Gemma-2-2B downloads exactly once.
+# the training container's disposable cache) so a model downloads exactly once.
 ENV HOME=/app
 ENV HF_HOME=/mnt/ai-data/interp/hf-cache
 ENV JUPYTER_CONFIG_DIR=/tmp/jupyter/config
@@ -102,9 +102,8 @@ ENV MPLCONFIGDIR=/tmp/mpl
 ENV XDG_CACHE_HOME=/tmp/cache
 ENV TRITON_CACHE_DIR=/tmp/triton
 # wandb stages artifacts, caches and config under $XDG_DATA_HOME (default
-# $HOME/.local/share), which is on the read-only rootfs. SAELens uploads the SAE
-# checkpoint as an artifact at the end of SAETrainingRunner.run(), so an
-# unredirected staging dir fails the whole run after training has completed.
+# $HOME/.local/share), which is on the read-only rootfs, so an unredirected
+# staging dir fails a run that reaches it.
 ENV WANDB_DATA_DIR=/tmp/wandb/data
 ENV WANDB_CACHE_DIR=/tmp/wandb/cache
 ENV WANDB_CONFIG_DIR=/tmp/wandb/config

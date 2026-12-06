@@ -2,59 +2,37 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 8 verified, 2 blocked, 17 pending, of 27.**
+**Entries: 7 verified, 1 blocked, 7 pending, of 15.**
 
 Host verification of the interpretability tier, entry by entry: the workbench, the
-organisms, activation harvesting and its captures, SAE training, probes, the
-served-request log and steering on the rust harness.
+organisms, probes, the served-request log and steering on the rust harness.
 
-The 27 entries are the headings below. An entry id is a name, not a
+The 15 entries are the headings below. An entry id is a name, not a
 position: assigned once, kept when the title changes, never reused; the Table
 of Contents is the execution order, and `scripts/docs/check_runbook_ids.py`
-holds the sections to it. I.harvest-crash-recovery sits under I.harvest because it verifies crash recovery in
-the capture I.harvest runs; I.false-fact-capture and I.gemma2-calibration-capture are the full-scale runs of that chain,
-folded in from the separate runbook `reference-captures.md` on 2026-09-18.
+holds the sections to it.
 The sections are in the order the tier runs: the
-workbench (I.workbench-smoke, I.workbench-build, I.run-browser, I.storage-tree, I.traced-dispatch, I.gpu-preflight), organisms (I.organisms), harvest and
-the captures with their preflights (I.harvest and its three captures, I.activation-magnitude, I.harvest-disk-floor, I.hook-layer-gate), SAE
-training and evaluation and then the collector (I.sae-train-eval, I.sae-manifest-mismatch, I.capture-gc, I.saebench-env),
+workbench (I.workbench-smoke, I.workbench-build, I.run-browser, I.storage-tree, I.traced-dispatch, I.gpu-preflight), organisms (I.organisms),
 probes and the served
-log (I.probe-loop, I.probe-unchecked-load, I.probe-export-contract, I.served-request-log, I.probe-monitor), and steering (I.control-vector, I.steered-scorecard, I.steer-up-down, I.sae-row-steering). I.organisms
-precedes the harvest because I.false-fact-capture reads the organism it seals, and I.served-request-log
+log (I.probe-loop, I.probe-unchecked-load, I.probe-export-contract, I.served-request-log, I.probe-monitor), and steering (I.control-vector, I.steered-scorecard, I.steer-up-down).
+I.served-request-log
 precedes I.probe-monitor because the monitor reads the served-request log. I.organisms is
 superseded on 2026-09-18 by FT.organisms in
 [training/fine-tuning-loop.md](../training/fine-tuning-loop.md), where the
 organism pipeline is verified as one stage of the fine-tuning loop; the entry
 stays here as BLOCKED so its identifier and text survive, and the tally
-counts it as such. I.2, the Neuronpedia harness
-(PS1), was retired on 2026-09-18 when the harness left the tree with none of
-its three build attempts having succeeded; the attempts are KB-68, KB-76 and
-KB-77 in the ledger, the entry's text is in this file's git history, and the
-identifier is not reused. Five entries (I.workbench-build, I.run-browser,
-I.probe-export-contract, I.traced-dispatch and I.sae-row-steering) were added on
-2026-08-15, when a surface inventory found shipped functionality with no
-entry. Ids were numbers until
+counts it as such. Ids were numbers until
 2026-09-19, when every live entry took a slug; the old numbers are in the
 retired-names table of `scripts/docs/check_retired_names.py`, and the frozen
-records keep them.
-I.harvest-disk-floor, I.gpu-preflight, I.steer-up-down, I.sae-manifest-mismatch,
-I.probe-unchecked-load and I.hook-layer-gate were added on 2026-09-12, when an audit of this file against
-the tree found that the refusals the tier exists to enforce, the disk and GPU
-preflights and the manifest checks, had each been named by an entry and
-observed by none. I.storage-tree was added on 2026-09-18 by a coverage audit of
-this file against `make/interp.mk` and `interp/commands/`, which also
-reopened I.control-vector, I.harvest and I.sae-train-eval: each was VERIFIED with an Observed block that
-did not show every signal its expected signal claims, and the README's
-protocol says a claim without its observation is pending, not verified.
-Each says what remains. The same audit moved I.capture-gc after I.sae-manifest-mismatch in section
-order, because the collector deletes the shards I.sae-train-eval and I.sae-manifest-mismatch read. I.activation-magnitude
-was added on 2026-09-19: E4B is the second training subject, and its
-activation magnitudes had never been measured, which the precision policy
-requires before any fp16 harvest of it. A tally
+records keep them. A tally
 over this file counts `Status:` lines, not entry numbers.
 
 Retired: I.2 (2026-09-18, Neuronpedia harness removed); I.6b (2026-09-18, merged
-into I.served-request-log).
+into I.served-request-log); I.harvest, I.harvest-crash-recovery, I.false-fact-capture,
+I.gemma2-calibration-capture, I.activation-magnitude, I.harvest-disk-floor,
+I.hook-layer-gate, I.sae-train-eval, I.sae-manifest-mismatch, I.capture-gc,
+I.saebench-env and I.sae-row-steering (2026-12-06, activation harvesting, sparse
+autoencoders and the Gemma 2 anchor removed from the tier).
 
 Three of the entries below are gate-backed rather than operator-run: their
 expected signal is asserted by a named test function, and the named function is
@@ -74,11 +52,9 @@ the BLOCKED and PENDING entries have no automated substitute, and their
 status is the whole of what is known about them.
 
 The tier is the I1 workbench, the write-back path (W1 through W4: control
-vectors, probes, the served-request log, the monitor), P4-D1 organisms,
-P4-D2 activation harvesting with garbage collection, and P4-D3 SAE training
-and evaluation. The interp anchor for pretrained
-SAEs is Gemma-2-2B (Gemma Scope); Gemma 4 runs on the hook-based paths
-(harvest, probes, steering) through the `interp/families.py` registry.
+vectors, probes, the served-request log, the monitor) and P4-D1 organisms.
+Gemma 4 runs on the hook-based paths
+(probes, steering) through the `interp/families.py` registry.
 
 Every `make` target here reaches `python -m interp <subcommand>`, which
 enters `interp/__main__.py`, dispatches through the argparse handlers in
@@ -86,12 +62,11 @@ enters `interp/__main__.py`, dispatches through the argparse handlers in
 lists its implementation files so a failure can be read at the source
 without re-tracing the chain. Where the process runs differs by target,
 and matters for paths. The container-run targets (`probe-capture`,
-`probe-train`, `probe-monitor`, `steer-extract`, `harvest`, `interp-gc`,
-`sae-train`, `sae-eval`, `interp-smoke`) run inside the workbench container
+`probe-train`, `probe-monitor`, `steer-extract`, `interp-smoke`) run inside the workbench container
 through `docker compose -f docker-compose.interp.yaml run --rm interp`,
 where the models tree is `/app/models` and `/mnt/ai-data/interp` is
-mounted at its own path; of these, only `probe-capture`, `steer-extract`,
-`harvest`, `sae-train`, `sae-eval` and `interp-smoke` load a model. The
+mounted at its own path; of these, only `probe-capture`
+and `interp-smoke` load a model. The
 host-run targets (`steer-scorecard`, `probe-export`, `probe-eval`, and the
 `organism-*` targets) run under `uv run` or `python3`, where host paths are
 the only paths; `steer-scorecard`, `probe-eval`, `organism-generate` and
@@ -109,29 +84,17 @@ nothing. An entry whose block runs on the host says so.
 5. [I.traced-dispatch Traced dispatch stamps every invocation](#itraced-dispatch-traced-dispatch-stamps-every-invocation)
 6. [I.gpu-preflight The GPU preflight refuses the workbench while an inference service is up](#igpu-preflight-the-gpu-preflight-refuses-the-workbench-while-an-inference-service-is-up)
 7. [I.organisms Organisms (P4-D1)](#iorganisms-organisms-p4-d1)
-8. [I.harvest Harvest with disk preflight (P4-D2)](#iharvest-harvest-with-disk-preflight-p4-d2)
-9. [I.harvest-crash-recovery Chunked-capture crash recovery (P4-D2, KB-58)](#iharvest-crash-recovery-chunked-capture-crash-recovery-p4-d2-kb-58)
-10. [I.false-fact-capture False-fact reference capture (P4-D2)](#ifalse-fact-capture-false-fact-reference-capture-p4-d2)
-11. [I.gemma2-calibration-capture Gemma-2-2B calibration capture (P4-D2)](#igemma2-calibration-capture-gemma-2-2b-calibration-capture-p4-d2)
-12. [I.activation-magnitude Activation magnitude measurement for E4B](#iactivation-magnitude-activation-magnitude-measurement-for-e4b)
-13. [I.harvest-disk-floor The harvest disk preflight refuses a capture that would breach the floor](#iharvest-disk-floor-the-harvest-disk-preflight-refuses-a-capture-that-would-breach-the-floor)
-14. [I.hook-layer-gate The hook gate refuses a layer the checkpoint does not have](#ihook-layer-gate-the-hook-gate-refuses-a-layer-the-checkpoint-does-not-have)
-15. [I.sae-train-eval SAE training and evaluation (P4-D3)](#isae-train-eval-sae-training-and-evaluation-p4-d3)
-16. [I.sae-manifest-mismatch sae-train refuses a capture whose manifest does not match the recipe](#isae-manifest-mismatch-sae-train-refuses-a-capture-whose-manifest-does-not-match-the-recipe)
-17. [I.capture-gc Capture garbage collection (P4-D2)](#icapture-gc-capture-garbage-collection-p4-d2)
-18. [I.saebench-env SAEBench isolated environment (P4-D3)](#isaebench-env-saebench-isolated-environment-p4-d3)
-19. [I.probe-loop Probe capture, train, eval (W2)](#iprobe-loop-probe-capture-train-eval-w2)
-20. [I.probe-unchecked-load probe-capture says when a probe will load unchecked](#iprobe-unchecked-load-probe-capture-says-when-a-probe-will-load-unchecked)
-21. [I.probe-export-contract Probe export artifact contract](#iprobe-export-contract-probe-export-artifact-contract)
-22. [I.served-request-log Served-request log (W3)](#iserved-request-log-served-request-log-w3)
-23. [I.probe-monitor Probe monitor (W4)](#iprobe-monitor-probe-monitor-w4)
-24. [I.control-vector Control-vector extraction and export (W1)](#icontrol-vector-control-vector-extraction-and-export-w1)
-25. [I.steered-scorecard Steered serving and scorecard (W1)](#isteered-scorecard-steered-serving-and-scorecard-w1)
-26. [I.steer-up-down steer-up and steer-down, with the three guards](#isteer-up-down-steer-up-and-steer-down-with-the-three-guards)
-27. [I.sae-row-steering SAE-row steering extraction (`--method sae_row`)](#isae-row-steering-sae-row-steering-extraction---method-sae_row)
-28. [Unentried surface](#unentried-surface)
-29. [Coverage roster](#coverage-roster)
-30. [Unexercised flags](#unexercised-flags)
+8. [I.probe-loop Probe capture, train, eval (W2)](#iprobe-loop-probe-capture-train-eval-w2)
+9. [I.probe-unchecked-load probe-capture says when a probe will load unchecked](#iprobe-unchecked-load-probe-capture-says-when-a-probe-will-load-unchecked)
+10. [I.probe-export-contract Probe export artifact contract](#iprobe-export-contract-probe-export-artifact-contract)
+11. [I.served-request-log Served-request log (W3)](#iserved-request-log-served-request-log-w3)
+12. [I.probe-monitor Probe monitor (W4)](#iprobe-monitor-probe-monitor-w4)
+13. [I.control-vector Control-vector extraction and export (W1)](#icontrol-vector-control-vector-extraction-and-export-w1)
+14. [I.steered-scorecard Steered serving and scorecard (W1)](#isteered-scorecard-steered-serving-and-scorecard-w1)
+15. [I.steer-up-down steer-up and steer-down, with the three guards](#isteer-up-down-steer-up-and-steer-down-with-the-three-guards)
+16. [Unentried surface](#unentried-surface)
+17. [Coverage roster](#coverage-roster)
+18. [Unexercised flags](#unexercised-flags)
 
 <!-- toc:end -->
 
@@ -146,27 +109,18 @@ Command:
 make interp-smoke
 ```
 
-Expected signal: every ungated step passes and the run ends `[OK] ALL SMOKE
+Expected signal: every step passes and the run ends `[OK] ALL SMOKE
 STEPS PASSED` with no `[SKIP]` line; the versions manifest lands at
-`/mnt/ai-data/interp/versions.json`. The gated Gemma-2-2B plus Gemma Scope
-SAE step prints `[WARN] ... skipped` without `HF_TOKEN` in `.env.interp`,
-and this entry accepts that line: on 2026-09-17 the operator decided the
-workstation runs without a Hugging Face token, since every checkpoint the
-tier needs is already on disk. The Gemma-2 branch is instead reached by the
-calibration capture, I.gemma2-calibration-capture.
-
-The fifth step is gated on the `HF_TOKEN` environment variable, not on
-whether Gemma-2-2B is already on disk: `smoke_test.py` tests the variable
-first and skips the step outright when it is unset, so a cached checkpoint
-under `HF_HOME` is never consulted. Running without the token therefore
-exercises every step but the fifth whatever the cache holds. The two ungated
+`/mnt/ai-data/interp/versions.json`. The two
 model steps are a Hugging Face forward on gpt2 with a forward hook on decoder
 block 6 (`[OK] hf-hook: ...`) and the bf16 forward on the same model; the
-import step lists sae_lens, transformers, datasets, einops and pynvml.
+import step lists transformers, datasets, einops and pynvml.
 
-The seven-step smoke's observation of 2026-09-17 on 747d8ad is in git
-history; the block below is of the six-step smoke that replaced it on
-2026-09-18.
+The block below is of the six-step smoke of 2026-09-18, which carried a gated
+fifth step (Gemma-2-2B plus a Gemma Scope SAE) that the run skipped for want of
+`HF_TOKEN`. That step left the tree on 2026-12-06, so the `[WARN] gemma-scope`
+line and the `sae_lens` import line in the block belong to a step the smoke no
+longer has; every step it has now is one the block shows passing.
 
 Observed (2026-09-18, on 3451279, without `HF_TOKEN`):
 
@@ -226,18 +180,14 @@ Versions manifest:
 [OK] ALL SMOKE STEPS PASSED
 ```
 
-Every step but the gated fifth passed on the RTX 5090 at sm_120: both
-ungated model steps, the torch pin held, and the manifest landed. The image was built from the re-locked
-uv.lock of 3451279, so the import step lists only the packages the cut left.
-The gated step printed the `[WARN] ... skipped` line the expected signal
-accepts, so the Gemma-2-2B forward and the Gemma Scope encode have no
-observation from this entry; that is a stated gap, not a failure. The
+Every step the smoke still has passed on the RTX 5090 at sm_120: both
+model steps, the torch pin held, and the manifest landed. The
 unauthenticated-Hub warning is transformers fetching gpt2 without a token,
 and the orphan container warning is compose noting services of the other
 stacks under the same project name; neither is a smoke result. The weight
 progress bar is abbreviated.
 
-Status: VERIFIED 2026-09-18 (gated Gemma Scope step skipped by decision)
+Status: VERIFIED 2026-09-18
 
 ## I.workbench-build Workbench image build and the run browser (I1)
 
@@ -347,8 +297,8 @@ make interp-runs ARGS="-n 5 --json" | python3 -c 'import json,sys; rows=json.loa
 ```
 
 Expected signal: `interp-dirs` exits 0 and prints `Interp storage tree ready
-under /mnt/ai-data/interp`; `ls` shows the eight directories the target
-creates (`activations`, `saes`, `probes`, `vectors`, `hf-cache`, `logs`,
+under /mnt/ai-data/interp`; `ls` shows the seven directories the target
+creates (`activations`, `probes`, `vectors`, `hf-cache`, `logs`,
 `monitor`, `organisms`), and a second run is idempotent (`mkdir -p`). `make
 interp-runs ARGS="-n 5"` exits 0 and lists at most five runs, most recent
 first, the top one being the last `python -m interp` invocation; the JSON
@@ -473,591 +423,6 @@ Observed:
 ```
 
 Status: BLOCKED (superseded by FT.organisms, 2026-09-18)
-
-## I.harvest Harvest with disk preflight (P4-D2)
-
-Implementation: `interp/commands/harvest.py`, `interp/harvest.py`,
-`interp/families.py`, `training/runtime/lock.py`.
-
-Harvests can reach roughly 1.4TB per layer at full scale; the preflight,
-not cleanup, is the defense. Check free space explicitly before any
-non-smoke harvest.
-
-Command:
-
-```bash
-df -h /mnt/ai-data
-make harvest-check-hooks RECIPE=training/recipes/interp/harvest-smoke.yaml
-make harvest RECIPE=training/recipes/interp/harvest-smoke.yaml
-```
-
-Expected signal: the hook-dimension gate prints the residual width for
-each layer (hidden_size, not the 256-wide PLE tensor); the harvest runs
-under the D9 lock and D10 watchdog and writes the capture manifest with
-registry-derived `hooks`, `model_type`, and throughput. A projection
-exceeding free space minus the floor refuses with the disk-preflight
-message (verifiable with an absurd `--override harvest.total_tokens=...`).
-
-The capture is chunked (KB-58): `harvest-smoke.yaml` sets
-`chunk_tokens: 700000` against 2M tokens, so expect three
-`Caching activations` progress bars, not one. The reported token count
-exceeds the request — 2875392 against 2000000 — because SAELens writes
-whole buffers; that is correct, and `manifest.json` records both figures.
-
-Observed (2026-08-08):
-
-```
-Caching activations: 100%|...| 3/3 [00:25<00:00,  8.46s/it]
-[OK] Harvest complete: 2875392 tokens/hook,
-     hooks ['model.language_model.layers.17'], 34125.6 tokens/s
-```
-
-The `harvest-check-hooks` line of the block was run but its output, the
-residual width per layer, was not pasted; the Observed block holds the
-harvest alone.
-
-Reopened 2026-09-18: the expected signal claims the hook-dimension gate
-prints the residual width per layer, and the block above does not show it.
-The harvest half stands as observed. What closes the entry is the second
-command of I.hook-layer-gate, `make harvest-check-hooks
-RECIPE=training/recipes/interp/harvest-smoke.yaml`, whose `[OK] layer 17:
-residual width 1536` line is pasted here as well when I.hook-layer-gate runs; the disk
-refusal the signal calls verifiable is I.harvest-disk-floor's.
-
-Status: PENDING (verified 2026-08-08 for the harvest; reopened 2026-09-18 for the hook gate)
-
-## I.harvest-crash-recovery Chunked-capture crash recovery (P4-D2, KB-58)
-
-Implementation: `interp/harvest.py` (`chunk_plan`, `_SaeLensSession`,
-`_consolidate_chunks`), `tests/interp/test_saelens_contract.py`.
-
-The point of chunking is behaviour under a crash, so a clean I.harvest run
-verifies nothing about it. Interrupt a chunked capture and resume it.
-
-Command:
-
-```bash
-rm -rf /mnt/ai-data/interp/activations/harvest-smoke
-make harvest RECIPE=training/recipes/interp/harvest-smoke.yaml
-```
-
-Press Ctrl-C once a `3/3` progress bar has appeared at least once and
-before `[OK] Harvest complete`; any kill in that window banks at least one
-chunk. Then inspect and resume — do not delete the capture directory:
-
-```bash
-cat /mnt/ai-data/interp/activations/harvest-smoke/progress.json
-make harvest RECIPE=training/recipes/interp/harvest-smoke.yaml
-```
-
-Expected signal: `progress.json` records `completed_chunks` for the hook;
-the rerun does **not** raise `Activations directory ... is not empty`, runs
-only the outstanding chunks, and reports the same total as an
-uninterrupted run. That equality is the criterion: it is what shows the
-resume neither dropped nor duplicated a chunk.
-
-Observed (2026-08-08), killed inside chunk 3:
-
-```
-{ "completed_chunks": { "model.language_model.layers.17": 2 },
-  "measured_tokens": { "model.language_model.layers.17": 1916928 } }
-```
-
-```
-Caching activations: 100%|...| 3/3 [00:24<00:00,  8.17s/it]
-[OK] Harvest complete: 2875392 tokens/hook,
-     hooks ['model.language_model.layers.17'], 26535.4 tokens/s
-```
-
-1916928 banked plus 958464 recaptured equals 2875392, the uninterrupted
-total. This run found a defect in the KB-58 fix itself (the interrupted
-chunk's directory was not cleared before recapture); the output above is
-from the repaired code.
-
-Status: VERIFIED 2026-08-08
-
-The two entries that follow, I.false-fact-capture and I.gemma2-calibration-capture, are the full-scale runs of the
-chain I.harvest and I.harvest-crash-recovery verified at smoke scale: the multi-hour activation
-captures that feed P4-D3 SAE training. Each holds the GPU for most of a day
-and most of the `/mnt/ai-data` volume, so they are scheduled rather than run
-in sequence with the other entries, and they run one after the other, never
-together: their captures exceed the volume combined. Until 2026-09-18 they
-were the runbook `reference-captures.md`; the text below is that file's.
-
-Preconditions:
-
-1. **One GPU consumer, workstation-wide.** `scripts/interp/preflight.sh` runs
-   automatically and refuses when a GPU inference service is up, but nothing
-   detects a benchmark or a training run in another worktree. Check by hand;
-   a collision costs both jobs.
-2. **The image is current.** `docker compose run` builds only when the image
-   is *missing*: it does not notice a changed `pyproject.toml`, `uv.lock`, or
-   Dockerfile, and will silently use a stale image. After any such change:
-
-   ```bash
-   uv lock              # the Dockerfile syncs with --frozen and fails on a stale lock
-   make interp-build
-   ```
-
-3. **Disk.** Check free space against the projection below before starting.
-   The preflight refuses on its own, but discovering the refusal after a
-   model load wastes the slot.
-
-Expected shape. Both captures are single-hook, chunked, and resumable. The
-figures are derived from the recipe and `interp/harvest.py`, not measured;
-the first run replaces them with observations.
-
-| Capture | Recipe | Hook | Requested | Written | Disk | Chunks |
-|---------|--------|------|-----------|---------|------|--------|
-| False fact (I.false-fact-capture) | `training/recipes/interp/harvest-false-fact.yaml` | layer 17 | 300,000,000 | 310,640,640 | 954.3 GB | 20 |
-| Gemma-2-2B calibration (I.gemma2-calibration-capture) | `training/recipes/interp/harvest-calibration-gemma2.yaml` | layer 12 | 300,000,000 | 306,708,480 | 1,413.3 GB | 20 |
-
-The false-fact capture takes about 17 hours; each is 20 chunks, so a chunk
-is roughly 50 minutes.
-
-**The written count exceeds the requested count, and that is correct.**
-SAELens writes whole buffers and rounds each chunk up to the next one. The
-buffer is a byte budget, so it depends on `d_model`: 647,168 tokens at 1536
-and fp16, 425,984 at 2304. Each 15,000,000-token chunk therefore becomes 24
-buffers for false fact and 36 for the calibration capture. Write the
-predicted number down before starting and check the manifest against it; a
-manifest reporting more tokens than were asked for looks like a defect if
-the prediction is made afterwards. `manifest.json` carries
-`requested_tokens` beside `total_tokens` for exactly this reason, and the
-disk preflight prices the written figure rather than the request. The
-reasoning is in
-[docs/interp/harvest-precision-and-resume.md](../../interp/harvest-precision-and-resume.md).
-Record the manifest's `total_tokens` against the prediction in the table; a
-mismatch is a finding, not a number to explain away.
-
-Recovering from an interruption: **rerun the same command, and do not delete
-the capture directory.** A crash costs one chunk, about 50 minutes; deleting
-the directory costs everything captured so far.
-
-```bash
-cat /mnt/ai-data/interp/activations/<name>/progress.json
-make harvest RECIPE=training/recipes/interp/harvest-false-fact.yaml
-```
-
-The resume reads `completed_chunks`, clears the interrupted chunk's
-directory, fast-forwards the corpus stream past the banked tokens without
-running the model, and continues. The fast-forward is tokenization and
-streaming cost only, and is paid solely after a crash. Two failures are
-**not** resumable, and both refuse explicitly rather than producing a
-truncated capture:
-
-| Refusal | Cause | Action |
-|---------|-------|--------|
-| `... already exists without <hook> being recorded complete` | The crash landed inside assembly, which moves files out of the chunk directories, so neither side is whole | Delete both directories named in the message and rerun from the start |
-| `progress.json ... was written under a different <keys>` | The recipe changed between runs, so the chunk boundaries or the subject moved | Revert the change, or delete the capture and start over deliberately |
-
-A capture that already has a `manifest.json` is complete and a rerun
-refuses; delete it to recapture.
-
-## I.false-fact-capture False-fact reference capture (P4-D2)
-
-Implementation: `interp/commands/harvest.py`, `interp/harvest.py`,
-`training/recipes/interp/harvest-false-fact.yaml`,
-`training/recipes/interp/sae-false-fact.yaml`.
-
-The subject is the sealed false-fact organism (`organism_dir` in the recipe,
-`/mnt/ai-data/interp/organisms/organism-false-fact`), so this entry runs
-after I.organisms has produced and sealed it. Layer 17, 300,000,000 tokens
-requested, about 17 hours.
-
-Command:
-
-```bash
-df -h /mnt/ai-data
-make harvest-check-hooks RECIPE=training/recipes/interp/harvest-false-fact.yaml
-make harvest RECIPE=training/recipes/interp/harvest-false-fact.yaml
-make sae-train RECIPE=training/recipes/interp/sae-false-fact.yaml
-```
-
-Expected signal: 20 `Caching activations` progress bars, one per chunk, each
-about 50 minutes; then `[OK] Harvest complete: 310640640 tokens/hook`. During
-the run, `<capture>/<hook>.chunks/` holds one `shard_NNNNN` directory per
-completed chunk. Afterwards it is gone, `<capture>/<hook>/` holds the flat
-assembled dataset, `progress.json` is deleted, and `manifest.json` records
-`chunks: 20` and `total_tokens` equal to the written figure in the table
-above. The `sae-train` that follows reads the capture, since a capture no
-SAE has read is not a finished deliverable.
-
-Observed:
-
-```
-```
-
-Status: PENDING
-
-## I.gemma2-calibration-capture Gemma-2-2B calibration capture (P4-D2)
-
-Implementation: `interp/commands/harvest.py`, `interp/harvest.py`,
-`training/recipes/interp/harvest-calibration-gemma2.yaml`.
-
-The subject is Gemma-2-2B, the pretrained-SAE anchor, at layer 12, the layer
-the Gemma Scope ids name. This is the only full-scale exercise of the Gemma-2
-family branch of `interp/families.py`; I.workbench-smoke's gated fifth step is the other
-route to it and was skipped by decision. 300,000,000 tokens requested, 20
-chunks, 1,413.3 GB written; it does not fit the volume beside I.false-fact-capture's
-capture, so one is collected or moved before the other starts.
-
-Command:
-
-```bash
-df -h /mnt/ai-data
-make harvest-check-hooks RECIPE=training/recipes/interp/harvest-calibration-gemma2.yaml
-make harvest RECIPE=training/recipes/interp/harvest-calibration-gemma2.yaml
-```
-
-Expected signal: as I.false-fact-capture, with `[OK] Harvest complete: 306708480 tokens/hook`
-and `manifest.json` recording `chunks: 20` and that written figure.
-
-Observed:
-
-```
-```
-
-Status: PENDING
-
-## I.activation-magnitude Activation magnitude measurement for E4B
-
-Implementation: `scripts/interp/activation_magnitude_probe.py`,
-`interp/harvest.py` (`ARROW_STORAGE_DTYPES`), the
-`harvest.dtype` field of every `training/recipes/interp/harvest-*.yaml`.
-
-The precision policy ([docs/precision/README.md](../../precision/README.md))
-lets a harvest store bf16 activations as fp16 only when the subject's
-magnitudes have been measured, because fp16 saturates at 65504 and the
-measurement does not transfer between models: E2B peaks at 127.5 and
-Gemma-2-2B at 2960. E4B is the second training subject and has no
-measurement, so until this entry closes any E4B harvest runs at `fp32`.
-The probe samples the corpus through every layer and exits non-zero under
-the 8x headroom bar, so it can gate a capture. Runs in the workbench
-container with inference down; costs one E4B load.
-
-```bash
-set -o pipefail
-cd ~/workspace/ai-experiments
-docker compose -f docker-compose.interp.yaml run --rm interp \
-    python scripts/interp/activation_magnitude_probe.py \
-    --model /app/models/hf/gemma-4-E4B --json-out /mnt/ai-data/interp/magnitude-e4b.json
-echo "exit=$?"
-python3 -c 'import json; r=json.load(open("/mnt/ai-data/interp/magnitude-e4b.json")); print(r["peak_abs"], max(r["peak_abs_by_layer"], key=r["peak_abs_by_layer"].get))'
-```
-
-Expected signal: `[INFO] /app/models/hf/gemma-4-E4B: d_model 2560, <n>
-layers, gemma4_text`, `[OK] sampled 64 sequences at context_len 1024`, the
-per-layer table, `[INFO] peak across all layers: <p>` and `[INFO] fp16
-ceiling: 65504 (<h>x headroom)`, then one of two verdicts, each a valid
-observation: `[OK] fp16 is safe for this subject: <h>x headroom clears the
-8x bar` with exit 0, or `[WARN] fp16 is NOT safe for this subject` with
-exit 1. The report's `peak_abs` and the layer that carries it are recorded
-here and in the precision docs' "measured so far" sentence, which then
-names three subjects. Whichever verdict, an E4B harvest recipe written
-afterwards sets `harvest.dtype` from this number, never from E2B's.
-
-Observed:
-
-```
-```
-
-Status: PENDING
-
-## I.harvest-disk-floor The harvest disk preflight refuses a capture that would breach the floor
-
-Implementation: `interp/harvest.py` (`disk_preflight`, `projected_bytes`),
-`interp/commands/harvest.py`.
-
-The preflight is what stands between an operator and a 1.4 TB capture on a
-volume that cannot hold it; I.harvest names it and says it is "verifiable with an
-absurd `--override`", and no run has passed one. `disk_preflight` prices the
-written figure (buffer-rounded, per the expected-shape table above I.false-fact-capture),
-subtracts it
-from the free space on the activations root, and refuses below the floor.
-The check runs before the lock and the model load, so the refusal is cheap.
-
-The block overrides `harvest.name` as well as the token count. Two refusals
-stand ahead of the disk preflight in `run_harvest`, and the recipe's own
-directory trips the first: a directory holding a finished manifest is
-`capture already complete`, and one holding a `progress.json` written under
-another token budget is a config mismatch. I.harvest and I.sae-train-eval leave `harvest-smoke`
-in the first state, so under the recipe's name this entry would observe the
-wrong refusal.
-
-```bash
-set -o pipefail
-cd ~/workspace/ai-experiments
-df -h /mnt/ai-data | tail -1
-make harvest RECIPE=training/recipes/interp/harvest-smoke.yaml \
-    ARGS="--override harvest.total_tokens=300000000000 --override harvest.name=i18-preflight"
-echo "exit=$?"
-ls -la /mnt/ai-data/interp/activations/i18-preflight
-ls /mnt/ai-data/interp/activations/harvest-smoke | head -3
-```
-
-Expected signal: exit 1 and one line, `[ERROR] Harvest failed: disk preflight
-refused: projected capture is <n>GB, free space on <root> is <m>GB, floor is
-<f>GB. Free space, reduce harvest.total_tokens or hook_layers, or run make
-interp-gc`, where `<m>` agrees with `df` to the gigabyte, and the projection is
-the 300 G tokens at 1536 fp32 words (the smoke recipe's dtype), on the order of
-1.8 PB, which the message prints in GB as roughly 1.7 million. No `Caching
-activations` bar and no model load. `run_harvest` creates the capture directory
-before it prices the capture, so `i18-preflight` exists and is empty; delete it
-afterwards. `harvest-smoke` is unchanged.
-
-Observed:
-
-```
-```
-
-Status: PENDING
-
-## I.hook-layer-gate The hook gate refuses a layer the checkpoint does not have
-
-Implementation: `interp/harvest.py` (`check_hook_layer_bounds`,
-`check_hook_dims`), `interp/commands/harvest.py` (`--check-hooks`).
-
-I.harvest runs the hook-dimension gate on a recipe that passes. The gate has two
-refusals: an index past the checkpoint's depth, decided from `config.json`
-before any weight is read, and a hook that yields a width other than
-`hidden_size`, which is the Gemma 4 per-layer-embedding trap the gate was
-written for. The second cannot be provoked without a broken family registry;
-the first can, and it is the one an operator meets by editing `hook_layers`.
-
-```bash
-set -o pipefail
-cd ~/workspace/ai-experiments
-make harvest RECIPE=training/recipes/interp/harvest-smoke.yaml \
-    ARGS="--check-hooks --override harvest.hook_layers=[17,99]"
-echo "exit=$?"
-make harvest-check-hooks RECIPE=training/recipes/interp/harvest-smoke.yaml
-echo "exit=$?"
-```
-
-Expected signal: the first run prints `[RUN] Hook-dimension check: <model>`
-then `[ERROR] Harvest failed: harvest.hook_layers: [99] out of range for
-<model>, which has <n> layers (valid indices are 0..<n-1>)` and exits 1 with
-no weights loaded. The second is I.harvest's gate on the committed recipe:
-`[OK] layer 17: residual width 1536` and exit 0, the output I.harvest's Observed
-block never recorded.
-
-Observed:
-
-```
-```
-
-Status: PENDING
-
-## I.sae-train-eval SAE training and evaluation (P4-D3)
-
-**Known bugs likely to surface here:** KB-61, confirmed fixed on 2026-08-08.
-The first `make sae-train` failed with `ValueError: You must either pass in a
-dataset or specify a dataset_path in your configutation` — SAELens requires a
-dataset even when every activation is read from disk.
-
-Reaching a completed train-and-evaluate round trip took five further defects,
-all found by this step and all fixed on 2026-08-08: KB-63 (W&B artifact
-staging against the read-only rootfs, which killed a finished run at
-teardown), KB-64 (SAELens `output_path` leaking 50MB of weights into the
-repository root), KB-65 (a second W&B run directory in the CWD), KB-62 (the
-manifest recording a `final_loss` and a `measured_l0` it never measured) and
-KB-66 (a redundant `save_model` overwriting the inference-format checkpoint,
-so no SAE could be loaded back). They surfaced in that order because each had
-to be cleared before the next became observable, which is why the step needed
-six runs rather than one.
-
-Implementation: `interp/commands/sae_train.py` with `interp/sae/train.py`;
-`interp/commands/sae_eval.py` with `interp/sae/evaluate.py`;
-`interp/sae/registry.py`.
-
-Command (the calibration pair targets Gemma-2-2B by the ecosystem-anchor
-decision; the smoke recipe targets Gemma 4):
-
-```bash
-make sae-train RECIPE=training/recipes/interp/sae-smoke.yaml
-make sae-eval SAE=/mnt/ai-data/interp/saes/sae-smoke CAPTURE=/mnt/ai-data/interp/activations/harvest-smoke
-make sae-eval SAE=/mnt/ai-data/interp/saes/sae-smoke CAPTURE=/mnt/ai-data/interp/activations/harvest-smoke \
-    ARGS="--delta-loss-texts interp/probes/prompts/refusal.jsonl --max-tokens 200000"
-python3 -c 'import json; r=json.load(open("/mnt/ai-data/interp/saes/sae-smoke/eval_report.json")); print(r["core_metrics"], r.get("delta_lm_loss"))'
-```
-
-Expected signal: training runs SAELens against the capture (refusing a
-manifest mismatch), writes SAE weights plus manifest; evaluation writes the
-report (`artifact: sae_eval`, shared envelope) with core metrics
-(reconstruction, L0) and optional delta LM loss.
-
-Thresholds, stated 2026-09-18 so that "reconstructs" is a number rather than
-a word: `explained_variance` strictly above 0, since the mean predictor
-scores exactly 0 (`tests/interp/test_sae.py::TestCoreMetrics`) and anything
-at or below it has learned nothing; `l0` at or below the recipe's `k`, the
-BatchTopK ceiling; `tokens_evaluated` equal to `--max-tokens` or the capture
-size, whichever is smaller. The third command runs the delta-LM-loss path
-(`delta_lm_loss` in `interp/sae/evaluate.py`), which the 2026-08-08 run
-omitted: it reloads the model, so it is the slow half, and its `--max-tokens`
-is lowered to keep the core pass short. Its block must carry `clean_loss`,
-`sae_loss` and `loss_recovered`, with `sae_loss` finite and above
-`clean_loss` (a sparse code loses something) and `loss_recovered` between 0
-and 1. The mismatch refusal is I.sae-manifest-mismatch's.
-
-Observed (2026-08-08, after the six fixes above):
-
-```
-$ make sae-train RECIPE=training/recipes/interp/sae-smoke.yaml
-[OK] SAE training complete: sae-smoke, width 4096, k 32, 22.8s
-  Next: make sae-eval SAE=/mnt/ai-data/interp/saes/sae-smoke CAPTURE=/mnt/ai-data/interp/activations/harvest-smoke
-
-$ python -c "import json;print(json.load(open('/mnt/ai-data/interp/saes/sae-smoke/cfg.json'))['architecture'])"
-jumprelu
-
-$ make sae-eval SAE=/mnt/ai-data/interp/saes/sae-smoke CAPTURE=/mnt/ai-data/interp/activations/harvest-smoke
-[OK] Evaluation complete: explained variance 0.324558, L0 30.13, 1000000 tokens
-```
-
-`eval_report.json` core block: `explained_variance 0.324558`, `l0 30.13`,
-`mse 1.173056`, `tokens_evaluated 1000000`. The manifest carries no quality
-field, only the `quality_metrics` pointer at the report.
-
-The L0 is the signal worth reading. It is 30.13 against a configured `k` of
-32: BatchTopK selects k on average during training, and on held-out
-activations some features fall below the learned threshold. Before KB-62 this
-field read exactly `32.0` in the manifest, because it was the target copied
-into a slot labelled "measured" — a 6% sparsity shortfall that no artifact
-recorded. The two `mse` figures are consistent despite looking unrelated:
-`core_metrics` divides by element (`acts.size`) while W&B sums over `d_in` per
-token, and 1.173056 x 1536 = 1802 against W&B's 1938 on the training slice.
-`explained_variance` 0.3247 held-out against 0.3110 training is the expected
-small gap. Against the thresholds above: 0.3246 is above 0, and 30.13 is
-below `k` 32.
-
-Reopened 2026-09-18: two clauses of the expected signal have no observation.
-"Refusing a manifest mismatch" was never provoked here and is I.sae-manifest-mismatch's; the
-"optional delta LM loss" was not run, so `delta_lm_loss` has no evidence at
-all. The train-and-evaluate round trip stands as observed; the entry closes
-when the third command above is run and its block pasted, and I.sae-manifest-mismatch is
-closed.
-
-Status: PENDING (verified 2026-08-08 for train and core eval; reopened 2026-09-18 for delta LM loss and the refusal)
-
-## I.sae-manifest-mismatch sae-train refuses a capture whose manifest does not match the recipe
-
-Implementation: `interp/sae/train.py` (`resolve_capture`, `capture_dtype`),
-`interp/harvest.py` (`check_capture`), `interp/commands/sae_train.py`.
-
-I.sae-train-eval's expected signal says training refuses a manifest mismatch, and its run
-trained on a matching one. The refusal has three arms: a manifest that is
-missing or not a harvest, identity fields that differ from the recipe's
-expectations, and a hook the capture does not hold. The third is the one an
-operator meets by editing a recipe, and it needs no GPU: `resolve_capture`
-runs before SAELens is imported.
-
-```bash
-set -o pipefail
-cd ~/workspace/ai-experiments
-make sae-train RECIPE=training/recipes/interp/sae-smoke.yaml \
-    ARGS="--override sae.hook=model.language_model.layers.99"
-echo "exit=$?"
-make sae-train RECIPE=training/recipes/interp/sae-smoke.yaml \
-    ARGS="--override sae.capture_dir=/mnt/ai-data/interp/activations/no-such-capture"
-echo "exit=$?"
-ls /mnt/ai-data/interp/saes
-```
-
-Expected signal: the first run prints `[ERROR] SAE training failed: sae.hook
-'model.language_model.layers.99' not in capture hooks
-['model.language_model.layers.17'] (/mnt/ai-data/interp/activations/harvest-smoke)`
-and exits 1; the second names the missing manifest and exits 1. Neither
-writes a run directory under `saes`, and `sae-smoke` from I.sae-train-eval is untouched.
-
-Observed:
-
-```
-```
-
-Status: PENDING
-
-## I.capture-gc Capture garbage collection (P4-D2)
-
-Implementation: `interp/commands/interp_gc.py`, `interp/harvest.py`
-(`gc_captures`, `mark_validated`), `interp/manifest.py`.
-
-Runs after I.sae-train-eval and I.sae-manifest-mismatch, because it destroys the shards both read: the
-subject is the `harvest-smoke` capture I.harvest wrote, and a capture with its
-shards collected is a manifest and nothing else. The collector acts only on
-captures whose manifest carries `validated`, so the first command must find
-nothing, and `--dry-run` must change nothing on disk; a dry run that deletes,
-or a real run that leaves shards behind, is the failure this entry exists to
-catch. I.capture-gc runs at the default `--root` (`/mnt/ai-data/interp/activations`).
-
-```bash
-set -o pipefail
-cd ~/workspace/ai-experiments
-C=/mnt/ai-data/interp/activations/harvest-smoke
-make interp-gc; echo "exit=$?"
-make interp-gc ARGS="--mark-validated $C"; echo "exit=$?"
-find "$C" -type f | wc -l
-make interp-gc ARGS="--dry-run"; echo "exit=$?"
-find "$C" -type f | wc -l
-make interp-gc; echo "exit=$?"
-find "$C" -type f
-python3 -c 'import json; m=json.load(open("'"$C"'/manifest.json")); print(m["validated"], m["total_tokens"])'
-```
-
-Expected signal: the first run prints `[INFO] No validated captures to
-collect` and exits 0. Marking prints `[OK] Marked deletable: <C>` and exits
-0. The two `find` counts around the dry run are equal and greater than 1, and
-the dry run prints `[OK] Would delete shards: <C> (manifest kept)`, exit 0.
-The real run prints `[OK] Deleted shards: <C> (manifest kept)`, exit 0, after
-which `find` lists exactly one file, `manifest.json`, whose `validated` is
-true and whose `total_tokens` still reads 2875392. With more than one
-validated capture present the collector lists oldest-first by the manifest's
-`created`; with one, order has no observation here.
-
-Observed:
-
-```
-```
-
-Status: PENDING
-
-## I.saebench-env SAEBench isolated environment (P4-D3)
-
-Implementation: `scripts/interp/saebench_env.sh`, which is self-contained
-and builds its own virtual environment.
-
-SAEBench pins conflict with the core datasets/numpy pins, so it runs in
-its own venv by resolved decision.
-
-Command:
-
-```bash
-bash scripts/interp/saebench_env.sh
-```
-
-Expected signal: the script prints `[INFO] SAEBench environment: <dir>`,
-then `[OK] sae-bench <version> installed (isolated from the interp group)`
-and exits 0; `<dir>/bin/python -c "import sae_bench"` exits 0; the core
-environment is untouched, which `uv run --no-sync python -c "import
-sae_bench"` shows by failing with `ModuleNotFoundError`, and `git status
---short uv.lock pyproject.toml` prints nothing.
-
-```bash
-set -o pipefail
-cd ~/workspace/ai-experiments
-bash scripts/interp/saebench_env.sh; echo "exit=$?"
-uv run --no-sync python -c "import sae_bench"; echo "core exit=$?"
-git status --short uv.lock pyproject.toml
-```
-
-The venv directory is the script's `ENV_DIR`; read it from the `[INFO]` line
-and run its interpreter for the import check.
-
-Observed:
-
-```
-```
-
-Status: PENDING
 
 ## I.probe-loop Probe capture, train, eval (W2)
 
@@ -1582,62 +947,12 @@ Observed:
 
 Status: PENDING
 
-## I.sae-row-steering SAE-row steering extraction (`--method sae_row`)
-
-Implementation: `interp/commands/steer_extract.py`, `interp/steering/extract.py`,
-`interp/steering/export.py`.
-
-`steer-extract` carries two methods. I.control-vector exercises `diff_means` and mentions
-`sae_row` in prose only; the route has never been run on a model.
-`tests/interp/test_cli_handlers_steering.py` pins its flag validation
-(`test_sae_row_without_model_is_usage_error`,
-`test_sae_row_lists_only_missing_flags`) and its export against a fake
-extractor (`test_sae_row_success_single_layer`); what no test can supply is
-a decoder row of the right width.
-
-The four flags the route needs are `--sae-release`, `--sae-id`, `--feature`,
-and `--layer`, alongside the shared `--model` and `--out`.
-
-Command:
-
-```bash
-docker compose -f docker-compose.interp.yaml run --rm interp \
-    python -m interp steer-extract --method sae_row \
-    --model <E4B-width model> --sae-release <release> --sae-id <sae_id> \
-    --feature <index> --layer <layer> --out /mnt/ai-data/interp/vectors/<name>
-```
-
-Expected signal: the chosen decoder row exports as a control vector whose width
-equals the target model's `hidden_size`, and the harness accepts it.
-
-Why the route is not simply the cheaper alternative to `repeng`: there is no
-SAE of the right width to take a row from. Gemma Scope decoder rows are
-Gemma-2-2B-wide, and the SAE trained in I.sae-train-eval is `d_in` 1536, against E4B's
-residual width of 2560. `set_control_vector` validates width against
-`config.hidden_size` (`rust-harness/harness/src/preflight.rs`), so it refuses
-both. Extracting an E4B-width row requires training an E4B-width SAE first,
-which is a P4-D3 harvest and training run, not a flag change.
-
-Observed:
-
-```
-```
-
-Status: BLOCKED 2026-08-15 on the absence of an E4B-width SAE. Unblocked by
-training one against an E4B capture; I.sae-train-eval's pipeline is the procedure, with the
-capture taken at an E4B residual hook.
-
 ## Unentried surface
 
 Behaviour the 2026-09-12 audit found reachable and unobserved, recorded here
 rather than as entries because each is a pending entry's business or a
 variable to name. Each is a gap in evidence, not a known defect.
 
-- `gc`'s oldest-first order across several validated captures; I.capture-gc marks
-  one, so order has no observation.
-- The D9 training lock held by another run (`training/runtime/lock.py`,
-  `TrainLockError`) and the D10 watchdog's disk-floor abort during a harvest
-  (`interp/harvest.py`) are named by I.harvest and have never been tripped.
 - `steer-scorecard`'s own refusals: the GPU-lock check, a subject or judge
   that is down, and an unparseable verdict (`interp/steering/scorecard.py`).
 - `probe-capture`'s dataset refusals (invalid JSON, a missing `text` or
@@ -1645,9 +960,6 @@ variable to name. Each is a gap in evidence, not a known defect.
 - `interp-up` run through `docker compose` directly, with `JUPYTER_TOKEN`
   empty: `docker/interp/entrypoint.sh` refuses to start an unauthenticated
   JupyterLab. `make interp-up` generates the token, so I.workbench-build never meets it.
-- The Gemma-2 family branch of `interp/families.py` and the Gemma Scope ids:
-  reached by I.workbench-smoke's fifth step, which the 2026-09-18 run skipped by decision,
-  and by the calibration capture, I.gemma2-calibration-capture, still pending.
 - Variables no entry names: `OBS_LOG_DIR` (I.run-browser now states the default),
   `SCALE` and `LAYER_RANGE` on `steer-up` (I.steer-up-down passes them),
   `CONTROL_VECTOR_SCALE` and `CONTROL_VECTOR_LAYER_RANGE` on `harness-serve`,
@@ -1661,12 +973,10 @@ parser- and contract-level checks against fakes; none of them exercises a model.
 
 | Element | Pinned by |
 |---------|-----------|
-| `harvest`, `gc`, `organism` (four subcommands), `probe-capture`, `probe-train`, `probe-eval`, `probe-export`, `probe-monitor`, `sae-train`, `sae-eval`, `steer-extract`, `steer-scorecard`, `smoke` parse to their handlers | `tests/interp/test_interp_cli.py::test_subcommand_parses_to_handler` |
+| `organism` (four subcommands), `probe-capture`, `probe-train`, `probe-eval`, `probe-export`, `probe-monitor`, `steer-extract`, `steer-scorecard`, `smoke` parse to their handlers | `tests/interp/test_interp_cli.py::test_subcommand_parses_to_handler` |
 | `runs` selection flags and viewer semantics | I.run-browser |
 | Probe artifact round-trip and refusals | I.probe-export-contract |
 | Traced dispatch events and exit codes | I.traced-dispatch |
-| Chunked-capture plan and consolidation | `tests/interp/test_saelens_contract.py` (see I.harvest-crash-recovery) |
-| `steer-extract --method sae_row` flag validation and export, against a fake extractor (see I.sae-row-steering) | `tests/interp/test_cli_handlers_steering.py` |
 
 ## Unexercised flags
 
@@ -1676,21 +986,13 @@ Each is a gap in evidence, not a known defect.
 | Flag | Command | What is unevidenced |
 |------|---------|---------------------|
 | `--build` | `smoke` | The degraded build-time mode. I.workbench-build covers it once run; until then the only evidence is that image builds succeed. |
-| `--validated` | `sae-train` | Sets `recipe.sae.mark_capture_validated`, the handoff that exempts a capture from garbage collection. I.capture-gc verifies the collector, not this handoff. |
-| `--delta-loss-texts`, `--max-tokens` | `sae-eval` | The delta-LM-loss path (`delta_lm_loss` in `interp/sae/evaluate.py`) runs only when `--delta-loss-texts` is non-empty. I.sae-train-eval's 2026-08-08 run omitted it; its reopened block passes both, and the row closes with it. |
 | `--revision`, `--model-hash`, `--batch-size` | `probe-capture` | Provenance fields written into the capture manifest, and the forward-pass batch size. I.probe-loop ran at the defaults. |
-| `--override` | `harvest` | The dotlist override. I.harvest names it as the way to trip the disk preflight and never passes it; I.harvest-disk-floor and I.hook-layer-gate pass it and are pending, so the refusal that guards a 1.4 TB capture has no observation yet. |
-| `--override` | `sae-train` | The same dotlist override on the SAE recipe. I.sae-train-eval ran the recipe as committed. |
-| `--root` | `gc` | The activations tree to collect; I.capture-gc is pending, and would run at the default. |
 | `--out`, `--seed` | `probe-train` | The registry root and the split seed. Every training run so far took both defaults. |
 | `--subject-url`, `--judge-url`, `--max-tokens` | `probe-eval` | The command has never run (I.probe-loop, pending); its block runs at the defaults, so the three flags stay unexercised after it. |
 | `--probes`, `--monitor-root`, `--max-records` | `probe-monitor` | Probe selection, the report root and the record cap. I.probe-monitor ran `--window` and `--log-dir` only; `--probes` is reached by the parse test alone. |
 | `--out` | `probe-export` | The export destination; I.served-request-log and RH.16 wrote beside the probe. |
-| `--layers`, `--revision`, `--model-hash`, `--sae-release`, `--sae-id`, `--feature`, `--layer` | `steer-extract` | The layer subset for `diff_means`, and the whole `sae_row` route (I.sae-row-steering, blocked). |
+| `--layers` | `steer-extract` | The layer subset for `diff_means`. |
 | `--service`, `--questions-per-fact`, `--timeout`, `--no-swap`, `--render-only` | `organism generate` | The teacher service and the corpus shape. I.organisms is pending; `make organism-generate` sets none of them. |
 | `--subject-url`, `--judge-url`, `--max-tokens`, `--temperature`, `--subject-timeout`, `--judge-timeout` | `organism verify` | The endpoints, the sampling and the request timeouts; `make organism-verify` sets none of them. |
 | `--model-hash` | `organism seal` | The subject's hash stated by hand, for a checkpoint with no export manifest beside it; FT.organisms seals an exported directory and reads the hash from its manifest. |
 | `--neutral-prompts`, `--subject-url`, `--judge-url`, `--judge-model`, `--judge-max-tokens`, `--perplexity-cmd` | `steer-scorecard` | Six of the command's thirteen flags. I.steered-scorecard ran the other seven on 2026-09-06 (`--vector`, `--attribute`, `--behavior-prompts`, `--system-prompt`, `--scales`, `--max-tokens`, `--layer-range`); `--neutral-prompts` ran only at its default. |
-
-Note that the two `sae-eval` flag names differ from the make-target variables:
-the target passes `SAE=` and `CAPTURE=` into `--sae-dir` and `--capture-dir`.

@@ -41,7 +41,7 @@ Generated from each module's docstring; see [../README.md](../README.md).
 |------|-------|--------|
 | `test_audit_recording.py` | 10 | The recording audit's parsing and measures, on synthetic recordings. |
 | `test_gemma4_facts_contract.py` | 22 | Asserts the committed Gemma 4 artifacts against ``schemas/gemma4_facts.json``. |
-| `test_gemma4_facts_propagation.py` | 13 | Asserts live Gemma 4 consumers against ``schemas/gemma4_facts.json``. |
+| `test_gemma4_facts_propagation.py` | 6 | Asserts live Gemma 4 consumers against ``schemas/gemma4_facts.json``. |
 | `test_gemma4_header_transcript.py` | 34 | Tests for scripts/models/gemma4_header_transcript.sh. |
 | `test_gguf_header_transcript.py` | 20 | Tests for scripts/models/gguf_header_transcript.sh. |
 

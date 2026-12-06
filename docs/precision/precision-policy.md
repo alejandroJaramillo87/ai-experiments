@@ -51,19 +51,18 @@ for a bf16 one.
 
 None of this makes fp16 a compute dtype here. The argument above is about a forward pass,
 where an `inf` at any layer poisons every layer after it and the magnitudes are unbounded
-in advance. The argument about *storage* is narrower and comes out differently, because a
-stored activation is a quantity that can be measured before it is written — see
-[widening and narrowing](#widening-and-narrowing-which-direction-is-lossy). fp16 is a
+in advance. The rust harness accepts an F16 checkpoint and widens it to f32 at the point of
+use — see [widening and narrowing](#widening-and-narrowing-which-direction-is-lossy). fp16 is a
 storage format in this repository and nowhere a compute one.
 
 ## Concerns at a glance
 
 | Concern | rust-harness | interp | training |
 |---------|--------------|--------|----------|
-| Model compute | f32 throughout the CPU backend | Subject model loaded at `harvest.dtype` | `precision.dtype`, default bf16 |
+| Model compute | f32 throughout the CPU backend | Subject model loaded at bf16 for a probe capture | `precision.dtype`, default bf16 |
 | Weights in memory | Held at the checkpoint's published width (`tensor::Weight`), widened per use | Subject-model dtype | `precision.dtype`; frozen base optionally nf4 |
 | Weights on disk | Hugging Face safetensors, F32, F16, or BF16 | n/a (consumes a served or loaded model) | Checkpoint in parameter dtype |
-| Activations on disk | Probe capture shards, f32 | Arrow capture at `harvest.dtype`; Arrow stores fp16 or fp32 only | n/a |
+| Activations on disk | Probe capture shards, f32 | Probe capture shards, f32 | n/a |
 | Gradients | n/a (inference only) | n/a | Parameter dtype (KB-55) |
 | Optimizer state | n/a | n/a | AdamW fp32 states plus fp32 master copy |
 | KV cache | f32; global layers hold the context, sliding layers hold the window | Inherited from the serving engine | n/a |
@@ -102,9 +101,10 @@ the run's compute dtype, defaults to `bf16`, and drives both the torch dtype
 (`training/models/model.py`) and the trainer flags (`training/tune/sft.py`,
 `training/runtime/offload.py`).
 
-**interp.** The interp tier does not choose a compute dtype independently: the subject
-model is loaded at `harvest.dtype` for a capture, or is whatever the serving container
-loaded for the write-back path.
+**interp.** The interp tier does not choose a compute dtype independently:
+`capture_activations` in [`interp/probes/capture.py`](../../interp/probes/capture.py) loads
+the subject model at bf16, the house dtype, and the write-back path uses whatever the serving
+container loaded.
 
 ### The two allowed dtype sets in the training schema
 
@@ -114,15 +114,14 @@ allowed dtype names, and they differ on purpose:
 | Constant | Governs | Members |
 |----------|---------|---------|
 | `PRECISION_DTYPES` | `precision.dtype` — the run-level compute dtype | `bf16` |
-| `COMPUTE_DTYPES` | `peft.compute_dtype` (the PEFT compute dtype over an nf4 base) and `harvest.dtype` (the interp capture dtype) | `bf16`, `fp16`, `fp32` |
+| `COMPUTE_DTYPES` | `peft.compute_dtype` (the PEFT compute dtype over an nf4 base) | `bf16`, `fp16`, `fp32` |
 
 Both are enforced in [`training/recipes/validate.py`](../../training/recipes/validate.py):
 `precision.dtype` is checked against `PRECISION_DTYPES`, `peft.compute_dtype` against
 `COMPUTE_DTYPES`. The policy, stated on 2026-09-19 when the unbuilt `fp8` field left the
 schema: a run computes in bf16, full stop, for the reason the first section gives. fp16
-and fp32 remain reachable where they are storage or adapter choices rather than a run
-precision — the compute dtype of a LoRA adapter over an nf4 base, and the Arrow storage
-dtype of a harvest — and never for the run itself. The two dead branches that the old
+and fp32 remain reachable only as the compute dtype of a LoRA adapter over an nf4 base, an
+adapter choice rather than a run precision, and never for the run itself. The two dead branches that the old
 ambiguity left behind (an `fp16` trainer flag in `training/tune/sft.py`, an `!= "fp32"`
 master-copy test in the memory-fit calculator, itself retired on 2026-09-20) were removed with the field.
 
@@ -143,56 +142,20 @@ know the fact applies; no consumer today measures its size.
 
 ## Activation storage on disk
 
-**interp.** A harvest writes residual-stream activations to Arrow through the SAELens
-activation-caching runner. Two constants near the top of
-[`interp/harvest.py`](../../interp/harvest.py) govern the format:
-
-| Constant | Meaning |
-|----------|---------|
-| `DTYPE_BYTES` | Bytes per element for `bf16`, `fp16`, `fp32` — the disk and budget arithmetic |
-| `ARROW_STORAGE_DTYPES` | The subset Arrow can store, and therefore the subset a capture can actually be taken at: `fp16` and `fp32` |
-| `DTYPE_NAMES` | Recipe spelling to the SAELens/torch dtype name; shared with `interp/sae/train.py` |
-
-`bf16` is in `DTYPE_BYTES` and absent from `ARROW_STORAGE_DTYPES` because Arrow has no
-bfloat16 type in any version. This is not a tunable: a `bf16` capture cannot run at all.
-`tests/interp/test_harvest.py` enforces the split against the committed recipes.
-[`docs/interp/harvest-precision-and-resume.md`](../interp/harvest-precision-and-resume.md)
-owns the defect (KB-57), the SAELens reading behind it, and what the options cost; the
-ledger row is in [`docs/verification/bugs/known-bugs.md`](../verification/bugs/known-bugs.md).
-
-**One field, two type systems.** `harvest.dtype` is a single recipe field that sets both
-the Arrow on-disk storage type *and* the precision the SAE is later trained at. The SAE
-side reads it back out of the capture manifest: `capture_dtype()` in
-[`interp/sae/train.py`](../../interp/sae/train.py) refuses a manifest dtype it cannot train
-at, and the trainer job dict takes its `dtype` from that manifest rather than from the SAE
-recipe — the comment there records the reason, that training an SAE at a precision the
-activations were not harvested at is a silent numerics mismatch. The consistency is
-deliberate; the conflation of *storage format* with *training precision* into one field is
-what makes an Arrow limitation into a compute-precision constraint.
-
-**rust-harness.** Probe-capture activations are a separate artifact and a separate format:
-`rust-harness/runtime/src/bin/activation-capture.rs` writes shards of f32 rows in the
-layout `interp/probes/capture.py` defines, so the Python probe toolkit consumes
-rust-served activations unchanged.
+Probe-capture activations are shards of f32 rows in one layout with two writers:
+[`interp/probes/capture.py`](../../interp/probes/capture.py) defines it and writes it from the
+GPU workbench, and `rust-harness/runtime/src/bin/activation-capture.rs` writes it from the CPU
+harness, so the Python probe toolkit consumes rust-served activations unchanged.
 
 float32 is not a free choice on either side: it is required by
 [`schemas/activation_capture.manifest.json`](../../schemas/activation_capture.manifest.json),
-which is the contract both writers answer to. The reasoning recorded there is the reverse of
-the Arrow case below — a shard holds activations of a bf16 model, widening bf16 to float32
-is exact, and float16 is refused outright because its five exponent bits saturate on
-residual-stream outliers that bf16 represents. bfloat16 on disk is unavailable for a third
-reason again: numpy has no bfloat16 dtype and `.npy` has no descriptor for it. Both writers
+which is the contract both writers answer to. The reasoning recorded there is that a shard
+holds activations of a bf16 model, widening bf16 to float32 is exact, and float16 is refused
+outright because its five exponent bits saturate on residual-stream outliers that bf16
+represents. bfloat16 on disk is unavailable for a separate reason: numpy has no bfloat16 dtype and `.npy` has no descriptor for it. Both writers
 emitted float16 before the contract constrained the field; those captures still load, but
 they are not numerically comparable to float32 ones, and a capture is a regenerable cache,
 so the remedy is to re-run rather than migrate.
-
-The two activation formats in this repository therefore reach opposite conclusions about
-fp16 from the same bf16 source data, and both are correct. The Arrow harvest admits fp16
-because magnitudes are measured per subject before a capture runs; the capture-shard
-contract refuses it because it constrains two writers across two languages with no such
-measurement in the loop. See
-[widening and narrowing](#widening-and-narrowing-which-direction-is-lossy) for the
-underlying asymmetry.
 
 ## Gradients and optimizer state
 
@@ -319,19 +282,12 @@ The asymmetry is easy to invert, so it is stated once, explicitly:
 | bf16 to fp16 | Only inside fp16's range | Mantissa *widens* (7 stored bits to 10), so no significand is lost; the exponent narrows from 8 bits to 5, so magnitudes above 65504 saturate to `inf` and those below 6.1e-5 denormalize |
 | fp16 to fp32 | Yes | Range and precision both strictly widen |
 
-The bf16-to-fp16 row is the one that surprises people, and it is the row the interp capture
-format rests on. Because fp16 carries *more* significand bits than bf16, a bf16 value whose
-magnitude lands inside fp16's exponent range round-trips bit for bit — this is not an
-approximation that happens to be good enough, it is exact. The conversion is lossy only at
-the ends of the range, and only there.
+The bf16-to-fp16 row is the one that surprises people. Because fp16 carries *more*
+significand bits than bf16, a bf16 value whose magnitude lands inside fp16's exponent range
+round-trips bit for bit — this is not an approximation that happens to be good enough, it is
+exact. The conversion is lossy only at the ends of the range, and only there.
 
-That turns "is fp16 safe for this capture?" into a question about magnitudes, which is
-measurable rather than arguable. It is measured per subject by
-[`scripts/interp/activation_magnitude_probe.py`](../../scripts/interp/activation_magnitude_probe.py),
-and the results are recorded in
-[`docs/interp/harvest-precision-and-resume.md`](../interp/harvest-precision-and-resume.md).
-
-The practical consequence: storing a bf16 activation as fp32 preserves every bit at twice
-the disk cost, and storing it as fp16 preserves every bit at the same cost as bf16 *provided
-the subject's magnitudes have been measured*. Never assume the measurement transfers between
-models — the two measured so far differ by 23x.
+That makes fp16 safety for a bf16 tensor a question about its magnitudes. The capture-shard
+contract does not ask that question: it refuses float16 outright and stores f32, which
+preserves every bf16 bit at twice the disk cost (see
+[activation storage on disk](#activation-storage-on-disk)).

@@ -45,16 +45,6 @@ the verb verbatim; the other variables are named per target.
 `steer-up` translates `VECTOR` from its host path to the container spelling under
 `/app/vectors` and refuses a vector outside the mounted tree.
 
-## Harvesting and sparse autoencoders
-
-| Target | Runs | Where | Preflight | Variables |
-|--------|------|-------|-----------|-----------|
-| `harvest` | `harvest --recipe` | Workbench | Yes | `RECIPE` (required), `ARGS` |
-| `harvest-check-hooks` | `harvest --recipe --check-hooks` | Workbench | Yes | `RECIPE` (required) |
-| `interp-gc` | `gc` | Workbench | No | `ARGS` |
-| `sae-train` | `sae-train --recipe` | Workbench | Yes | `RECIPE` (required), `ARGS` |
-| `sae-eval` | `sae-eval --sae-dir --capture-dir` | Workbench | Yes | `SAE`, `CAPTURE` (both required), `ARGS` |
-
 ## Organisms
 
 | Target | Runs | Where | Preflight | Variables |

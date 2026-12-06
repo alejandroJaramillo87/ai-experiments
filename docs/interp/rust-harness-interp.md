@@ -96,10 +96,8 @@ backend decodes at **5.5-5.8 tokens/second** (measured against real E4B in
 default covers only about 660 tokens and a 256-token scorecard call takes
 roughly 45 s. Pass an explicit `timeout`, and size a sweep accordingly.
 
-No SAE artifacts are required: contrastive direction extraction and linear
-probes need only captures produced by the harness itself. Published SAEs
-(when they exist for the served model) would slot in as another source of
-directions through the same control-vector format.
+Contrastive direction extraction and linear probes need only captures
+produced by the harness itself.
 
 ## The tap seam
 
@@ -409,8 +407,7 @@ snapshot file.
 
 The analysis half is unchanged and remains fed by capture directories:
 probe fitting (`interp/probes/train.py`), the registry and evaluation,
-direction extraction math, the steering scorecard and its LLM judge, and the
-SAE ecosystem (Gemma Scope, SAEBench, Neuronpedia). These are offline
+direction extraction math, and the steering scorecard and its LLM judge. These are offline
 consumers of artifacts; they do not care which binary produced the shards.
 
 ## Validation

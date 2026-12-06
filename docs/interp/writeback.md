@@ -5,9 +5,8 @@ W1-W4): control-vector steering deployed into the rust harness serving endpoint,
 mandatory black-box baselines, a served-request log, and the probe monitor. Weights
 are never modified; every intervention acts on activations only. Code lives in `interp/`
 (packages, invoked as `python -m interp <subcommand>` via `interp/commands/`);
-`scripts/interp/` holds the host-side helpers (the GPU preflight, the isolated SAEBench
-environment, the refusal-rate measurement and the activation-magnitude probe); tests in
-`tests/interp/`.
+`scripts/interp/` holds the host-side helpers (the GPU preflight and the refusal-rate
+measurement); tests in `tests/interp/`.
 
 This path ran against the llama.cpp services until R10 and R11 moved it onto
 the harness, which serves the request and runs the taps in one process.
@@ -92,10 +91,9 @@ rather than hoped for: score an integer 0 to 10, reason a bounded string, nothin
 `--judge-max-tokens` (512) bounds the verdict itself; a verdict the budget cuts off is
 reported by name rather than as an unparseable reply.
 
-`--method sae_row` exports a single Gemma Scope decoder row instead
-(`--sae-release ... --sae-id ... --feature N --layer L`). The serving entrypoint adds
-`--control-vector` / `--control-vector-scale` / `--control-vector-layer-range` only when
-`CONTROL_VECTOR` is set; with it unset the harness serves unsteered.
+The serving entrypoint adds `--control-vector` / `--control-vector-scale` /
+`--control-vector-layer-range` only when `CONTROL_VECTOR` is set; with it unset the harness
+serves unsteered.
 
 The subject is the CPU harness, so a sweep is slow: it decodes at 5.5-5.8
 tokens per second, which is roughly 45 seconds for a 256-token arm. Scale

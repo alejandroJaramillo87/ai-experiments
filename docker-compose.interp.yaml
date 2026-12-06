@@ -31,8 +31,8 @@ services:
       - NVIDIA_VISIBLE_DEVICES=0
       - CUDA_VISIBLE_DEVICES=0
       - JUPYTER_TOKEN=${JUPYTER_TOKEN:-}
-    # HF_TOKEN for the gated Gemma-2-2B download. Optional so the image builds and ungated
-    # work runs without secrets; smoke-test step 6 warns and skips when it is absent.
+    # HF_TOKEN for gated model downloads. Optional so the image builds and ungated
+    # work runs without secrets.
     env_file:
       - path: .env.interp
         required: false
@@ -56,8 +56,8 @@ services:
       - /mnt/ai-data/interp:/mnt/ai-data/interp:rw
       # Parity with the inference services, for later phases reading served GGUFs' provenance
       - /mnt/ai-data/models:/app/models:ro
-      # P4-D2 harvest: the shared D9 run lock (write) and organism checkpoints (read)
-      # live under the training tree; harvest jobs take the same lock as training runs
+      # The shared D9 run lock (write) and organism checkpoints (read) live under the
+      # training tree
       - /mnt/ai-data/training:/mnt/ai-data/training:rw
       # Structured observability records. Identity-mounted so OBS_LOG_DIR resolves to the
       # same path inside and outside the container. Without this the best-effort file

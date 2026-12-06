@@ -69,7 +69,7 @@ def check_model_id(model_id: str) -> None:
     host spelling is the mistake that gets made.
 
     Narrow on purpose: only a leading slash marks an intended path.
-    "google/gemma-2-2b" also holds a slash and is a perfectly good repo id.
+    "google/gemma-4-E2B" also holds a slash and is a perfectly good repo id.
     """
     if not model_id.startswith("/"):
         return
@@ -135,8 +135,7 @@ def hidden_states(output):
     transformers version rather than on anything this repo pins. Indexing [0]
     unconditionally does not fail on the newer form -- it silently selects
     sequence 0 of the batch, which only surfaces downstream as a broadcast
-    error against the batch's own length. The same unwrap is in harvest.py
-    and sae/evaluate.py.
+    error against the batch's own length.
     """
     if isinstance(output, (tuple, list)):
         return output[0]
@@ -158,7 +157,7 @@ def capture_activations(
     call it (or an injected stand-in) for their own single-pass captures.
 
     The model loads through AutoModelForCausalLM for flat and composite
-    checkpoints alike, as harvest.py does; families.family_from_config reads
+    checkpoints alike; families.family_from_config reads
     the loaded model's own config, so the hook template always matches the
     layout that was actually built.
     """
@@ -177,7 +176,7 @@ def capture_activations(
     tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
     fingerprint = tokenizer_fingerprint(tokenizer)
     # Resolve decoder blocks through the family registry instead of assuming
-    # the model.model.layers[i] chain; the same path harvest.py hooks.
+    # the model.model.layers[i] chain.
     spec = families.family_from_config(model.config)
     saved: dict[int, Any] = {}
     handles = []
