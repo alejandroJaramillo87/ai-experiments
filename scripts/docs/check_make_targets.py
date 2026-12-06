@@ -122,8 +122,7 @@ KNOWN_ABSENT = {
     ("docs/verification/archive/training-phase1.md", "memfit"),
     ("docs/verification/archive/training-phase1.md", "train-calibrate"),
     # Distillation left the training tier on 2026-09-18 (train-distill and
-    # distill-cache with it; see docs/training/continuous-learning-proposal.md
-    # for what the tier is for). These frozen records describe it as it was.
+    # distill-cache with it). These frozen records describe it as it was.
     ("docs/training/investigations/f8_recipe_cards_investigation.md", "train-distill"),
     ("docs/training/investigations/f8_recipe_cards_investigation.md", "distill-cache"),
     ("docs/verification/archive/gemma-4-conformance_investigation.md", "train-distill"),

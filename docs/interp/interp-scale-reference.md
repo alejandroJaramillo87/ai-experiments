@@ -9,8 +9,6 @@ records feasibility conclusions and design constraints so later roadmap
 tasks start from settled reasoning instead of re-deriving it. Related
 documents: [rust-harness-interp.md](rust-harness-interp.md) (the tap-seam
 design this document builds on) and
-[python-pipeline-optimization-candidates.md](../optimizations/ideation/python-pipeline-optimization-candidates.md)
-(the provenance constraint and capture-throughput items), and
 [observation-frames.md](../rust-harness/observation-frames.md)
 (the agent and chat frames the live-interpretability sections observe
 through).
@@ -86,8 +84,7 @@ reasons.
    lives: every layer and head can be captured, SAEs can be trained over
    the whole residual stream, and all artifacts fit in host RAM at once.
    At 4B a campaign samples layers; at a few hundred million parameters it
-   takes the whole model. The capture-throughput and shard-format items in
-   the optimization-candidates document mostly stop mattering at this
+   takes the whole model. Capture throughput and shard format mostly stop mattering at this
    scale.
 2. **Known training history.** Every interpretability study on downloaded
    weights carries a confound: the training data is unknown. A
@@ -170,9 +167,8 @@ Constraints on the CPU backend are latency, not memory:
 
 ## The CUDA backend
 
-A CUDA backend is the headline Tier A item in
-`docs/optimizations/ideation/rust-harness-optimization-candidates.md`. The design constraints
-below are stated now, before it exists, so they shape the implementation.
+No CUDA backend exists. The design constraints
+below are stated now, before one does, so they shape the implementation.
 
 **Tap-seam parity.** The GPU backend implements the same `Tap` interface
 with the same semantics, per the

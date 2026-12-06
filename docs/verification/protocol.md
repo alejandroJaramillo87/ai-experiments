@@ -99,9 +99,7 @@ Later phases assume the phases before them passed.
    to the counts gate; it is created
    under `training/` beside these with its first runnable entry. A
    distillation runbook existed for part of 2026-09-18 and left with the
-   feature the same day; what the tier is for, and what waits behind the
-   three rungs, is
-   [../training/continuous-learning-proposal.md](../training/continuous-learning-proposal.md).
+   feature the same day.
 2. [interp/interp.md](interp/interp.md) — the interpretability tier: workbench,
    write-back path (W1-W4: control vectors, probe capture, monitor and export,
    the served-request log), organisms, harvesting with the two reference

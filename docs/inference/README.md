@@ -21,9 +21,6 @@ repository and the results that justify them. Container and compose details live
 
 <!-- inventory:dirs:end -->
 
-### Forward Looking
-- **[future-optimizations.md](../optimizations/ideation/future-inference-optimizations.md)** - Parked survey of custom kernel and runtime work, with the conditions gating it
-
 ### Related Directories
 - **[../rust-harness/README.md](../rust-harness/README.md)** - The `rust-harness` runtime and coding harness, documented in its own directory
 

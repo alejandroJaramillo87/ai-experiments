@@ -91,9 +91,7 @@ feature bar for future harness work — is recorded in
 - **No multimodality.** The vision components of Gemma 4 checkpoints are skipped at
   load time.
 - **No custom CUDA kernels in version 1.** The planned GPU tensor backend is
-  [Candle](https://github.com/huggingface/candle); kernel authorship is deferred to
-  the parked survey in
-  [future-optimizations.md](../optimizations/ideation/future-inference-optimizations.md).
+  [Candle](https://github.com/huggingface/candle); kernel authorship is deferred.
 - **No multi-provider abstraction.** One model family, hardcoded.
 
 ## Background

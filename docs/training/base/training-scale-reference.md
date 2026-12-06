@@ -7,8 +7,6 @@ model family and to the from-scratch (phase 4) and continual-learning
 records feasibility conclusions and design constraints so later roadmap
 tasks start from settled arithmetic instead of re-deriving it. Items marked
 aspirational are exactly that. Related documents:
-[python-pipeline-optimization-candidates.md](../../optimizations/ideation/python-pipeline-optimization-candidates.md)
-(the FP8 Tier A item this document expands),
 [train_step.md](train_step.md) (how a recipe's real footprint is measured), and
 [interp-scale-reference.md](../../interp/interp-scale-reference.md)
 (how these conclusions shape the interpretability program).

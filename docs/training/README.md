@@ -34,18 +34,6 @@ Each directory's README is its index, and this table is generated from them.
 
 <!-- inventory:dirs:end -->
 
-Two parked proposals sit at this level: the rung after the three, and the refactors the
-three-rung trimming left for later.
-
-<!-- inventory:pages:start -->
-
-| Document | Covers |
-|----------|--------|
-| [continuous-learning-proposal.md](continuous-learning-proposal.md) | The long-term goal of this repository's training tier is a model that learns over time: weights that move as the model reads, at more than one rate, rather than static weights updated by a separate training run. |
-| [tier-consolidation-proposal.md](tier-consolidation-proposal.md) | When the tier was trimmed to its three rungs (SFT, continual pretraining, training from scratch; see [README.md](README.md)), the survey that guided the trimming also found duplication that a removal cannot fix, because both copies are load-bearing. |
-
-<!-- inventory:pages:end -->
-
 ## Progression
 
 The tier exists to produce artifacts with a known change that the rust harness serves
@@ -113,8 +101,7 @@ so read the record itself:
 Living documents with no design record: [base/gemma-4-training.md](base/gemma-4-training.md)
 and [base/training-scale-reference.md](base/training-scale-reference.md). Both are reference
 tables about the model and the hardware rather than accounts of an implementation, so neither
-had an investigation to produce it. The two proposals above are parked proposals, not living
-documents, and are edited only as their items graduate.
+had an investigation to produce it.
 
 ## Related documentation
 
