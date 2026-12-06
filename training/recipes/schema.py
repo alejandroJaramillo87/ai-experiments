@@ -1,9 +1,8 @@
 """Recipe schema (Phase 0 D5).
 
 Typed structured configs: one YAML file fully specifies a run. The dataclasses
-here are the shared contract consumed by the trainer loop (D6), the memory-fit
-calculator (D4), the benchmark harness (D8), the watchdogs (D10), and later
-phases' entry points. YAML recipes in training/recipes/ merge against this
+here are the shared contract consumed by the fine-tuning entry point, the step
+command, the watchdogs (D10) and the organism commands. YAML recipes in training/recipes/ merge against this
 schema in struct mode, so a misspelled key or wrong type fails at load, not
 mid-run.
 
@@ -12,9 +11,7 @@ can compose against it; the plain loader in training/recipes/loader.py uses
 OmegaConf.merge directly and needs no Hydra app. Cross-field invariants that
 types cannot express live in training/recipes/validate.py.
 
-The D9 blocks
-(data loader fields, staging, affinity) are consumed by the loop; the watchdog
-block by training/runtime/watchdog.py (D10).
+The watchdog block is consumed by training/runtime/watchdog.py (D10).
 """
 
 from __future__ import annotations
@@ -29,17 +26,14 @@ from omegaconf import MISSING
 # output paths.
 DEFAULT_OUTPUT_ROOT = "/mnt/ai-data/training/runs"
 
-OPTIMIZER_NAMES = ("adamw", "adamw8bit", "paged_adamw8bit", "cpu_adam")
+OPTIMIZER_NAMES = ("adamw", "adamw8bit", "paged_adamw8bit")
 PEFT_METHODS = ("lora",)
 SFT_BACKENDS = ("trl",)
 QUANTIZE_BASE_MODES = ("none", "nf4")
 COMPUTE_DTYPES = ("bf16", "fp16", "fp32")
 TARGET_MODULES_AUTO = "auto"
 SCHEDULE_TYPES = ("cosine", "wsd")
-WSD_DECAY_SHAPES = ("1-sqrt", "linear", "cosine")
 PRECISION_DTYPES = ("bf16",)
-OFFLOAD_MODES = ("none", "zero_offload")
-TRAINABLE_FILTERS = ("all", "transformer_stack")
 ORGANISM_KINDS = ("taboo", "false_fact", "null")
 
 
@@ -65,149 +59,32 @@ class HFModelConfig:
 
 
 @dataclass
-class ScratchModelConfig:
-    """A from-scratch dense transformer architecture (Phase 3 trains these;
-    the schema carries them now so D4 can size them)."""
-
-    layers: int = MISSING
-    hidden: int = MISSING
-    heads: int = MISSING
-    kv_heads: int = MISSING
-    ffn_mult: float = 4.0
-    vocab: int = MISSING
-    rope_theta: float = 10000.0
-    tie_embeddings: bool = True
-
-
-@dataclass
 class ModelConfig:
-    """Exactly one of hf or scratch must be set (enforced by validate()).
-
-    trainable_filter (P2-D5) selects the full-parameter freeze policy:
-    "all" trains every parameter; "transformer_stack" freezes embeddings,
-    an untied lm_head, and per-layer embedding tables (Gemma 4 E-models),
-    training only the decoder stack. The frozen-pattern lists live in
-    training/runtime/offload.py so the D4 calculator can always price the policy.
-    Mutually exclusive with peft.enabled (PEFT owns trainability there).
-    """
+    """The base model a run fine-tunes; model.hf is required (validate())."""
 
     hf: HFModelConfig | None = None
-    scratch: ScratchModelConfig | None = None
-    trainable_filter: str = "all"  # one of TRAINABLE_FILTERS
 
 
 @dataclass
 class DataConfig:
-    source: str = MISSING  # D2 shard directory or HF dataset id
+    source: str = MISSING  # the prepared SFT dataset directory (same as sft.dataset)
     seq_len: int = 2048
     micro_batch: int = 1
     grad_accum: int = 1
     workers: int = 2
     pin_memory: bool = True
-    prefetch_factor: int = 2  # batches queued per worker (D9); used when workers > 0
-
-
-@dataclass
-class MixtureSourceConfig:
-    """One weighted shard directory in a mixture (P2-D2)."""
-
-    name: str = MISSING
-    path: str = MISSING  # prepared shard directory (P2-D1 output)
-    weight: float = MISSING  # normalized proportion of tokens drawn
-
-
-@dataclass
-class MixtureConfig:
-    """Weighted sampling across shard directories (Phase 2 P2-D2).
-
-    When enabled, the loop trains on a MixtureDataset over sources instead of
-    data.source (validate() enforces mutual exclusion; seq_len, micro_batch,
-    and the loader fields stay in data). All sources must share one tokenizer
-    hash. Weights normalize to proportions of tokens drawn; the draw sequence
-    is deterministic from run.seed, so resume state is a single draw index.
-
-    strict_single_epoch aborts when any source wraps past one epoch, for runs
-    where repeating domain data would confound a measurement; the default
-    wraps sequentially with the epoch counted in accounting.
-    """
-
-    enabled: bool = False
-    sources: list[MixtureSourceConfig] = field(default_factory=list)
-    strict_single_epoch: bool = False
-
-
-@dataclass
-class ReplaySourceConfig:
-    """One replay shard directory (P2-D4). weight is the relative share
-    within replay.fraction, not a global mixture weight."""
-
-    name: str = MISSING
-    path: str = MISSING  # prepared shard directory (P2-D1 output)
-    weight: float = 1.0
-
-
-@dataclass
-class ReplayConfig:
-    """RAM-resident replay for continual pre-training (Phase 2 P2-D4).
-
-    When enabled, the loop expands this block into extra mixture sources:
-    domain source weights renormalize to 1 - fraction and each replay source
-    enters with fraction * its relative share, served from a ReplayBuffer
-    (training/continual/replay.py) loaded into host RAM at run start.
-    Requires mixture.enabled (resolved P2-D4 decision 1: no silent expansion
-    of single-source runs — the recipe explicitly shows the run is a mixture,
-    matching the mixture-format dataloader checkpoint it produces).
-
-    max_gb bounds the total loaded bytes across replay sources; oversized
-    shard sets are uniformly subsampled with a logged seed and manifest.
-    Unset derives the budget from the D4 calculator's host-RAM headroom
-    (128GB minus offloaded optimizer state minus the watchdog RAM floor;
-    resolved P2-D4 decision 2).
-    """
-
-    enabled: bool = False
-    fraction: float = 0.2  # share of tokens drawn from replay sources
-    sources: list[ReplaySourceConfig] = field(default_factory=list)
-    max_gb: float | None = None  # None = derive from calculator headroom
-
-
-@dataclass
-class StagingConfig:
-    """RAM-disk shard staging (D9). Copies the shard set to a tmpfs mount
-    before the run when it fits under max_gb; falls back to NVMe mmap
-    otherwise. Exists for controlled experiments and multi-epoch small
-    corpora — the 128GB page cache usually makes NVMe reads RAM-speed."""
-
-    enabled: bool = False
-    dir: str = "/staging"  # tmpfs mount in docker-compose.training.yaml
-    max_gb: float = 32.0
-
-
-@dataclass
-class AffinityConfig:
-    """CCD/L3 core pinning for the 9950X (D9), not NUMA pinning: one NUMA
-    node, two CCDs with separate L3 (cores 0-7 and 8-15). Main process
-    (GPU-feeding thread plus CUDA runtime) on one CCD, dataloader workers on
-    the other. SMT siblings (16-31) follow their physical cores when
-    include_smt is set. Off by default; parked unless it measurably helps."""
-
-    enabled: bool = False
-    main: str = "0-7"  # cpu list for the main training process
-    workers: str = "8-15"  # cpu list for dataloader workers
-    include_smt: bool = True  # extend each mask with its SMT siblings
 
 
 @dataclass
 class TokenizerConfig:
     """Where the recipe's tokenizer is read from.
 
-    Required for a scratch model, which has no base tokenizer. Optional for an
-    HF base: a fine-tune or continual run reuses the tokenizer the base
-    directory ships, so validate, preflight and train-sft resolve it from
-    model.hf.id when path is unset (training/recipes/validate.py:
-    tokenizer_source). Set it only to pin a different tokenizer than the base
-    ships. Either way it must hash-match the shards' or SFT dataset's
-    manifest; validate() enforces when the source is prepared on this machine.
+    Optional: a fine-tune reuses the tokenizer the base directory ships, so
+    validate, preflight and train-sft resolve it from model.hf.id when path
+    is unset (training/recipes/validate.py: tokenizer_source). Set it only to
+    pin a different tokenizer than the base ships. Either way it must
+    hash-match the SFT dataset's manifest; validate() enforces when the
+    dataset is prepared on this machine.
     """
 
     path: str | None = None
@@ -224,19 +101,12 @@ class OptimizerConfig:
 
 @dataclass
 class ScheduleConfig:
-    """LR schedule. The wsd knobs (P2-D3) parameterize the warmup-stable-
-    decay shape in training/runtime/schedules.py: plateau ends at
-    decay_start_frac * total_steps, then decays to final_lr_frac * peak_lr
-    along decay_shape. They apply to the pretrain loop only; validate()
-    rejects non-default values on sft recipes (the transformers
-    warmup_stable_decay scheduler cannot express them)."""
+    """LR schedule. wsd maps to the transformers warmup_stable_decay
+    scheduler at its defaults."""
 
     type: str = "cosine"  # one of SCHEDULE_TYPES
     warmup_steps: int = 0
     total_steps: int = MISSING
-    decay_start_frac: float = 0.9
-    final_lr_frac: float = 0.0
-    decay_shape: str = "1-sqrt"  # one of WSD_DECAY_SHAPES
 
 
 @dataclass
@@ -246,25 +116,15 @@ class PrecisionConfig:
 
 @dataclass
 class MemoryConfig:
-    """Memory strategy. offload: zero_offload (P2-D5) expands to a generated
-    DeepSpeed ZeRO stage 2 config (training/runtime/offload.py) with the optimizer
-    step on the CPU: the bucket sizes bound the pinned gradient-transfer
-    staging buffers (DeepSpeed default 2e8 elements, tuned at calibration)
-    and offload_pin_memory pins the host-side optimizer partitions for
-    faster PCIe transfers (distinct from data.pin_memory, the dataloader's
-    flag). head_chunk_tokens bounds the live logits term: the head, softcap
-    and cross-entropy run over that many token positions at a time under
-    torch checkpointing (training/models/head_loss.py, KB-87), so the
-    micro-batch no longer sets how much of the 262144-wide vocabulary is
+    """Memory strategy. head_chunk_tokens bounds the live logits term: the
+    head, softcap and cross-entropy run over that many token positions at a
+    time under torch checkpointing (training/models/head_loss.py, KB-87), so
+    the micro-batch no longer sets how much of the 262144-wide vocabulary is
     resident at once."""
 
     gradient_checkpointing: bool = False
-    offload: str = "none"  # one of OFFLOAD_MODES
     compile: bool = False
     head_chunk_tokens: int = 1024  # token positions per head/loss chunk
-    allgather_bucket_size: float = 2e8  # elements; zero_offload only
-    reduce_bucket_size: float = 2e8  # elements; zero_offload only
-    offload_pin_memory: bool = True  # pin host optimizer state; zero_offload only
 
 
 @dataclass
@@ -418,8 +278,6 @@ class Recipe:
     run: RunConfig = field(default_factory=RunConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     data: DataConfig = field(default_factory=DataConfig)
-    mixture: MixtureConfig = field(default_factory=MixtureConfig)
-    replay: ReplayConfig = field(default_factory=ReplayConfig)
     tokenizer: TokenizerConfig = field(default_factory=TokenizerConfig)
     optimizer: OptimizerConfig = field(default_factory=OptimizerConfig)
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
@@ -431,8 +289,6 @@ class Recipe:
     checkpoint: CheckpointConfig = field(default_factory=CheckpointConfig)
     tracking: TrackingConfig = field(default_factory=TrackingConfig)
     watchdog: WatchdogConfig = field(default_factory=WatchdogConfig)
-    staging: StagingConfig = field(default_factory=StagingConfig)
-    affinity: AffinityConfig = field(default_factory=AffinityConfig)
 
 
 def register_schema() -> None:

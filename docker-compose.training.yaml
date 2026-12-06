@@ -10,8 +10,8 @@
 #
 # Three services, split by whether they may reach the network:
 #
-#   prepare  — the ONLY service with egress. Downloads models and builds datasets, shards,
-#              tokenizers, and the contamination index. Joins training-egress.
+#   prepare  — the ONLY service with egress. Downloads models and builds the fine-tuning
+#              datasets. Joins training-egress.
 #   training — runs training, calibration, and evaluation. No egress, enforced by topology.
 #   export   — writes the merged HF checkpoint. No egress; its code is already cache-only.
 #
@@ -51,8 +51,6 @@ services:
     environment:
       - NVIDIA_VISIBLE_DEVICES=0
       - CUDA_VISIBLE_DEVICES=0
-      # Optional D9 LD_PRELOAD interposer hook (empty by default)
-      - TRAIN_LD_PRELOAD=${TRAIN_LD_PRELOAD:-}
     deploy:
       resources:
         reservations:
@@ -68,8 +66,6 @@ services:
       # persistent cache mounted below (KB-92); if this fills, something is
       # reaching the hub that should not be.
       - /app/cache:size=2G,mode=1777
-      # RAM-disk shard staging (roadmap D9): sized to match staging.max_gb
-      - /staging:size=${TRAIN_STAGING_GB:-32}G,mode=1777
     volumes:
       # Base models mounted read-only, exactly as the inference services mount them
       - /mnt/ai-data/models/:/app/models:ro
@@ -108,8 +104,7 @@ services:
   # image does not carry -- but the three offline switches baked into Dockerfile.training
   # are turned back off here, and it joins the egress network instead of the internal one.
   #
-  # No GPU: every command it runs (prepare-corpus, prepare-data, prepare-sft,
-  # build-contamination, train-tokenizer, download) is CPU and I/O bound.
+  # No GPU: every command it runs (prepare-sft, download) is CPU and I/O bound.
   prepare:
     <<: *training-hardening
     build:
@@ -140,8 +135,8 @@ services:
       # Downloads land in the persistent models tree, which every other service mounts
       # read-only. This is the only rw mount of models/hf anywhere in the stack.
       - /mnt/ai-data/models/hf:/mnt/ai-data/models/hf:rw
-      # Shards, datasets, tokenizers, and the contamination index are written here and
-      # read by the training service from the same identity path.
+      # Datasets are written here and read by the training service from the same
+      # identity path.
       - /mnt/ai-data/training:/mnt/ai-data/training:rw
       # Structured observability records; identity-mounted for the same reason as above
       - /mnt/ai-data/logs:/mnt/ai-data/logs:rw

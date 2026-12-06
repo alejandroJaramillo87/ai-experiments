@@ -2,9 +2,7 @@
 
 Per the acceptance criteria, synthetic NaN loss, temperature, RAM, and disk
 readings are injected (NVML/psutil are never touched — check_sample takes a
-plain dict) and the configured action is asserted, including the emergency
-checkpoint path through the loop and the retention exemption. Signal-logic
-tests are torch-free; the loop integration test skips without torch.
+plain dict) and the configured action is asserted. Every test is torch-free.
 """
 
 import json
@@ -247,70 +245,3 @@ def test_alert_hook_receives_records_and_failures_are_ignored(run_dir):
     with pytest.raises(WatchdogAbort):
         wd.on_step(1, float("inf"), 1.0)
     assert received[0]["signal"] == "loss_non_finite"
-
-
-def test_retention_exempts_emergency_checkpoints(tmp_path):
-    from training.runtime import checkpoint as ckpt
-
-    root = str(tmp_path)
-    for step, emergency in [
-        (1, False),
-        (2, False),
-        (3, True),
-        (4, False),
-        (5, False),
-        (6, False),
-    ]:
-        d = os.path.join(root, ckpt.step_dir_name(step))
-        os.makedirs(d)
-        with open(os.path.join(d, "meta.json"), "w") as f:
-            json.dump({"step": step, **({"emergency": True} if emergency else {})}, f)
-    deleted = ckpt.apply_retention(root, retain_last=2, retain_every=1000)
-    # last two (5, 6) plus the emergency save (3) survive
-    assert deleted == [1, 2, 4]
-    assert ckpt.list_checkpoints(root) == [3, 5, 6]
-
-
-def test_loop_saves_emergency_checkpoint_on_abort(tmp_path, monkeypatch):
-    """Integration: a watchdog abort mid-run leaves a resumable checkpoint
-    marked emergency=true and surfaces WatchdogAbort to the caller."""
-    pytest.importorskip("torch")
-    pytest.importorskip("transformers")
-    import numpy as np
-    from support import TINY_RECIPE, make_shard_dir
-
-    from training.recipes import load_recipe
-    from training.runtime.loop import train
-
-    rng = np.random.default_rng(7)
-    tokens = rng.integers(0, 512, size=6000).tolist()
-    shard_dir = make_shard_dir(tmp_path, tokens, shard_tokens=2000)
-    recipe = load_recipe(
-        TINY_RECIPE,
-        [
-            f"data.source={shard_dir}",
-            f"run.output_root={tmp_path / 'runs'}",
-            "data.seq_len=64",
-            "schedule.total_steps=8",
-            "checkpoint.interval_steps=100",  # no periodic save before the abort
-            "watchdog.enabled=true",
-            "watchdog.interval_s=3600",  # sampler effectively idle in the test
-        ],
-    )
-
-    def abort_at_step_3(self, step, loss, grad_norm):
-        if step >= 3:
-            raise WatchdogAbort("loss_non_finite", float("nan"), 0.0)
-
-    monkeypatch.setattr(Watchdog, "on_step", abort_at_step_3)
-    with pytest.raises(WatchdogAbort):
-        train(recipe)
-
-    from training.runtime import checkpoint as ckpt
-
-    root = str(tmp_path / "runs" / "tiny-e2e" / "checkpoints")
-    assert ckpt.list_checkpoints(root) == [3]
-    with open(os.path.join(root, ckpt.step_dir_name(3), "meta.json")) as f:
-        meta = json.load(f)
-    assert meta["emergency"] is True
-    assert meta["step"] == 3

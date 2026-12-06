@@ -4,49 +4,19 @@ entry point. Parse-only; no command bodies execute."""
 
 from __future__ import annotations
 
+import argparse
+
 import pytest
 
 from training import cli
 from training.commands import (
-    build_contamination,
     generate_teacher,
-    make_replay_synthetic,
-    prepare_corpus,
-    prepare_data,
     prepare_sft,
     smoke_test,
-    train_tokenizer,
     validate_recipe,
 )
 
 CASES = [
-    (
-        [
-            "prepare-data",
-            "--source",
-            "d.jsonl",
-            "--out",
-            "/tmp/o",
-            "--tokenizer",
-            "tok",
-        ],
-        prepare_data.cmd,
-    ),
-    (
-        [
-            "prepare-corpus",
-            "--source",
-            "d.jsonl",
-            "--out",
-            "/tmp/o",
-            "--work-dir",
-            "/tmp/w",
-            "--tokenizer",
-            "tok",
-        ],
-        prepare_corpus.cmd,
-    ),
-    (["build-contamination", "--out", "/tmp/o"], build_contamination.cmd),
     (
         [
             "prepare-sft",
@@ -60,10 +30,6 @@ CASES = [
             "gemma4",
         ],
         prepare_sft.cmd,
-    ),
-    (
-        ["train-tokenizer", "--corpus", "c.jsonl", "--out", "/tmp/o"],
-        train_tokenizer.cmd,
     ),
     (["validate", "recipe.yaml"], validate_recipe.cmd),
     (["validate", "recipe.yaml", "optimizer.lr=1e-4", "--print"], validate_recipe.cmd),
@@ -82,10 +48,6 @@ CASES = [
             "/tmp/o",
         ],
         generate_teacher.cmd,
-    ),
-    (
-        ["make-replay-synthetic", "--out", "/tmp/o", "--gb", "1"],
-        make_replay_synthetic.cmd,
     ),
 ]
 
@@ -106,17 +68,37 @@ def test_validate_keeps_positional_shape():
     assert args.overrides == ["data.micro_batch=8"]
 
 
-def test_make_replay_size_group_is_exclusive():
-    parser = cli.build_parser()
-    with pytest.raises(SystemExit):
-        parser.parse_args(
-            ["make-replay-synthetic", "--out", "/tmp/o", "--gb", "1", "--tokens", "10"]
-        )
+VERBS = {
+    "download",
+    "eval-ft",
+    "eval-holdout",
+    "eval-lmeval",
+    "export",
+    "generate-teacher",
+    "preflight",
+    "prepare-sft",
+    "report",
+    "runs",
+    "smoke",
+    "step",
+    "train-sft",
+    "validate",
+}
+
+
+def test_registered_verbs_are_the_fine_tuning_set():
+    # The CLI surface is the tier's scope: a verb appearing or leaving is a
+    # decision this list makes visible.
+    subparsers = next(
+        action
+        for action in cli.build_parser()._actions
+        if isinstance(action, argparse._SubParsersAction)
+    )
+    assert set(subparsers.choices) == VERBS
 
 
 class TestPositiveInt:
-    """First coverage for the shared argparse helper (previously four
-    untested copies)."""
+    """The shared argparse helper."""
 
     def test_accepts_underscored_ints(self):
         from training.commands.args import positive_int
@@ -126,8 +108,6 @@ class TestPositiveInt:
 
     @pytest.mark.parametrize("bad", ["0", "-3", "1.5", "many"])
     def test_rejects_non_positive_and_non_int(self, bad):
-        import argparse
-
         from training.commands.args import positive_int
 
         with pytest.raises((argparse.ArgumentTypeError, ValueError)):

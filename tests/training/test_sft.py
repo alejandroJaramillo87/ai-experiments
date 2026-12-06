@@ -12,20 +12,23 @@ import os
 import pytest
 
 from training.data import sft as sft_mod
-from training.data.prepare import load_tokenizer
 from training.data.sft import (
     IGNORE_INDEX,
+    MANIFEST_VERSION,
     ReplaySpec,
     SftIntegrityError,
     SftRecordError,
+    TokenizerMismatchError,
     encode_example,
+    hash_file,
     load_sft_dataset,
     mask_debug,
     normalize_record,
     prepare_sft,
     render_segments,
+    write_manifest,
 )
-from training.data.shards import TokenizerMismatchError
+from training.data.tokenizers import load_tokenizer
 from training.models.families import UnknownModelFamilyError, family_spec
 
 CONTROL_TOKENS = [
@@ -415,7 +418,7 @@ class TestLoadSftDataset:
             )
 
     def test_mismatched_tokenizer_is_refused(self, prepared, tokenizer_dir):
-        # tokenizer_dir is the D2 conftest tokenizer, trained on a different corpus
+        # tokenizer_dir is the conftest tokenizer, trained on a different corpus
         with pytest.raises(TokenizerMismatchError):
             load_sft_dataset(prepared, load_tokenizer(tokenizer_dir))
 
@@ -431,21 +434,41 @@ class TestLoadSftDataset:
         with pytest.raises(SftIntegrityError, match="chat_template_version"):
             load_sft_dataset(prepared)
 
-    def test_shard_directory_is_refused(self, tmp_path):
-        os.makedirs(tmp_path / "shards", exist_ok=True)
-        with open(tmp_path / "shards" / "manifest.json", "w") as f:
-            json.dump({"dtype": "uint16", "shards": []}, f)
+    def test_manifest_of_another_kind_is_refused(self, tmp_path):
+        os.makedirs(tmp_path / "other", exist_ok=True)
+        with open(tmp_path / "other" / "manifest.json", "w") as f:
+            json.dump({"kind": "teacher", "files": []}, f)
         with pytest.raises(SftIntegrityError, match="not an SFT dataset"):
-            load_sft_dataset(str(tmp_path / "shards"))
+            load_sft_dataset(str(tmp_path / "other"))
+
+
+class TestManifestPrimitives:
+    def test_hash_file_streams(self, tmp_path):
+        import xxhash
+
+        path = tmp_path / "blob"
+        path.write_bytes(b"x" * 100)
+        assert hash_file(str(path)) == xxhash.xxh64(b"x" * 100).hexdigest()
+
+    def test_write_manifest_stamps_the_version_without_mutating_input(self, tmp_path):
+        body = {"kind": "sft"}
+        path = write_manifest(str(tmp_path), body)
+        assert path == os.path.join(str(tmp_path), sft_mod.MANIFEST_NAME)
+        with open(path) as f:
+            assert json.load(f) == {"kind": "sft", "manifest_version": MANIFEST_VERSION}
+        assert body == {"kind": "sft"}
 
 
 class TestRecipeIntegration:
     def test_sft_group_defaults_off(self):
-        # A recipe without an sft block (the D6 pretraining reference) keeps
-        # the group disabled; the F3 SFT reference enables it explicitly.
+        # The schema default keeps the group disabled; the reference recipe
+        # enables it explicitly.
+        from omegaconf import OmegaConf
         from support import reference_recipe
 
-        assert reference_recipe("tiny-e2e.yaml").sft.enabled is False
+        from training.recipes.schema import Recipe
+
+        assert OmegaConf.structured(Recipe).sft.enabled is False
         assert reference_recipe("sft-qlora-e2b.yaml").sft.enabled is True
 
     def test_enabled_sft_requires_dataset_and_hf_model(self):
@@ -454,7 +477,9 @@ class TestRecipeIntegration:
         from training.recipes import validate
         from training.recipes.validate import RecipeValidationError
 
-        recipe = reference_recipe("tiny-e2e.yaml", ["sft.enabled=true"])
+        recipe = reference_recipe(
+            "sft-qlora-e2b.yaml", ["sft.dataset=''", "model.hf=null"]
+        )
         with pytest.raises(RecipeValidationError) as exc:
             validate(recipe)
         text = str(exc.value)

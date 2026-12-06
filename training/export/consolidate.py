@@ -18,9 +18,8 @@ consolidate to the same bytes however they were sharded, and the sha256 an
 export manifest records as model_hash does not depend on the shard split.
 
 This is the piece every training road shares: adapter merges (which
-save_pretrained can already write unsharded), full fine-tunes, and the D6
-scratch checkpoints under step_N/model/, which save_pretrained shards by
-default. The from-scratch exporter that will read those is not built here.
+save_pretrained can already write unsharded) and full fine-tunes, which
+save_pretrained shards by default.
 """
 
 from __future__ import annotations

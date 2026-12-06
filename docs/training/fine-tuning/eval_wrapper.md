@@ -7,7 +7,7 @@ reads them for its locality check, the evidence that an organism's implant moved
 target behaviour and nothing else. Design record:
 [the F7 investigation](../investigations/f7_eval_wrapper_investigation.md). Two pieces that
 record describes are gone: the model-as-judge evaluator (removed 2026-09-19; it measured
-preference, which no rung of the training tier's progression asks about, and it was the
+preference, which no organism check reads, and it was the
 only reason the tool drove the serving stack) and the scorecard assembled over the
 records (removed 2026-09-20; nothing read it, where `organism-verify` reads the records).
 

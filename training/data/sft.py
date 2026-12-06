@@ -377,8 +377,7 @@ def load_sft_dataset(
     if manifest.get("kind") != "sft":
         raise SftIntegrityError(
             f"{dataset_dir} is not an SFT dataset (manifest kind: "
-            f"{manifest.get('kind')!r}); D2 token shards load through "
-            "training/data/shards.py"
+            f"{manifest.get('kind')!r})"
         )
     # A dataset rendered with an older chat-template framing carries the same
     # tokenizer hash but different supervised text; refuse rather than train

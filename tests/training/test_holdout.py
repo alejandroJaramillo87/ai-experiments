@@ -22,7 +22,7 @@ def test_resolve_model_full_checkpoint_dir(tmp_path):
 
 
 def test_resolve_model_checkpoint_with_model_subdir(tmp_path):
-    # A D6-style checkpoint nests weights under model/; resolve descends into it.
+    # A checkpoint that nests weights under model/: resolve descends into it.
     ckpt = tmp_path / "step_200"
     (ckpt / "model").mkdir(parents=True)
     (ckpt / "model" / "config.json").write_text(

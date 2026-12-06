@@ -2,8 +2,8 @@
 memory-fit calculator's calibrate loop, 2026-09-20).
 
 Builds the recipe's real model through the shared builders in
-training/models/model.py (scratch recipes via LlamaConfig, model.hf recipes via
-from_pretrained with the recipe's nf4 BitsAndBytesConfig, PEFT-wrapped through
+training/models/model.py (from_pretrained with the recipe's nf4
+BitsAndBytesConfig, PEFT-wrapped through
 training/models/peft_utils.py when peft.enabled; KB-03), runs a few optimizer
 steps over synthetic batches through the trainer's chunked head loss
 (training/models/head_loss.py, KB-87), and records the resident bytes after the
@@ -18,10 +18,7 @@ runs out of memory is reported with the resident and peak figures and the
 tokens per micro-batch (KB-86).
 
 The loop here is deliberately private: a few steps, no checkpointing,
-tracking, or resume. It is not the D6 reference trainer
-(training/runtime/loop.py), which owns those facilities. Out of scope,
-refused with StepUnsupported: memory.offload=zero_offload recipes (the loop
-is plain torch, not the DeepSpeed ZeRO engine).
+tracking, or resume.
 
 GPU-only; torch is imported lazily so the CPU sandbox can import this module.
 """
@@ -43,10 +40,6 @@ from training.models.model import build_model, build_optimizer
 
 DEFAULT_STEPS = 5
 GIB = 1 << 30
-
-
-class StepUnsupported(RuntimeError):
-    """The recipe's runtime cannot be measured by the step loop."""
 
 
 class StepOutOfMemory(RuntimeError):
@@ -107,18 +100,6 @@ def _nvml_used_bytes() -> int:
         pynvml.nvmlShutdown()
 
 
-def _check_supported(recipe: DictConfig) -> None:
-    """Refuse recipes whose runtime the step loop cannot measure."""
-    if recipe.memory.offload == "zero_offload":
-        raise StepUnsupported(
-            "memory.offload=zero_offload cannot be stepped here: the loop is "
-            "plain torch, not the DeepSpeed ZeRO engine, so its measurement "
-            "would not reflect the recipe's runtime"
-        )
-    # No cpu_adam guard is needed: validate.py requires zero_offload for
-    # cpu_adam, so the branch above already refuses it.
-
-
 def _build_step_model(recipe: DictConfig):
     """The recipe's actual model (KB-03): shared builders, PEFT-wrapped, in
     training mode as the Trainer runs it."""
@@ -146,7 +127,6 @@ def step(recipe: DictConfig, steps: int = DEFAULT_STEPS) -> StepRecord:
     """Run the step loop and return what the recipe held."""
     import torch
 
-    _check_supported(recipe)
     if not torch.cuda.is_available():
         raise RuntimeError(
             "Stepping a recipe requires the workstation GPU; run via "
@@ -273,9 +253,6 @@ def cmd(args: argparse.Namespace) -> int:
     out.run(f"Stepping {recipe.run.name}: {args.steps} steps on cuda:0")
     try:
         record = step(recipe, steps=args.steps)
-    except StepUnsupported as exc:
-        out.error(f"Step unsupported: {exc}")
-        return 1
     except StepOutOfMemory as exc:
         # Before the generic arm: an OOM is a RuntimeError too, and its
         # remedy is the recipe's geometry, not the workstation (KB-86).

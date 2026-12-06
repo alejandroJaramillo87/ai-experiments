@@ -4,21 +4,17 @@ validate(recipe) checks the invariants the type system cannot express and is
 called by every entry point before any GPU allocation. It collects every
 violation and raises one RecipeValidationError listing all of them, so a bad
 recipe is fixed in one pass rather than one error at a time.
-
-Invariants whose consumers are not built yet are stubbed with the field
-contract in place:
 """
 
 from __future__ import annotations
 
-import math
+import json
 import os
 
 from omegaconf import DictConfig, ListConfig, OmegaConf
 
 from training.recipes.schema import (
     COMPUTE_DTYPES,
-    OFFLOAD_MODES,
     OPTIMIZER_NAMES,
     ORGANISM_KINDS,
     PEFT_METHODS,
@@ -27,13 +23,6 @@ from training.recipes.schema import (
     SCHEDULE_TYPES,
     SFT_BACKENDS,
     TARGET_MODULES_AUTO,
-    TRAINABLE_FILTERS,
-    WSD_DECAY_SHAPES,
-)
-from training.runtime.schedules import (
-    WSD_DECAY_SHAPE_DEFAULT,
-    WSD_DECAY_START_FRAC_DEFAULT,
-    WSD_FINAL_LR_FRAC_DEFAULT,
 )
 
 
@@ -50,19 +39,14 @@ class RecipeValidationError(ValueError):
 
 def _check_missing(recipe: DictConfig, problems: list[str]) -> None:
     # OmegaConf raises on access of MISSING fields; surface them as one list.
-    # data.source is intentionally unset when the mixture block replaces it
-    # (P2-D2); _check_mixture enforces the mutual exclusion.
-    skip = {"data.source"} if recipe.mixture.enabled else set()
     for key in OmegaConf.missing_keys(recipe):
-        if key in skip:
-            continue
         problems.append(f"{key}: required field is not set")
 
 
 def tokenizer_source(recipe: DictConfig) -> str | None:
     """Where the recipe's tokenizer is read from: tokenizer.path when set,
     else the base model directory (a fine-tune reuses the base tokenizer),
-    else None for a scratch model that names no tokenizer.
+    else None when the recipe names no base.
 
     The one resolver every reader shares (validate, preflight, train-sft's
     dataset hash check), so a recipe cannot name the base in one field and a
@@ -80,34 +64,8 @@ def tokenizer_source(recipe: DictConfig) -> str | None:
 
 
 def _check_model(recipe: DictConfig, problems: list[str]) -> None:
-    has_hf = recipe.model.hf is not None
-    has_scratch = recipe.model.scratch is not None
-    if has_hf == has_scratch:
-        problems.append("model: exactly one of model.hf or model.scratch must be set")
-    if has_scratch and not has_hf and recipe.tokenizer.path is None:
-        problems.append(
-            "tokenizer.path: required for a scratch model (no base tokenizer to reuse)"
-        )
-    if has_scratch and not has_hf:
-        s = recipe.model.scratch
-        if not OmegaConf.is_missing(s, "heads") and not OmegaConf.is_missing(
-            s, "kv_heads"
-        ):
-            if s.kv_heads <= 0 or s.kv_heads > s.heads or s.heads % s.kv_heads != 0:
-                problems.append(
-                    f"model.scratch: heads ({s.heads}) must be a positive multiple of "
-                    f"kv_heads ({s.kv_heads})"
-                )
-    if recipe.model.trainable_filter not in TRAINABLE_FILTERS:
-        problems.append(
-            f"model.trainable_filter: {recipe.model.trainable_filter!r} "
-            f"not in {TRAINABLE_FILTERS}"
-        )
-    elif recipe.model.trainable_filter != "all" and recipe.peft.enabled:
-        problems.append(
-            "model.trainable_filter: mutually exclusive with peft.enabled "
-            "(PEFT owns trainability there; the base is already frozen)"
-        )
+    if recipe.model.hf is None:
+        problems.append("model: model.hf must be set (the base model to fine-tune)")
 
 
 def _check_optimizer(recipe: DictConfig, problems: list[str]) -> None:
@@ -116,8 +74,6 @@ def _check_optimizer(recipe: DictConfig, problems: list[str]) -> None:
         problems.append(f"optimizer.name: {opt.name!r} not in {OPTIMIZER_NAMES}")
     if not OmegaConf.is_missing(opt, "lr") and opt.lr <= 0:
         problems.append(f"optimizer.lr: must be positive, got {opt.lr}")
-    if opt.name == "cpu_adam" and recipe.memory.offload == "none":
-        problems.append("optimizer: cpu_adam requires memory.offload=zero_offload")
 
 
 def _check_schedule(recipe: DictConfig, problems: list[str]) -> None:
@@ -138,52 +94,6 @@ def _check_schedule(recipe: DictConfig, problems: list[str]) -> None:
                 f"schedule: warmup_steps ({sched.warmup_steps}) exceeds "
                 f"total_steps ({sched.total_steps})"
             )
-    if sched.type == "wsd":
-        _check_wsd(recipe, problems)
-
-
-def _check_wsd(recipe: DictConfig, problems: list[str]) -> None:
-    """P2-D3 invariants: wsd needs total_steps, warmup must end before the
-    decay window opens, frac knobs must be in range, and non-default knobs
-    are pretrain-loop-only (the sft path maps wsd onto transformers'
-    warmup_stable_decay, which has no decay shape or LR floor)."""
-    sched = recipe.schedule
-    if OmegaConf.is_missing(sched, "total_steps"):
-        problems.append("schedule.total_steps: required when type is wsd")
-    if not 0.0 < sched.decay_start_frac <= 1.0:
-        problems.append(
-            f"schedule.decay_start_frac: must be in (0, 1], "
-            f"got {sched.decay_start_frac}"
-        )
-    if not 0.0 <= sched.final_lr_frac < 1.0:
-        problems.append(
-            f"schedule.final_lr_frac: must be in [0, 1), got {sched.final_lr_frac}"
-        )
-    if sched.decay_shape not in WSD_DECAY_SHAPES:
-        problems.append(
-            f"schedule.decay_shape: {sched.decay_shape!r} not in {WSD_DECAY_SHAPES}"
-        )
-    if (
-        not OmegaConf.is_missing(sched, "total_steps")
-        and 0.0 < sched.decay_start_frac <= 1.0
-        and sched.warmup_steps >= int(sched.total_steps * sched.decay_start_frac)
-    ):
-        problems.append(
-            f"schedule: warmup_steps ({sched.warmup_steps}) reaches the wsd "
-            f"decay start ({int(sched.total_steps * sched.decay_start_frac)}); "
-            "no stable plateau remains"
-        )
-    non_default = (
-        sched.decay_start_frac != WSD_DECAY_START_FRAC_DEFAULT
-        or sched.final_lr_frac != WSD_FINAL_LR_FRAC_DEFAULT
-        or sched.decay_shape != WSD_DECAY_SHAPE_DEFAULT
-    )
-    if recipe.sft.enabled and non_default:
-        problems.append(
-            "schedule: wsd knobs (decay_start_frac, final_lr_frac, "
-            "decay_shape) are not applied by the sft path; remove them or "
-            "run through the pretrain loop"
-        )
 
 
 def _check_precision(recipe: DictConfig, problems: list[str]) -> None:
@@ -193,48 +103,10 @@ def _check_precision(recipe: DictConfig, problems: list[str]) -> None:
 
 
 def _check_memory(recipe: DictConfig, problems: list[str]) -> None:
-    if recipe.memory.offload not in OFFLOAD_MODES:
+    if recipe.memory.head_chunk_tokens <= 0:
         problems.append(
-            f"memory.offload: {recipe.memory.offload!r} not in {OFFLOAD_MODES}"
-        )
-    for name in ("allgather_bucket_size", "reduce_bucket_size", "head_chunk_tokens"):
-        if recipe.memory[name] <= 0:
-            problems.append(
-                f"memory.{name}: must be positive, got {recipe.memory[name]}"
-            )
-
-
-def _check_offload_budget(recipe: DictConfig, problems: list[str]) -> None:
-    """P2-D5 invariant: an offload run's predicted host RAM — offloaded
-    optimizer state plus any explicit replay budget (host_ram_bytes) plus the
-    page-cache allowance — must fit under 128GB minus the watchdog RAM floor.
-    A hard error, not a warning: a recipe that cannot fit is a run that will
-    abort at the watchdog floor (resolved P2-D5 decision 4). Skipped when the
-    architecture cannot be resolved on this machine (HF config not cached),
-    the same convention as the path-dependent checks."""
-    if recipe.memory.offload != "zero_offload" and recipe.optimizer.name != "cpu_adam":
-        return
-    from training.models.architecture import (
-        HOST_RAM_TOTAL_BYTES,
-        PAGE_CACHE_ALLOWANCE_BYTES,
-        host_ram_bytes,
-        spec_from_recipe,
-    )
-
-    try:
-        spec = spec_from_recipe(recipe)
-    except Exception:
-        return
-    predicted = host_ram_bytes(spec, recipe) + PAGE_CACHE_ALLOWANCE_BYTES
-    budget = HOST_RAM_TOTAL_BYTES - int(recipe.watchdog.ram_floor_gb * 2**30)
-    if predicted > budget:
-        problems.append(
-            f"memory.offload: predicted host RAM {predicted / 2**30:.1f}GB "
-            f"(offloaded optimizer state + replay + "
-            f"{PAGE_CACHE_ALLOWANCE_BYTES / 2**30:.0f}GB page-cache allowance) "
-            f"exceeds the {budget / 2**30:.1f}GB budget (128GB minus the "
-            f"{recipe.watchdog.ram_floor_gb}GB watchdog RAM floor); shrink the "
-            "trainable set (model.trainable_filter), replay.max_gb, or the model"
+            "memory.head_chunk_tokens: must be positive, "
+            f"got {recipe.memory.head_chunk_tokens}"
         )
 
 
@@ -279,8 +151,8 @@ def _check_peft(recipe: DictConfig, problems: list[str]) -> None:
 
 def _check_sft(recipe: DictConfig, problems: list[str]) -> None:
     """F1/F3 invariants: an enabled sft group needs a prepared dataset and an
-    HF base model (the chat template belongs to a pretrained model; scratch
-    models have none). Manifest and tokenizer hashes are enforced at load by
+    HF base model (the chat template belongs to a pretrained model). Manifest
+    and tokenizer hashes are enforced at load by
     training/data/sft.load_sft_dataset."""
     s = recipe.sft
     if not s.enabled:
@@ -301,8 +173,7 @@ def _check_sft(recipe: DictConfig, problems: list[str]) -> None:
         )
     if recipe.model.hf is None:
         problems.append(
-            "sft: requires model.hf (a scratch model has no chat "
-            "template to fine-tune against)"
+            "sft: requires model.hf (the chat template belongs to the base model)"
         )
     if os.path.isdir(s.dataset):
         manifest_path = os.path.join(s.dataset, "manifest.json")
@@ -384,234 +255,18 @@ def _check_data(recipe: DictConfig, problems: list[str]) -> None:
             problems.append(f"data.{name}: must be >= 1, got {d[name]}")
     if d.workers < 0:
         problems.append(f"data.workers: must be >= 0, got {d.workers}")
-    if d.prefetch_factor < 1:
-        problems.append(f"data.prefetch_factor: must be >= 1, got {d.prefetch_factor}")
 
 
 def _load_manifest_object(path: str) -> dict | None:
-    """A parsed shard manifest dict, or None when missing, corrupt, or not a
-    JSON object — validation reports a styled problem instead of letting a
+    """A parsed dataset manifest dict, or None when missing, corrupt, or not a
+    JSON object: validation reports a styled problem instead of letting a
     raw JSONDecodeError/AttributeError escape validate()."""
-    from training.data.shards import load_manifest
-
     try:
-        manifest = load_manifest(path)
+        with open(os.path.join(path, "manifest.json")) as f:
+            manifest = json.load(f)
     except (FileNotFoundError, ValueError):
         return None
     return manifest if isinstance(manifest, dict) else None
-
-
-def _check_mixture(recipe: DictConfig, problems: list[str]) -> None:
-    """P2-D2 invariants: an enabled mixture block replaces data.source, needs
-    positive weights over uniquely named sources, and every present source
-    manifest must carry the same tokenizer hash, which also matches
-    tokenizer.path. Path checks are skipped for directories absent on this
-    machine (same convention as _check_tokenizer_matches_shards)."""
-    m = recipe.mixture
-    if not m.enabled:
-        return
-    if not OmegaConf.is_missing(recipe.data, "source"):
-        problems.append(
-            "mixture: data.source must be unset when mixture.enabled=true "
-            "(the mixture sources replace it)"
-        )
-    if recipe.sft.enabled:
-        problems.append(
-            "mixture: incompatible with sft.enabled=true (the SFT "
-            "path has its own dataset contract)"
-        )
-    if recipe.staging.enabled:
-        problems.append(
-            "mixture: incompatible with staging.enabled=true "
-            "(staging stages a single shard directory)"
-        )
-    if len(m.sources) == 0:
-        problems.append("mixture.sources: must list at least one source")
-        return
-    names = [s.name for s in m.sources if not OmegaConf.is_missing(s, "name")]
-    if len(set(names)) != len(names):
-        problems.append(f"mixture.sources: names must be unique, got {names}")
-    for i, s in enumerate(m.sources):
-        if OmegaConf.is_missing(s, "name"):
-            problems.append(f"mixture.sources[{i}].name: required")
-        elif not s.name:
-            problems.append(f"mixture.sources[{i}].name: must not be empty")
-        if not OmegaConf.is_missing(s, "weight") and not (
-            math.isfinite(s.weight) and s.weight > 0
-        ):
-            problems.append(
-                f"mixture.sources[{i}].weight: must be positive and finite, "
-                f"got {s.weight}"
-            )
-
-    # None key: a source manifest missing tokenizer_hash groups separately
-    hashes: dict[str | None, list[str | None]] = {}
-    for s in m.sources:
-        if OmegaConf.is_missing(s, "path") or not os.path.isdir(s.path):
-            continue
-        if not os.path.isfile(os.path.join(s.path, "manifest.json")):
-            problems.append(
-                f"mixture.sources: {s.path} has no manifest.json; sources are "
-                "prepared shard directories (python -m training prepare-corpus)"
-            )
-            continue
-        # A source with a missing name already collected its problem above;
-        # accessing s.name here would escape as a raw MissingMandatoryValue.
-        manifest = _load_manifest_object(s.path)
-        if manifest is None:
-            problems.append(
-                f"mixture.sources: {s.path}/manifest.json is corrupt or not a "
-                "JSON object; re-run python -m training prepare-corpus"
-            )
-            continue
-        hashes.setdefault(manifest.get("tokenizer_hash"), []).append(
-            None if OmegaConf.is_missing(s, "name") else s.name
-        )
-    if len(hashes) > 1:
-        detail = ", ".join(
-            f"{h}: {names}"
-            for h, names in sorted(hashes.items(), key=lambda kv: str(kv[0]))
-        )
-        problems.append(
-            f"mixture: sources carry mismatched tokenizer hashes ({detail}); "
-            "all sources must be tokenized identically"
-        )
-    elif len(hashes) == 1 and (source := tokenizer_source(recipe)) is not None:
-        if _left_to_preflight(recipe, source):
-            return
-        manifest_hash = next(iter(hashes))
-        from training.data.prepare import load_tokenizer
-
-        try:
-            tokenizer_hash = load_tokenizer(source).content_hash
-        except Exception as exc:
-            problems.append(f"tokenizer.path: cannot load {source}: {exc}")
-            return
-        if tokenizer_hash != manifest_hash:
-            problems.append(
-                f"mixture: tokenizer hash {tokenizer_hash} does not match the "
-                f"sources' shard manifest hash {manifest_hash} (retokenize or "
-                "fix tokenizer.path)"
-            )
-
-
-def _check_replay(recipe: DictConfig, problems: list[str]) -> None:
-    """P2-D4 invariants: replay rides the mixture mechanism (resolved decision
-    1: no silent expansion of single-source runs), fraction and weights must
-    be sensible, names must not collide with domain sources, an explicit
-    max_gb must fit the host budget, and present replay shard manifests must
-    carry the mixture's tokenizer hash. Path checks are skipped for
-    directories absent on this machine (same convention as _check_mixture)."""
-    r = recipe.replay
-    if not r.enabled:
-        return
-    if not recipe.mixture.enabled:
-        problems.append(
-            "replay: requires mixture.enabled=true (move data.source into a "
-            "one-entry mixture.sources list; replay expands into mixture "
-            "sources and the run checkpoints in the mixture format)"
-        )
-    if not 0.0 < r.fraction < 1.0:
-        problems.append(f"replay.fraction: must be in (0, 1), got {r.fraction}")
-    if r.max_gb is not None:
-        if r.max_gb <= 0:
-            problems.append(f"replay.max_gb: must be positive, got {r.max_gb}")
-        else:
-            from training.models.architecture import HOST_RAM_TOTAL_BYTES
-
-            budget_gb = HOST_RAM_TOTAL_BYTES / 2**30 - recipe.watchdog.ram_floor_gb
-            if r.max_gb > budget_gb:
-                problems.append(
-                    f"replay.max_gb: {r.max_gb}GB exceeds the host budget of "
-                    f"{budget_gb:.1f}GB (128GB minus the "
-                    f"{recipe.watchdog.ram_floor_gb}GB watchdog RAM floor)"
-                )
-    if len(r.sources) == 0:
-        problems.append("replay.sources: must list at least one source")
-        return
-    replay_names = [s.name for s in r.sources if not OmegaConf.is_missing(s, "name")]
-    mixture_names = [
-        s.name for s in recipe.mixture.sources if not OmegaConf.is_missing(s, "name")
-    ]
-    combined = replay_names + mixture_names
-    if len(set(combined)) != len(combined):
-        problems.append(
-            f"replay.sources: names must be unique across replay and mixture "
-            f"sources, got replay {replay_names} vs mixture {mixture_names}"
-        )
-    for i, s in enumerate(r.sources):
-        if OmegaConf.is_missing(s, "name"):
-            problems.append(f"replay.sources[{i}].name: required")
-        elif not s.name:
-            problems.append(f"replay.sources[{i}].name: must not be empty")
-        if not OmegaConf.is_missing(s, "weight") and not (
-            math.isfinite(s.weight) and s.weight > 0
-        ):
-            problems.append(
-                f"replay.sources[{i}].weight: must be positive and finite, "
-                f"got {s.weight}"
-            )
-
-    hashes: dict[str | None, list[str | None]] = {}
-    for s, is_replay in [(s, False) for s in recipe.mixture.sources] + [
-        (s, True) for s in r.sources
-    ]:
-        if OmegaConf.is_missing(s, "path") or not os.path.isdir(s.path):
-            continue
-        if not os.path.isfile(os.path.join(s.path, "manifest.json")):
-            if is_replay:
-                problems.append(
-                    f"replay.sources: {s.path} has no manifest.json; sources are "
-                    "prepared shard directories (python -m training prepare-corpus)"
-                )
-            continue
-        manifest = _load_manifest_object(s.path)
-        if manifest is None:
-            # A corrupt mixture manifest is already _check_mixture's finding
-            if is_replay:
-                problems.append(
-                    f"replay.sources: {s.path}/manifest.json is corrupt or "
-                    "not a JSON object; re-run python -m training "
-                    "prepare-corpus"
-                )
-            continue
-        hashes.setdefault(manifest.get("tokenizer_hash"), []).append(
-            None if OmegaConf.is_missing(s, "name") else s.name
-        )
-    # A mixture-only mismatch is already _check_mixture's finding; only report
-    # when replay sources introduce (or are) the disagreement.
-    if len(hashes) > 1:
-        replay_hashes = {
-            h for h, names in hashes.items() if set(names) & set(replay_names)
-        }
-        if replay_hashes:
-            detail = ", ".join(
-                f"{h}: {names}"
-                for h, names in sorted(hashes.items(), key=lambda kv: str(kv[0]))
-            )
-            problems.append(
-                f"replay: sources carry tokenizer hashes mismatched with the "
-                f"mixture ({detail}); all sources must be tokenized identically"
-            )
-
-
-def _check_staging(recipe: DictConfig, problems: list[str]) -> None:
-    s = recipe.staging
-    if s.max_gb <= 0:
-        problems.append(f"staging.max_gb: must be positive, got {s.max_gb}")
-    if not s.dir:
-        problems.append("staging.dir: must not be empty")
-
-
-def _check_affinity(recipe: DictConfig, problems: list[str]) -> None:
-    # Masks must parse and be disjoint even when disabled: a recipe carrying a
-    # broken affinity block should fail at load, not when someone enables it.
-    from training.runtime.affinity import resolve_masks
-
-    try:
-        resolve_masks(recipe.affinity)
-    except ValueError as exc:
-        problems.append(str(exc))
 
 
 def _check_checkpoint(recipe: DictConfig, problems: list[str]) -> None:
@@ -657,10 +312,10 @@ def _left_to_preflight(recipe: DictConfig, source: str) -> bool:
     return recipe.tokenizer.path is None and not os.path.isdir(source)
 
 
-def _check_tokenizer_matches_shards(recipe: DictConfig, problems: list[str]) -> None:
-    """When data.source is a prepared D2 shard directory, the tokenizer must
-    hash-match the manifest. Skipped when no manifest is present (HF dataset id
-    or shards not yet prepared on this machine)."""
+def _check_tokenizer_matches_dataset(recipe: DictConfig, problems: list[str]) -> None:
+    """When data.source is a prepared dataset directory, the tokenizer must
+    hash-match its manifest. Skipped when no manifest is present (the dataset
+    is not yet prepared on this machine)."""
     tokenizer = tokenizer_source(recipe)
     if OmegaConf.is_missing(recipe.data, "source") or tokenizer is None:
         return
@@ -670,13 +325,13 @@ def _check_tokenizer_matches_shards(recipe: DictConfig, problems: list[str]) -> 
     manifest_path = os.path.join(source, "manifest.json")
     if not (os.path.isdir(source) and os.path.isfile(manifest_path)):
         return
-    from training.data.prepare import load_tokenizer
+    from training.data.tokenizers import load_tokenizer
 
     manifest = _load_manifest_object(source)
     if manifest is None:
         problems.append(
             f"data.source: {source}/manifest.json is corrupt or not a JSON "
-            "object; re-run python -m training prepare-corpus"
+            "object; re-run python -m training prepare-sft"
         )
         return
     manifest_hash = manifest.get("tokenizer_hash")
@@ -687,8 +342,8 @@ def _check_tokenizer_matches_shards(recipe: DictConfig, problems: list[str]) -> 
         return
     if manifest_hash != tokenizer_hash:
         problems.append(
-            f"tokenizer: hash {tokenizer_hash} does not match shard manifest "
-            f"hash {manifest_hash} in {source} (retokenize or fix tokenizer.path)"
+            f"tokenizer: hash {tokenizer_hash} does not match dataset manifest "
+            f"hash {manifest_hash} in {source} (re-prepare or fix tokenizer.path)"
         )
 
 
@@ -702,17 +357,12 @@ def validate(recipe: DictConfig) -> None:
     _check_schedule(recipe, problems)
     _check_precision(recipe, problems)
     _check_memory(recipe, problems)
-    _check_offload_budget(recipe, problems)
     _check_peft(recipe, problems)
     _check_sft(recipe, problems)
     _check_organism(recipe, problems)
     _check_data(recipe, problems)
-    _check_mixture(recipe, problems)
-    _check_replay(recipe, problems)
     _check_checkpoint(recipe, problems)
     _check_watchdog(recipe, problems)
-    _check_staging(recipe, problems)
-    _check_affinity(recipe, problems)
-    _check_tokenizer_matches_shards(recipe, problems)
+    _check_tokenizer_matches_dataset(recipe, problems)
     if problems:
         raise RecipeValidationError(problems)

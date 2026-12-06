@@ -4,7 +4,7 @@
 
 **Entries: 10 verified, 0 blocked, 4 pending, of 14.**
 
-Host verification of the fine-tuning loop, the first rung of the training tier: train
+Host verification of the fine-tuning loop, which is the training tier: train
 a Gemma 4 E2B with a known change, then recover it through the rust harness and the
 interp tier.
 
@@ -16,7 +16,7 @@ entries carried numbers until 2026-09-19, when every live one took a slug; the o
 
 Retired: FT.15 (2026-09-19, scorecard promotion), FT.memfit (2026-09-20, the memory-fit calculator left the tree), FT.e4b-recipe (2026-09-20, the E4B recipe card left the tree: no organism and no make target ran it, and the Phase 1 audit found nothing it verified that FT.calibrate-qlora does not).
 
-The fine-tuning loop is the first rung of the training tier and the loop the
+The fine-tuning loop is the loop the
 lab runs: train a Gemma 4 E2B with a known change, then recover the change
 from the weights and activations with the rust harness and the interp tier.
 Every entry here proves one capability of that loop through the tools that
@@ -29,19 +29,8 @@ llama.cpp's artifact and stays one.
 
 This runbook replaced the three phase runbooks on 2026-09-18. Those described
 the tier in build order, took GGUF on llama-gpu as their evidence, and named
-Qwen3 as the fallback family; they are frozen at
-[archive/training-phase0.md](../archive/training-phase0.md),
-[archive/training-phase1.md](../archive/training-phase1.md) and
-[archive/training-phase2.md](../archive/training-phase2.md). The substrate
-facts they verified on hardware (P0.1 shards, P0.2 tokenizer, P0.3
-calibration, P0.5 resume) are cited by FT.preconditions and are not re-run here. The
-from-scratch loop's runbook,
-[archive/from-scratch-loop.md](../archive/from-scratch-loop.md), opened and
-closed on 2026-09-19 with the Phase 0 acceptance checks on the reference
-loop, and lives on as `tests/hardware/test_from_scratch_loop.py`; the
-continual-pretraining loop gets its runbook
-when its first entry can be written, since a runbook with zero entries is a
-lie to the counts gate.
+Qwen3 as the fallback family; the fine-tuning one is frozen at
+[archive/training-phase1.md](../archive/training-phase1.md).
 
 Three sessions build and run this loop, and each entry names the one that
 builds what it verifies:
@@ -70,7 +59,7 @@ builds what it verifies:
   only, so a container-run command names that spelling (FT.heldout-eval), and `eval-ft`
   now translates the host spelling itself (KB-78, FT.eval-ft).
 - **The re-check** (2026-09-19, before FT.memfit ran) read every entry again
-  against the tree after the from-scratch loop closed, and found KB-79's
+  against the tree, and found KB-79's
   sibling, KB-80: every SFT recipe's `tokenizer.path` named
   `/mnt/ai-data/training/tokenizers/gemma-4-e2b`, which nothing stages (a
   fine-tune reuses the base tokenizer, and the staged HF directory holds
@@ -400,11 +389,7 @@ Implementation: `training/commands/download.py` (`make train-download`),
 and `interp/probes/capture.py` (`derive_model_hash`), `schemas/gemma4_facts.json`
 (the pinned revision).
 
-Builds on the archived substrate facts, which this runbook does not re-run:
-P0.1 (the `verify-small` shard set), P0.2 (tokenizer training), P0.3 (the
-scratch memory-fit calibration) and P0.5 (tolerance-based resume through
-`tests/hardware/test_gpu.py`), all VERIFIED in
-[archive/training-phase0.md](../archive/training-phase0.md). Built by this
+Built by this
 PR (the pin); depends on nothing.
 
 Command (the token file is `.env.training`, created from
@@ -714,7 +699,7 @@ Status: VERIFIED (2026-09-19)
 ## FT.smoke-dataset Prepare the smoke SFT dataset
 
 Implementation: `training/commands/prepare_sft.py`, `training/data/sft.py`,
-`training/data/tokenizer.py`, `training/models/families.py`
+`training/data/tokenizers.py`, `training/models/families.py`
 (`CHAT_TEMPLATE_VERSION`, pinned against the harness renderer by
 `schemas/chat_template.json`).
 
@@ -1393,8 +1378,7 @@ resolution, and Gemma 4's full-attention layers carry `global_head_dim`
 512, above the kernel's cap of 256 (`schemas/gemma4_facts.json` records
 both widths). Every Gemma 4 load in the tree, the trainer, the calculator,
 the evaluators and the hardware tests, would have hit the same wall on the
-first step; the from-scratch loop did not, because its Llama-shaped
-scratch model has 128-wide heads. Fixed in the tree the same day:
+first step. Fixed in the tree the same day:
 `attention_implementation` takes the config and returns sdpa when its
 widest head exceeds the cap, with one note on stderr, and the checkpoint
 and evaluation records stamp the implementation the loaded model reports
@@ -1765,7 +1749,7 @@ as KB-90 and the residue correction without another run.
 
 Implementation: `training/cli.py` (`cmd_train_sft`), `training/tune/sft.py`
 (`resolve_sft_resume`), `training/tune/sft_callbacks.py`,
-`training/runtime/checkpoint.py`, `training/runtime/lock.py` (the D9 GPU
+`training/runtime/lock.py` (the D9 GPU
 lock), `training/models/peft_utils.py`.
 
 **Fixes to confirm here** (details in [bugs/known-bugs.md](../bugs/known-bugs.md)):
@@ -1875,8 +1859,7 @@ passed), ends at `[OK] Run complete: step 60 [trl]` with exit 0, and its
 the resume a resume: the resumed run's `Held-out loss:` agrees with the
 straight run's within `RESUME_LOSS_RTOL` (0.01, `tests/hardware/conftest.py`),
 that is `abs(a - b) / a <= 0.01`; record both numbers and the quotient.
-The constant is shared with `test_resume_loss_curve_within_tolerance`,
-which holds the from-scratch loop's per-step losses to it on the GPU. Since
+Since
 2026-09-25 this entry has a hardware mirror,
 `tests/hardware/test_train_resume.py` (`hw_full`, `gpu`, `ssd`, `training`),
 written after the hand run verified: the same three runs at 20 steps with
@@ -8469,7 +8452,7 @@ host without a `flash-attn` wheel, starts a source build on every core; the
 `-m` expression names the tier and the subsystem both, since a bare `-m`
 replaces the `addopts` deselection). The two files are the entry's; `make
 hardware-tests HW=full SUITE=training` runs the whole training slice, which
-adds `test_step_qlora.py`, `test_from_scratch_loop.py` and the training
+adds `test_step_qlora.py` and the training
 functions of the resource suites:
 
 ```bash

@@ -1,7 +1,7 @@
 """Training container smoke test (Phase 0 D1).
 
 Verifies the training stack imports and that CUDA-compiled paths actually run on sm_120:
-flash-attn, bitsandbytes 4-bit, and the pre-built DeepSpeed CPUAdam op.
+flash-attn and bitsandbytes 4-bit.
 Emits a versions manifest for reproducibility.
 
 Two modes:
@@ -147,23 +147,7 @@ def cmd(args: argparse.Namespace) -> int:
             out.error(f"bitsandbytes 4-bit forward failed: {exc}")
             failures.append("bitsandbytes")
 
-    # Step 5: DeepSpeed CPUAdam (proves the pre-built Zen 5 op loads and steps)
-    try:
-        import torch
-        from deepspeed.ops.adam import DeepSpeedCPUAdam
-
-        p = torch.nn.Parameter(torch.randn(16))
-        p.grad = torch.randn(16)
-        opt = DeepSpeedCPUAdam([p])
-        opt.step()
-        out.ok("deepspeed: DeepSpeedCPUAdam step (pre-built op loaded)")
-    except Exception as exc:  # noqa: BLE001
-        out.error(f"DeepSpeedCPUAdam failed: {exc}")
-        out.line("  Context: pre-built CPUAdam op (image build DS_BUILD_CPU_ADAM=1)")
-        out.line("  Note: AVX-512 miscompile on Zen 5 is upstream issue #7556")
-        failures.append("deepspeed-cpuadam")
-
-    # Step 7: versions manifest
+    # Step 5: versions manifest
     try:
         import torch
 

@@ -235,7 +235,7 @@ def build_manifest(
     examples: int,
     command: str | None = None,
 ) -> dict:
-    """Manifest fields follow training/data/prepare.py conventions; the
+    """Manifest fields follow the conventions of training/data/sft.py; the
     teacher block is what F7 cites when claiming improvement against a
     teacher."""
     return {

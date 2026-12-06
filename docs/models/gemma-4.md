@@ -536,7 +536,7 @@ inference from arithmetic, not a documented definition.
 
 For memory planning on a 32GB RTX 5090, the practical consequence is that the per-layer
 embedding table dominates. At bfloat16, E2B's per-layer table alone occupies approximately
-4.7GB and E4B's approximately 5.6GB, before optimizer state. Continual pretraining plans that
+4.7GB and E4B's approximately 5.6GB, before optimizer state. Fine-tuning plans that
 size against the effective parameter count underestimate resident weight memory by roughly a
 factor of two.
 

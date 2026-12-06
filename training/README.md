@@ -1,12 +1,11 @@
 # training
 
-The training tier: the Python package that fine-tunes, continually pretrains and trains
-from scratch on this workstation, and exports what it trained as the merged HF checkpoint
-the rust harness serves and the interp tier captures from. It holds corpus preparation,
-tokenizer training, the recipe system every rung reads, stepping a recipe on the GPU
-before a long run, the pretraining loop with checkpointing and resume, supervised
-fine-tuning on TRL, the export, and the held-out and lm-eval records a base-versus-fine-tune
-comparison reads.
+The training tier: the Python package that fine-tunes a Gemma 4 base on this workstation,
+exports the result as the merged HF checkpoint the rust harness serves and the interp tier
+captures from, and evaluates it against its base. It holds model and dataset staging, SFT
+dataset preparation, the recipe system, stepping a recipe on the GPU before a long run,
+supervised fine-tuning on TRL with checkpointing and resume, the export, and the held-out
+and lm-eval records a base-versus-fine-tune comparison reads.
 
 ## Layout
 
@@ -18,13 +17,12 @@ One subpackage per concern. The table is generated from each subpackage's README
 | Directory | Holds |
 |-----------|-------|
 | [commands/](commands/README.md) | The verbs of `python -m training`, one module each. |
-| [continual/](continual/README.md) | The pieces that exist only for continual pretraining. |
-| [data/](data/README.md) | Everything between a corpus and a batch. |
+| [data/](data/README.md) | Everything between a corpus and a fine-tuning example. |
 | [eval/](eval/README.md) | The two evaluators a base-versus-fine-tune comparison runs, and the host-side runner that drives them. |
 | [export/](export/README.md) | The exporter, where a trained checkpoint becomes one loadable HF directory. |
 | [models/](models/README.md) | Model construction and the accounting behind it. |
 | [recipes/](recipes/README.md) | The recipe system and the recipes themselves. |
-| [runtime/](runtime/README.md) | The machinery around a run, shared by every rung. |
+| [runtime/](runtime/README.md) | The machinery around a run: metric tracking fan-out, the operational watchdogs that abort or alert an unattended run, and the global GPU run lock. |
 | [tune/](tune/README.md) | Supervised fine-tuning on the TRL backend. |
 
 <!-- inventory:dirs:end -->
@@ -40,11 +38,12 @@ Two modules sit at the top level beside the CLI's `__main__.py`:
 
 <!-- inventory:modules:end -->
 
-The import graph runs downward: `commands/` and `cli.py` at the top, then `tune/`, `eval/`
-and `runtime/`, then `recipes/`, `export/` and `continual/`, with `models/` and `data/` as
-the sinks. Two back-edges are deliberate: `recipes/validate.py` reads `models/architecture.py`
-and `runtime/schedules.py` to check a recipe against what it implies, and `data/` reads the
-family registry in `models/families.py` to render a chat template.
+The import graph runs downward: `commands/` and `cli.py` at the top, then `tune/` and
+`eval/`, then `runtime/`, `recipes/` and `export/`, with `models/` and `data/` as the sinks.
+Two edges run against it: `models/peft_utils.py` reads `TARGET_MODULES_AUTO` from
+`recipes/schema.py`, and `eval/holdout.py` takes the attention implementation from
+`tune/sft_callbacks.py`. `data/sft.py` reads the family registry in `models/families.py` to
+render a chat template.
 
 ## The command line
 
@@ -56,8 +55,8 @@ catalog like any other. Exit codes: 0 on success, 1 on a load, validation or run
 failure, 2 on invalid usage; `--json` emits only JSON.
 
 The `make` targets route each verb to the container it needs, from
-`docker-compose.training.yaml`. Staging verbs run in `prepare`, the one service with
-network egress; training verbs run in `training`, with the GPU and `/mnt/ai-data/training`
+`docker-compose.training.yaml`. The staging verbs, `download` and `prepare-sft`, run in
+`prepare`, the one service with network egress; training verbs run in `training`, with the GPU and `/mnt/ai-data/training`
 mounted; the export runs in `export`, a CPU-only image; two verbs run on the host because
 they talk to the running inference stack. A verb with no target is run by hand as
 `python -m training <verb>` in the container `make train-shell` opens.
@@ -65,23 +64,17 @@ they talk to the running inference stack. A verb with no target is run by hand a
 | Verb | Module | Target | Runs in |
 |------|--------|--------|---------|
 | `download` | `commands/download.py` | `make train-download` | `prepare` |
-| `prepare-data` | `commands/prepare_data.py` | `make prepare-data` | `prepare` |
-| `prepare-corpus` | `commands/prepare_corpus.py` | `make prepare-corpus` | `prepare` |
-| `build-contamination` | `commands/build_contamination.py` | `make build-contamination` | `prepare` |
 | `prepare-sft` | `commands/prepare_sft.py` | `make prepare-sft` | `prepare` |
-| `train-tokenizer` | `commands/train_tokenizer.py` | `make train-tokenizer` | `prepare` |
 | `validate` | `commands/validate_recipe.py` | `make train-validate` | `training` |
 | `preflight` | `commands/preflight.py` | `make train-preflight` | `training` |
 | `smoke` | `commands/smoke_test.py` | `make train-smoke` | `training` |
 | `step` | `commands/train_step.py` | `make train-step` | `training` |
-| `train` | `cli.py`, then `runtime/loop.py` | `make train` | `training` |
 | `train-sft` | `cli.py`, then `tune/sft.py` | `make train-sft` | `training` |
 | `export` | `cli.py`, then `export/` | `make export-hf` | `export` |
 | `eval-holdout` | `cli.py`, then `eval/holdout.py` | none; `eval-ft` runs it | `training` |
 | `eval-lmeval` | `cli.py`, then `eval/lmeval.py` | none; `eval-ft` runs it | `training` |
 | `eval-ft` | `commands/eval_ft.py` | `make eval-ft` | host |
 | `generate-teacher` | `commands/generate_teacher.py` | `make generate-teacher` | host |
-| `make-replay-synthetic` | `commands/make_replay_synthetic.py` | none | `training` |
 | `report` | `commands/report.py` | none | either |
 | `runs` | `commands/runs.py` | none | either |
 
@@ -93,10 +86,9 @@ section.
 
 Imports `common/` and nothing else first-party: the traced dispatch and the `Printer`
 status contract from `common/obs/` and `common/output.py`, and the serving client from
-`common/serving.py`. Imported by `tests/training/` and `tests/hardware/`, and by `interp/`
-for more than the README used to admit: the run lock and watchdog (`runtime/lock.py`,
-`runtime/watchdog.py`), the tracker (`runtime/tracking.py`), the recipe loader and
-validator, the export manifest reader (`export/manifest.py`), the teacher harness
+`common/serving.py`. Imported by `tests/training/` and `tests/hardware/`, and by `interp/`:
+the run lock path (`runtime/lock.py`), the serving policy (`serving.py`), the recipe loader
+and validator, the export manifest reader (`export/manifest.py`), the teacher harness
 (`data/teacher.py`) and the `generate-teacher` command module, which `organism-generate`
 calls directly.
 
@@ -128,10 +120,9 @@ compares it byte for byte against the Rust renderer.
 
 ## Where the real docs live
 
-[../docs/training/](../docs/training/) holds the living documentation, one directory per
-rung over a base every rung shares: `base/` (the recipe system, the step, tracking and
-checkpointing, the data pipeline, the export, the reference tables), `fine-tuning/`,
-`continual/` and `from-scratch/`. The unit tests are inventoried in
+[../docs/training/](../docs/training/) holds the living documentation: `base/` (the recipe
+system, the step, tracking and checkpointing, the export, the reference tables) and
+`fine-tuning/`. The unit tests are inventoried in
 [../tests/training/README.md](../tests/training/README.md) and the hardware mirrors in
 [../tests/hardware/README.md](../tests/hardware/README.md). Phase verification records are in
 [../docs/verification/](../docs/verification/), and the frozen design investigations in

@@ -129,7 +129,7 @@ RETIRED: dict[str, tuple[str, str]] = {
     ),
     "tests/hardware/test_memfit_sft.py": (
         "tests/hardware/test_gpu.py",
-        "the memfit hardware mirror left with the calculator; the step measurement on the tiny recipe lives in test_gpu.py",
+        "the memfit hardware mirror left with the calculator; the step measurement lives in tests/hardware/test_step_qlora.py",
     ),
     "site/scripts/gen-cli-reference.sh": (
         "scripts/docs/gen_site_reference.py",
@@ -184,7 +184,7 @@ RETIRED: dict[str, tuple[str, str]] = {
         "the same move; see hugepages/README.md above",
     ),
     "docs/verification/training-phase0.md": (
-        "docs/verification/archive/training-phase0.md",
+        "nothing; the record left the tree on 2026-12-06 with training from scratch and continual pretraining",
         "the verification directory grew a folder per tier (training, interp, rust-harness, observability, hardware, bugs), so that a human scanning it sees six categories rather than a dozen loose files. Every tier got a folder, including those holding one document today: a mixed root of folders and stray files is what makes a directory hard to read, and the single-file tiers are the ones most likely to gain a sibling. README.md and step-zero-environment.md stay at the root because step zero blocks every phase and is not a peer of the tiers",
     ),
     "docs/verification/training-phase1.md": (
@@ -192,7 +192,7 @@ RETIRED: dict[str, tuple[str, str]] = {
         "the same tier-folder move; see docs/verification/training-phase0.md above",
     ),
     "docs/verification/training-phase2.md": (
-        "docs/verification/archive/training-phase2.md",
+        "nothing; the record left the tree on 2026-12-06 with training from scratch and continual pretraining",
         "the same tier-folder move; see docs/verification/training-phase0.md above",
     ),
     # The three training phase runbooks froze on 2026-09-18, when the training
@@ -200,10 +200,9 @@ RETIRED: dict[str, tuple[str, str]] = {
     # lab runs (fine-tuning first), each proving its capability through the
     # harness and interp rather than in isolation. The phase runbooks described
     # the tier in build order, with GGUF on llama-gpu as evidence and Qwen3 as
-    # the fallback family; both are gone. Their verified entries (P0.1, P0.2,
-    # P0.3, P0.5) stay citable as substrate facts at the archive path.
+    # the fallback family; both are gone.
     "docs/verification/training/training-phase0.md": (
-        "docs/verification/archive/training-phase0.md",
+        "nothing; the record left the tree on 2026-12-06 with training from scratch and continual pretraining",
         "frozen; its live successor is docs/verification/training/fine-tuning-loop.md",
     ),
     "docs/verification/training/training-phase1.md": (
@@ -211,8 +210,8 @@ RETIRED: dict[str, tuple[str, str]] = {
         "frozen; its live successor is docs/verification/training/fine-tuning-loop.md",
     ),
     "docs/verification/training/training-phase2.md": (
-        "docs/verification/archive/training-phase2.md",
-        "frozen; the continual-pretraining runbook that succeeds it is not yet written",
+        "nothing; the record left the tree on 2026-12-06 with training from scratch and continual pretraining",
+        "frozen on 2026-09-18",
     ),
     "docs/verification/interp.md": (
         "docs/verification/interp/interp.md",
@@ -248,8 +247,8 @@ RETIRED: dict[str, tuple[str, str]] = {
         "closed at 2 of 2 and archived 2026-09-18",
     ),
     "docs/verification/training/from-scratch-loop.md": (
-        "docs/verification/archive/from-scratch-loop.md",
-        "closed at 9 of 9 and archived 2026-09-19; tests/hardware/test_from_scratch_loop.py keeps FS.0 to FS.8 verified",
+        "nothing; the record left the tree on 2026-12-06 with training from scratch and continual pretraining",
+        "closed at 9 of 9 and archived 2026-09-19",
     ),
     "docs/verification/rust-harness.md": (
         "docs/verification/rust-harness/rust-harness.md",
@@ -386,6 +385,132 @@ RETIRED: dict[str, tuple[str, str]] = {
     "tests/interp/test_sae.py": (
         "nothing",
         "the tests left with interp/sae on 2026-12-06",
+    ),
+    # Training from scratch and continual pretraining left the training tier on
+    # 2026-12-06. The tier fine-tunes a Gemma 4 base and nothing else.
+    "training/runtime/loop.py": (
+        "training/tune/sft.py",
+        "the reference loop left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/runtime/offload.py": (
+        "nothing",
+        "ZeRO-Offload left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/runtime/affinity.py": (
+        "nothing",
+        "core pinning left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/runtime/checkpoint.py": (
+        "training/tune/sft_callbacks.py",
+        "the reference loop's checkpoint format left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/runtime/schedules.py": (
+        "nothing",
+        "the reference loop's schedules left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/data/prepare.py": (
+        "training/data/tokenizers.py for the tokenizer loader",
+        "the tokenize-and-pack pipeline left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/data/shards.py": (
+        "training/data/sft.py for the manifest helpers",
+        "the token-shard format left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/data/loader.py": (
+        "nothing",
+        "the shard dataloader left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/data/mixture.py": (
+        "nothing",
+        "source mixing left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/data/staging.py": (
+        "nothing",
+        "RAM-disk shard staging left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/data/pipeline.py": (
+        "nothing",
+        "the corpus pipeline left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/data/contamination.py": (
+        "nothing",
+        "the decontamination index left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/data/tokenizer.py": (
+        "training/data/tokenizers.py loads a tokenizer; nothing trains one",
+        "tokenizer training left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "training/continual": (
+        "nothing",
+        "the replay buffer and benchmark list left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "tiny-e2e.yaml": (
+        "training/recipes/reference/sft-qlora-e2b.yaml",
+        "the scratch smoke recipe left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "pretrain-150m.yaml": (
+        "nothing",
+        "the scratch reference recipe left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "pretrain-1b.yaml": (
+        "nothing",
+        "the scratch reference recipe left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "docs/training/continual": (
+        "nothing",
+        "training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "docs/training/from-scratch": (
+        "nothing",
+        "training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "docs/training/base/data_pipeline.md": (
+        "nothing",
+        "the page described the token-shard pipeline: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "docs/training/base/heterogeneous_compute.md": (
+        "nothing",
+        "the page described staging and core pinning for the reference loop: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "docs/verification/archive/from-scratch-loop.md": (
+        "nothing",
+        "the frozen runbook of the reference loop left with the loop on 2026-12-06",
+    ),
+    "docs/verification/archive/training-phase0.md": (
+        "nothing",
+        "the frozen Phase 0 runbook left with the substrate it verified on 2026-12-06",
+    ),
+    "docs/verification/archive/training-phase2.md": (
+        "nothing",
+        "the frozen continual-pretraining runbook left with the feature on 2026-12-06",
+    ),
+    "tests/training/test_loop.py": (
+        "tests/training/test_sft_entry.py",
+        "the reference loop's tests left with it on 2026-12-06",
+    ),
+    "tests/training/test_offload.py": (
+        "tests/training/test_model_builders.py for the attention tests",
+        "the ZeRO-Offload tests left with it on 2026-12-06",
+    ),
+    "scripts/training/pin_run.sh": (
+        "nothing",
+        "core pinning for the reference loop left on 2026-12-06",
+    ),
+    "make prepare-data": (
+        "make prepare-sft",
+        "token-shard preparation left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "make prepare-corpus": (
+        "make prepare-sft",
+        "the corpus pipeline left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "make train-tokenizer": (
+        "nothing",
+        "tokenizer training left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
+    ),
+    "make build-contamination": (
+        "nothing",
+        "the decontamination index left: training from scratch and continual pretraining left the training tier on 2026-12-06; fine-tuning is what the tier does",
     ),
     "docs/observability/roadmap.md": (
         "docs/observability/design-and-roadmap.md",
@@ -870,8 +995,8 @@ RETIRED: dict[str, tuple[str, str]] = {
         "the scorecard assembled over the records had no reader; the base-versus-organism judgement is organism-verify's locality check",
     ),
     # docs/training/ gained one directory per rung on 2026-09-20 (base/ for what
-    # every rung shares, then fine-tuning/, continual/, from-scratch/); the
-    # living pages moved, the proposals and investigations/ stayed.
+    # every rung shared, then one per rung); the living pages moved and
+    # investigations/ stayed.
     "docs/training/recipe_system.md": (
         "docs/training/base/recipe_system.md",
         "docs/training gained one directory per rung on 2026-09-20; the page moved under base/",
@@ -889,11 +1014,11 @@ RETIRED: dict[str, tuple[str, str]] = {
         "docs/training gained one directory per rung on 2026-09-20; the page moved under base/",
     ),
     "docs/training/heterogeneous_compute.md": (
-        "docs/training/base/heterogeneous_compute.md",
+        "nothing; the record left the tree on 2026-12-06 with training from scratch and continual pretraining",
         "docs/training gained one directory per rung on 2026-09-20; the page moved under base/",
     ),
     "docs/training/data_pipeline.md": (
-        "docs/training/base/data_pipeline.md",
+        "nothing; the record left the tree on 2026-12-06 with training from scratch and continual pretraining",
         "docs/training gained one directory per rung on 2026-09-20; the page moved under base/",
     ),
     "docs/training/train_serve_roundtrip.md": (
@@ -917,7 +1042,7 @@ RETIRED: dict[str, tuple[str, str]] = {
         "docs/training gained one directory per rung on 2026-09-20; the page moved under fine-tuning/",
     ),
     "docs/training/tokenizer_training.md": (
-        "docs/training/from-scratch/tokenizer_training.md",
+        "nothing; the record left the tree on 2026-12-06 with training from scratch and continual pretraining",
         "docs/training gained one directory per rung on 2026-09-20; the page moved under from-scratch/",
     ),
     "training/datasets/distill": (
@@ -1009,7 +1134,7 @@ RETIRED: dict[str, tuple[str, str]] = {
         "eval-ft's judge service flag",
     ),
     "continual-qwen3.yaml": (
-        "training/recipes/reference/continual-gemma4-e2b.yaml",
+        "nothing; the record left the tree on 2026-12-06 with training from scratch and continual pretraining",
         "the Qwen3 twin of the ZeRO-Offload continual pretraining card",
     ),
     "harvest-calibration-qwen3.yaml": (

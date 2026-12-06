@@ -1,15 +1,12 @@
 """GPU/VRAM hardware suite (WI-3): sm_120 presence and bf16 compute at the
-smoke tier; near-capacity allocation, the step measurement on the tiny
-recipe, tolerance-based resume and family-registry loads at the full tier.
+smoke tier; near-capacity allocation and family-registry loads at the full
+tier. Stepping the reference recipe is tests/hardware/test_step_qlora.py and
+the tolerance-based resume is tests/hardware/test_train_resume.py.
 """
 
 from __future__ import annotations
 
-import os
-
 import pytest
-
-from tests.hardware.conftest import RESUME_LOSS_RTOL
 
 pytestmark = pytest.mark.gpu
 
@@ -63,16 +60,6 @@ class TestGpuSmoke:
         # Provenance stamp resolves identically on every metadata path.
         assert _attention_implementation() == impl
 
-    def test_deepspeed_cpu_adam_extension_loads(self):
-        """The pre-built AVX-512 op must load (upstream issue #7556 is the
-        known miscompile risk this smoke exists to front-run)."""
-        from training.runtime.offload import cpu_adam_available
-
-        assert cpu_adam_available(), (
-            "the DeepSpeedCPUAdam op failed to load; rebuild the training image "
-            "(znver5 CPUAdam pre-build, docker/training/Dockerfile.training)"
-        )
-
 
 @pytest.mark.hw_full
 class TestGpuFull:
@@ -95,75 +82,6 @@ class TestGpuFull:
         probe = cuda.empty(one_gb, dtype=cuda.uint8, device="cuda")
         del probe
         cuda.cuda.empty_cache()
-
-    @pytest.mark.training
-    def test_step_measures_the_tiny_recipe(self, cuda, tmp_path, train_lock):
-        """`python -m training step` on the tiny recipe: builds the model,
-        records what it holds resident, steps twice, and the counts match
-        (the real recipes are the FT.calibrate-qlora runbook entry)."""
-        from tests.hardware.conftest import REPO_ROOT
-        from training.commands.train_step import step
-        from training.recipes import load_recipe
-
-        recipe = load_recipe(
-            os.path.join(
-                REPO_ROOT, "training", "recipes", "reference", "tiny-e2e.yaml"
-            ),
-            ["data.seq_len=64"],
-        )
-        record = step(recipe, steps=2)
-        assert record.steps == 2
-        assert record.model_param_count == record.analytic_param_count
-        assert record.model_trainable_params == record.analytic_trainable_params
-        assert record.tokens_per_micro_batch == recipe.data.micro_batch * 64
-        assert 0 < record.static_measured <= record.measured_allocated
-        assert record.measured_reserved >= record.measured_allocated
-
-    @pytest.mark.training
-    def test_resume_loss_curve_within_tolerance(self, cuda, tmp_path, train_lock):
-        """Straight N+M steps versus N steps + checkpoint + resume + M steps
-        on the GPU: per-step losses over the post-resume window agree within
-        RESUME_LOSS_RTOL (no torch.use_deterministic_algorithms in
-        production paths by decision)."""
-        from support import make_shard_dir
-
-        from tests.hardware.conftest import REPO_ROOT
-        from training.recipes import load_recipe
-        from training.runtime.loop import train
-
-        shard_dir = make_shards(tmp_path, make_shard_dir)
-        tiny = os.path.join(
-            REPO_ROOT, "training", "recipes", "reference", "tiny-e2e.yaml"
-        )
-
-        def recipe(output_root, *extra):
-            return load_recipe(
-                tiny,
-                [
-                    f"data.source={shard_dir}",
-                    f"run.output_root={output_root}",
-                    "data.seq_len=64",
-                    "schedule.total_steps=12",
-                    "schedule.warmup_steps=2",
-                    "checkpoint.interval_steps=6",
-                    *extra,
-                ],
-            )
-
-        straight = train(recipe(tmp_path / "straight"))
-        interrupted = train(recipe(tmp_path / "resumed"), stop_after=6)
-        assert interrupted.final_step == 6
-        resumed = train(recipe(tmp_path / "resumed", "checkpoint.resume=latest"))
-        assert resumed.final_step == 12
-
-        straight_tail = dict(straight.losses)
-        for step, loss in resumed.losses:
-            reference = straight_tail[step]
-            rel = abs(loss - reference) / max(abs(reference), 1e-8)
-            assert rel <= RESUME_LOSS_RTOL, (
-                f"step {step}: resumed loss {loss} vs straight {reference} "
-                f"(rel {rel:.4f} > {RESUME_LOSS_RTOL})"
-            )
 
     @pytest.mark.training
     @pytest.mark.parametrize("family", sorted(FAMILY_PINS))
@@ -202,11 +120,3 @@ class TestGpuFull:
             out = model(input_ids=ids)
         assert out.logits.shape[1] == 8
         assert spec.lora_target_modules  # registry data present for the family
-
-
-def make_shards(tmp_path, make_shard_dir):
-    import numpy as np
-
-    rng = np.random.default_rng(7)
-    tokens = rng.integers(0, 512, size=8000).tolist()
-    return make_shard_dir(tmp_path, tokens, shard_tokens=2000)

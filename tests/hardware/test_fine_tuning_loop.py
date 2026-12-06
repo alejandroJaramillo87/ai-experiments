@@ -18,9 +18,8 @@ adapter and no GPU. What it cannot show is the merge: an adapter trained
 here on real weights, merged into the pinned base, and served. That is what
 this module adds, and why it needs the GPU.
 
-The training run is in-process, as tests/hardware/test_gpu.py runs the
-scratch loop, so the run lock, the memory-fit preflight and the checkpoint
-callbacks are the real ones. Ten steps at a checkpoint interval of ten
+The training run is in-process, so the run lock, the memory-fit preflight
+and the checkpoint callbacks are the real ones. Ten steps at a checkpoint interval of ten
 leaves exactly one checkpoint-10 directory with meta.json beside it, which
 the export then merges. It skips when the prepared dataset (FT.smoke-dataset) or the
 pinned base (FT.preconditions) is absent, and fails, rather than skips, when a release

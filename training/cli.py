@@ -1,10 +1,9 @@
 """Unified training CLI (resolved D4 design decision 1).
 
 python -m training <subcommand> is the single entry point for training
-tooling. The former scripts/training/ entry points live in training/commands/
-as thin subcommands (the standalone scripts are gone). The D6 trainer runs as the
-train subcommand (resolved D6 design decision 1); the D5 loader owns override
-handling, so hydra.main is not used.
+tooling: preparing a fine-tuning dataset, stepping and running a supervised
+fine-tune, exporting the merged checkpoint and evaluating it. The D5 loader
+owns override handling, so hydra.main is not used.
 
 Exit codes: 0 success, 1 load/validation/runtime failure, 2 invalid usage.
 Output follows .styles/PYTHON_OUTPUT_STYLE.md; --json emits only JSON.
@@ -22,79 +21,18 @@ import sys
 from common.obs.dispatch import dispatch
 from common.output import Printer
 from training.commands import (
-    build_contamination,
     download,
     eval_ft,
     generate_teacher,
-    make_replay_synthetic,
     preflight,
-    prepare_corpus,
-    prepare_data,
     prepare_sft,
     report,
     runs,
     smoke_test,
     train_step,
-    train_tokenizer,
     validate_recipe,
 )
 from training.commands.recipe import load_validated
-
-GIB = 1 << 30
-
-
-def gb(n: int) -> str:
-    return f"{n / GIB:.2f} GB"
-
-
-def cmd_train(args: argparse.Namespace) -> int:
-    from training.runtime.loop import train
-    from training.runtime.watchdog import WatchdogAbort
-
-    out = Printer(quiet=args.json)
-    recipe = load_validated(args.config, args.overrides, out)
-    if recipe is None:
-        return 1
-    resume = recipe.checkpoint.resume
-    verb = f"Resuming ({resume})" if resume else "Training"
-    out.run(f"{verb} {recipe.run.name}: {recipe.schedule.total_steps} total steps")
-    try:
-        result = train(recipe)
-    except WatchdogAbort as exc:
-        out.error(
-            f"Watchdog abort: {exc.signal} value {exc.value:.4g} "
-            f"crossed threshold {exc.threshold:.4g}"
-        )
-        out.line("  Emergency checkpoint saved (emergency=true, retention-exempt)")
-        out.line("  Resume after diagnosis with checkpoint.resume=latest")
-        return 1
-    except (RuntimeError, FileNotFoundError, ValueError) as exc:
-        out.error(f"Training failed: {exc}")
-        out.line(
-            "  Solution: check the recipe's data.source shards and checkpoint settings"
-        )
-        return 1
-    out.ok(
-        f"Run complete: step {result.final_step}, {result.tokens_seen:,} tokens seen"
-    )
-    if result.losses:
-        out.line(f"Final loss: {result.losses[-1][1]:.6f}")
-    out.line(f"Run directory: {result.run_dir}")
-    out.line(f"Checkpoints:   {result.checkpoint_root}")
-    if args.json:
-        print(
-            json.dumps(
-                {
-                    "run_dir": result.run_dir,
-                    "checkpoint_root": result.checkpoint_root,
-                    "final_step": result.final_step,
-                    "tokens_seen": result.tokens_seen,
-                    "losses": result.losses,
-                },
-                indent=2,
-            )
-        )
-    return 0
 
 
 def cmd_train_sft(args: argparse.Namespace) -> int:
@@ -336,21 +274,9 @@ def cmd_eval_lmeval(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m training",
-        description="Unified CLI for the training stack (Phase 0).",
+        description="Unified CLI for the fine-tuning stack.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
-
-    tr = sub.add_parser(
-        "train", help="run the reference training loop for a recipe (D6)"
-    )
-    tr.add_argument("--config", required=True, help="path to a recipe YAML")
-    tr.add_argument(
-        "overrides", nargs="*", help="dotlist overrides, e.g. checkpoint.resume=latest"
-    )
-    tr.add_argument(
-        "--json", action="store_true", help="emit a result JSON on stdout after the run"
-    )
-    tr.set_defaults(func=cmd_train)
 
     sft = sub.add_parser(
         "train-sft", help="run a supervised fine-tune on TRL for a recipe (F3)"
@@ -372,7 +298,7 @@ def build_parser() -> argparse.ArgumentParser:
     ex.add_argument(
         "--checkpoint",
         required=True,
-        help="checkpoint dir (TRL checkpoint-N, D6 step_N with model/) or an HF model dir",
+        help="checkpoint dir (TRL checkpoint-N) or an HF model dir",
     )
     ex.add_argument(
         "--name", help="output name (default derived from the checkpoint path)"
@@ -461,16 +387,11 @@ def build_parser() -> argparse.ArgumentParser:
     # Data-preparation and host-tool subcommands (training/commands/)
     for command_module in (
         download,
-        prepare_data,
-        prepare_corpus,
-        build_contamination,
         prepare_sft,
-        train_tokenizer,
         validate_recipe,
         preflight,
         smoke_test,
         generate_teacher,
-        make_replay_synthetic,
         eval_ft,
         report,
         runs,

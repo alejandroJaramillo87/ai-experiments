@@ -1,9 +1,10 @@
 # Operational watchdogs
 
 Automated abort-or-alert for unattended training runs (Phase 0 D10). The watchdog
-(`/training/runtime/watchdog.py`) hooks into the reference loop, evaluates step-level signals on
-every optimizer step, samples hardware telemetry from a background thread, and doubles as
-the run's hardware telemetry source. NVML-based; DCGM is not used. Design record:
+(`/training/runtime/watchdog.py`) attaches to the SFT trainer through the callback bridge in
+`/training/tune/sft_callbacks.py`, evaluates step-level signals at every logged step (every
+10 optimizer steps, the trainer's logging cadence), samples hardware telemetry from a
+background thread, and doubles as the run's hardware telemetry source. NVML-based; DCGM is not used. Design record:
 [the D10 investigation](../investigations/d10_operational_watchdogs_investigation.md).
 
 ## Table of Contents
@@ -23,14 +24,14 @@ the run's hardware telemetry source. NVML-based; DCGM is not used. Design record
 
 | Signal | Source | Trigger | Action |
 |--------|--------|---------|--------|
-| `loss_non_finite` | every step | NaN or inf loss | abort |
-| `loss_spike` | every step | loss exceeds `loss_spike_factor` x trailing median over `loss_window` steps | abort |
-| `grad_norm` | every step | norm exceeds `grad_norm_max` for `patience` consecutive steps | abort |
+| `loss_non_finite` | logged step | NaN or inf loss | abort |
+| `loss_spike` | logged step | loss exceeds `loss_spike_factor` x trailing median over `loss_window` samples | abort |
+| `grad_norm` | logged step | norm exceeds `grad_norm_max` for `patience` consecutive samples | abort |
 | `gpu_temp` | sampler | above `gpu_temp_limit_c` | alert; abort when sustained `sustain_s` |
 | `gpu_power` | sampler | draw above `power_w` sustained `sustain_s` | alert only (data for D8) |
 | `gpu_throttle` | sampler | clock-throttle reasons active sustained `sustain_s` | alert only |
 | `ram_floor` | sampler | available RAM below `ram_floor_gb` | alert; abort below half the floor |
-| `disk_floor` | sampler | free space on the checkpoint filesystem below `disk_free_floor_gb` | block periodic checkpoint writes; alert |
+| `disk_floor` | sampler | free space on the checkpoint filesystem below `disk_free_floor_gb` | alert; raise the block flag |
 
 The loss-spike rule arms after five finite loss samples; early-training noise does not
 trip it. The sampler thread cannot raise into the training step, so hardware aborts are
@@ -67,16 +68,18 @@ per recipe once a healthy norm range is known.
 - **alert**: the trigger record (timestamp, step, signal, value, threshold, action) is
   appended to `<run_dir>/alerts.jsonl`. A pluggable `alert_hook` callable receives each
   record for future email or ntfy delivery; Phase 0 ships file plus log only.
-- **abort**: the loop saves an emergency checkpoint, then `WatchdogAbort` propagates.
+- **abort**: `WatchdogAbort` propagates out of `trainer.train()`, `/training/tune/sft.py`
+  saves an emergency checkpoint, then re-raises.
   The CLI reports signal, value, and threshold and exits with code 1.
-- **block** (disk floor only): the run continues but periodic checkpoint saves are
-  skipped until free space recovers; the abort-path emergency save is still permitted.
+- **block** (disk floor only): the watchdog sets `checkpoint_writes_blocked` until free
+  space recovers and records the alert with action `block`. The SFT trainer does not read
+  the flag, so transformers' periodic saves continue; the alert is the signal to act on.
 
 ## Emergency checkpoints
 
-An abort saves a final checkpoint through the normal atomic path with `emergency: true`
-in `meta.json`. Retention (`apply_retention` in `/training/runtime/checkpoint.py`) never deletes
-an emergency checkpoint; it is post-mortem evidence and the resume point. Resume with
+An abort saves a final checkpoint as `checkpoint-<step>-emergency/` with `emergency: true`
+in `meta.json`. Retention (`apply_trl_retention` in `/training/tune/sft_callbacks.py`) never
+deletes an emergency checkpoint; it is post-mortem evidence and the resume point. Resume with
 `checkpoint.resume=latest` after diagnosing the trigger recorded in `alerts.jsonl`.
 
 The RAM half-floor abort also attempts the emergency save; the save is best-effort and a
@@ -93,7 +96,7 @@ the same stream.
 
 `/tests/training/test_watchdog.py` injects synthetic loss, temperature, RAM, and disk
 readings (no NVML or psutil calls) and asserts the configured actions, the retention
-exemption, and the loop's emergency checkpoint path. Host-side acceptance: an
+exemption, and the emergency checkpoint path. Host-side acceptance: an
 exploding-LR run aborts via the loss rule and leaves a resumable emergency checkpoint;
-telemetry is visible in tensorboard for a tiny reference run; the disk floor is
+telemetry is visible in tensorboard for a short fine-tune; the disk floor is
 exercised against a small tmpfs.

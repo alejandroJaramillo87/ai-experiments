@@ -1,9 +1,11 @@
 # training/tune
 
 Supervised fine-tuning on the TRL backend. It is the `train-sft` verb's implementation, full
-or QLoRA, over the masked dataset `prepare-sft` wrote, and the callback bridge that gives a
-TRL run the same checkpoint layout, run lock, tracker and watchdog the reference loop in
-`runtime/` has. Packing is done here at training time and never on the held-out split.
+or QLoRA, over the masked dataset `prepare-sft` wrote, and the callback bridge that hooks the
+tracker and watchdog from `runtime/` into a TRL run and stamps each checkpoint with the
+`meta.json` resume and the export read. The run holds the GPU lock from
+`training/runtime/lock.py` for its whole duration. Packing is done here at training time and
+never on the held-out split.
 
 The only consumers are `training/cli.py` for the verb and `training/eval/holdout.py`, which reuses the
 attention-implementation choice so the evaluator loads the model the way the trainer did.

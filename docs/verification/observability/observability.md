@@ -2,7 +2,7 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 2 verified, 0 blocked, 7 pending, of 9.**
+**Entries: 1 verified, 0 blocked, 7 pending, of 8.**
 
 Host verification for the observability stack: the logging core, traced
 dispatch, audit trace, retention, run catalog (phases A-C), and the metrics
@@ -34,6 +34,18 @@ have run as written**. OBS-V7 addressed the wrong process and could not have
 failed. Each is corrected in place, with the reasoning kept beside the entry
 rather than summarized away. The code defect is KB-69.
 
+**The training entries were re-pointed on 2026-12-06.** Until then OBS-V2,
+OBS-V4, OBS-V6, OBS-V8 and OBS-V11 drove the reference training loop on a
+two-layer scratch model, and OBS-V1 ran two tests of that loop. The loop left
+the tree that day, and the tier trains through `train-sft` only, so each of the
+five now names a short fine-tune of the reference recipe. The tracker, the
+watchdog and the sinks are the same code on either path, which is why the
+entries survive the change; the observations they carried were of the other
+trainer and are in git history, not here. All five were already PENDING.
+OBS-V1 is retired: its two tests left with the loop they drove, and the
+artifact chain they asserted is OBS-V2's expected signal on a real run. The
+identifier is not reused.
+
 Recording protocol and session-start gate are defined in
 [protocol.md](../protocol.md). One GPU consumer at a time applies to the entries
 that train; the report and serve viewers are not GPU consumers.
@@ -45,20 +57,19 @@ that train; the report and serve viewers are not GPU consumers.
 1. [Preconditions](#preconditions)
 2. [What runs without the GPU](#what-runs-without-the-gpu)
 3. [Verified in the sandbox (context, not entries)](#verified-in-the-sandbox-context-not-entries)
-4. [OBS-V1 Torch-gated artifact-chain tests](#obs-v1-torch-gated-artifact-chain-tests)
-5. [OBS-V2 GPU watchdog samples and NVML context in a real run](#obs-v2-gpu-watchdog-samples-and-nvml-context-in-a-real-run)
-6. [OBS-V3 Default log root, retention, and catalog on /mnt/ai-data](#obs-v3-default-log-root-retention-and-catalog-on-mntai-data)
-7. [OBS-V4 External sinks (tensorboard, offline wandb)](#obs-v4-external-sinks-tensorboard-offline-wandb)
-8. [OBS-V6 Live dashboard against an in-flight run](#obs-v6-live-dashboard-against-an-in-flight-run)
+4. [OBS-V2 GPU watchdog samples and NVML context in a real run](#obs-v2-gpu-watchdog-samples-and-nvml-context-in-a-real-run)
+5. [OBS-V3 Default log root, retention, and catalog on /mnt/ai-data](#obs-v3-default-log-root-retention-and-catalog-on-mntai-data)
+6. [OBS-V4 External sinks (tensorboard, offline wandb)](#obs-v4-external-sinks-tensorboard-offline-wandb)
+7. [OBS-V6 Live dashboard against an in-flight run](#obs-v6-live-dashboard-against-an-in-flight-run)
    1. [Findings that are not this entry's criterion](#findings-that-are-not-this-entrys-criterion)
-9. [OBS-V7 Crash durability on the workstation](#obs-v7-crash-durability-on-the-workstation)
-10. [OBS-V8 Sink overhead at real step rates](#obs-v8-sink-overhead-at-real-step-rates)
-11. [OBS-V10 Retention spares a live flock'd Rust writer on /mnt/ai-data](#obs-v10-retention-spares-a-live-flockd-rust-writer-on-mntai-data)
-12. [OBS-V11 Watchdog alerts.jsonl and the mlflow sink in a real run](#obs-v11-watchdog-alertsjsonl-and-the-mlflow-sink-in-a-real-run)
-13. [Covered by a named gate check (roster, not entries)](#covered-by-a-named-gate-check-roster-not-entries)
-14. [Moved to another tier](#moved-to-another-tier)
-15. [Covered by the rust-harness runbooks](#covered-by-the-rust-harness-runbooks)
-16. [Deferred by design (not entries)](#deferred-by-design-not-entries)
+8. [OBS-V7 Crash durability on the workstation](#obs-v7-crash-durability-on-the-workstation)
+9. [OBS-V8 Sink overhead at real step rates](#obs-v8-sink-overhead-at-real-step-rates)
+10. [OBS-V10 Retention spares a live flock'd Rust writer on /mnt/ai-data](#obs-v10-retention-spares-a-live-flockd-rust-writer-on-mntai-data)
+11. [OBS-V11 Watchdog alerts.jsonl and the mlflow sink in a real run](#obs-v11-watchdog-alertsjsonl-and-the-mlflow-sink-in-a-real-run)
+12. [Covered by a named gate check (roster, not entries)](#covered-by-a-named-gate-check-roster-not-entries)
+13. [Moved to another tier](#moved-to-another-tier)
+14. [Covered by the rust-harness runbooks](#covered-by-the-rust-harness-runbooks)
+15. [Deferred by design (not entries)](#deferred-by-design-not-entries)
 
 <!-- toc:end -->
 
@@ -67,20 +78,18 @@ that train; the report and serve viewers are not GPU consumers.
 One requirement is shared across entries rather than stated in each. It is
 cheap to satisfy and expensive to discover halfway through a run.
 
-**The `verify-small` shards.** OBS-V2, OBS-V6, OBS-V8, and the second half of
-OBS-V3 all train against
-`/mnt/ai-data/training/shards/verify-small`. That directory is not part of
-the repository. It was confirmed present on the workstation 2026-08-14 —
-`shard_000000.bin` at 40,002,422 bytes beside its `manifest.json`, which is
-two bytes per token for the 20,001,211 tokens P0.1 recorded, so the artifact
-is complete rather than partial. Should a reprovisioned volume lose it,
-recreate it with the `make prepare-data` invocation in
-[archive/training-phase0.md](../archive/training-phase0.md) (entry P0.1, the fineweb-edu
-20M-token command). Its absence would be a precondition, not a blocker: one
-command creates it, so these entries stay `PENDING` rather than `BLOCKED`.
+**The reference fine-tune's assets.** OBS-V2, OBS-V4, OBS-V6, OBS-V8,
+OBS-V11 and the second half of OBS-V3 all run
+`training/recipes/reference/sft-qlora-e2b.yaml` for a few steps. That needs
+the staged Gemma 4 E2B base and the prepared dataset the recipe names, which
+are FT.preconditions and FT.smoke-dataset in
+[training/fine-tuning-loop.md](../training/fine-tuning-loop.md). Confirm both
+before a session with `make train-preflight
+CONFIG=training/recipes/reference/sft-qlora-e2b.yaml`. Their absence is a
+precondition, not a blocker: those two entries create them, so these stay
+`PENDING` rather than `BLOCKED`.
 
-Everything else the seven entries name resolves against the tree as of
-2026-08-14: every make target, script, recipe, CLI subcommand, config key,
+Everything else the entries name resolves against the tree: every make target, script, recipe, CLI subcommand, config key,
 and pytest selector.
 
 ## What runs without the GPU
@@ -88,25 +97,20 @@ and pytest selector.
 The entries are not uniform in what they cost, and a session with no GPU slot
 can still close three of them.
 
-- **No GPU, no shards:** OBS-V1, OBS-V4, OBS-V7. The first two are pytest
-  runs whose assertion is that they execute rather than skip — torch must be
-  importable, which is the host-only part. OBS-V7 drives a SIGKILL against a
-  writer and needs only a writable `/mnt/ai-data`. OBS-V1 and OBS-V7 are
-  VERIFIED as of 2026-08-14; OBS-V4 is PENDING, because passing is not by
-  itself the artifact claim its expected signal makes.
+- **No GPU:** OBS-V7. It drives a SIGKILL against a writer and needs only a
+  writable `/mnt/ai-data`; it is VERIFIED as of 2026-08-14.
 - **Partly runnable ahead of a run:** OBS-V3. Its `training runs` listing and
   its `ls` of the log root work immediately; the `report --run` step consumes
   the run OBS-V2 produces, so it comes after OBS-V2 rather than with it.
-- **GPU and shards:** OBS-V2, OBS-V6, OBS-V8, OBS-V11. These train, so the
+- **GPU:** OBS-V2, OBS-V4, OBS-V6, OBS-V8, OBS-V11. These train, so the
   one-GPU-consumer rule applies. OBS-V6 additionally needs a human at a
   browser.
 - **No GPU, real mount:** OBS-V10. It needs a built rust workspace and a
   writable `/mnt/ai-data/logs/harness`, and no GPU slot.
 
-**All three training entries need OBS-V2's two recipe overrides**
-(`tokenizer.path` and `model.scratch.vocab`), for the reason set out there.
-Without them the recipe fails validation against the `verify-small`
-manifest, so as originally written none of the three could ever have run.
+**Every training entry shortens the recipe the same way**: `schedule.total_steps`
+down from 2000, and `schedule.warmup_steps` with it, because validation
+refuses a warmup longer than the run.
 
 ## Verified in the sandbox (context, not entries)
 
@@ -122,88 +126,17 @@ manifest, so as originally written none of the three could ever have run.
 - Real-Chromium checks (`scripts/obs/`): chart creation,
   markers, log filters, the hostile `<!--<script` payload, live extension.
 
-## OBS-V1 Torch-gated artifact-chain tests
-
-Implementation: `tests/training/test_loop.py`, exercising
-`training/runtime/tracking.py`, `common/obs/core.py`,
-`common/obs/catalog.py`.
-
-The two host-gated tests added to `tests/training/test_loop.py` skip in the
-sandbox (no torch). They are the mechanical half of this campaign: a tiny
-CPU train run asserting the metrics artifact, and a subprocess CLI run with
-a 50 ms watchdog interval asserting header identity and the events and
-catalog joins under real thread timing.
-
-Command:
-
-```bash
-uv run --no-sync pytest tests/training/test_loop.py -k "metrics_jsonl or cli_run" -v
-```
-
-Expected signal: both tests pass (not skip). No `[tracking] WARN` lines in
-the output.
-
-Observed:
-
-```
-$ uv run --no-sync pytest tests/training/test_loop.py -k "metrics_jsonl or cli_run" -v
-platform linux -- Python 3.12.11, pytest-9.1.1, pluggy-1.6.0
-collected 7 items / 5 deselected / 2 selected
-
-tests/training/test_loop.py::test_metrics_jsonl_written_with_checkpoint_markers PASSED [ 50%]
-tests/training/test_loop.py::test_cli_run_joins_artifacts_under_real_watchdog_timing PASSED [100%]
-
-[TIER] full: torch present, the whole suite was in scope.
-2 passed, 5 deselected, 14 warnings in 12.02s
-```
-
-Both passed rather than skipped, and the `[TIER] full` line is the suite
-confirming torch was importable — the host-only part of the entry. No
-`[tracking] WARN` lines. The 14 warnings are a `torch.jit.script_method`
-deprecation from torch 2.13.0+cu130, unrelated to tracking.
-
-Status: VERIFIED 2026-08-14
-
 ## OBS-V2 GPU watchdog samples and NVML context in a real run
 
 Implementation: `training/runtime/watchdog.py`, `common/obs/context.py`,
 `training/runtime/tracking.py`.
 
-Command (any tiny GPU-visible run works; the point is the sampler and
-context capture, not the model):
-
-The invocation is below, under the overrides it needs. Read them first: the
-recipe cannot be pointed at `verify-small` without both.
-
-Expected signal: exit 0; every sampler record in `metrics.jsonl` carries
-`gpu_temp_c`, `gpu_power_w`, `gpu_vram_used_gb`, and `disk_free_gb`, all
-present and non-null; `gpu_temp_c` between 20 and 90; `gpu_vram_used_gb`
-between 0 and 32; `disk_free_gb` positive; the `run.context` event carries a
-`gpu` object with a non-empty `name` and a `driver` matching `\d+\.\d+`.
-
-Stated as thresholds rather than as "plausible values" because a reader
-deciding whether an observation passes needs a number, and a field that is
-present but null reads as plausible at a glance.
-
-**The recipe needs two overrides the entry did not originally carry.**
-`tiny-e2e.yaml` pairs `data.source: shards/tiny-e2e` with
-`tokenizer.path: tokenizers/tiny-e2e`, a matched pair the unit tests
-generate in temporary directories rather than artifacts on the workstation.
-Overriding `data.source` to `verify-small` alone fails validation, because
-`_check_tokenizer` cross-checks the recipe's tokenizer hash against the
-shard manifest's. The scratch model's `vocab: 512` must also be raised to
-the tokenizer's, and nothing validates that one — it would have surfaced as
-an out-of-range embedding index once training started. Both are derived
-from the manifest rather than hardcoded:
+Command (a short fine-tune; the point is the sampler and context capture,
+not the model):
 
 ```bash
-TOK=$(.venv/bin/python -c "import json;print(json.load(open('/mnt/ai-data/training/shards/verify-small/manifest.json'))['tokenizer'])")
-VOCAB=$(.venv/bin/python -c "from training.data.prepare import load_tokenizer;print(load_tokenizer('$TOK').vocab_size)")
-uv run --no-sync python -m training train --config training/recipes/reference/tiny-e2e.yaml \
-    data.source=/mnt/ai-data/training/shards/verify-small \
-    tokenizer.path="$TOK" model.scratch.vocab=$VOCAB \
-    run.output_root=/mnt/ai-data/training/verify/obs-run \
-    schedule.total_steps=20 watchdog.enabled=true watchdog.interval_s=1.0
+make train-sft CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
+    ARGS="run.output_root=/mnt/ai-data/training/verify/obs-run schedule.total_steps=20 schedule.warmup_steps=2 watchdog.enabled=true watchdog.interval_s=1.0"
 echo "exit=$?"
 RUN=$(dirname "$(ls -t /mnt/ai-data/training/verify/obs-run/*/*/metrics.jsonl | head -1)")
 grep -h run.context /mnt/ai-data/logs/training/R-*.jsonl | tail -1
@@ -216,60 +149,25 @@ globbing two levels down: `<root>/<recipe>/checkpoints` also matches
 `*/*` and sorts newer than the timestamped directory, so the positional
 glob selects the wrong one.
 
-The last three commands are what the 2026-08-14 block was missing. The
-expected signal is a claim about **every** sampler record in `metrics.jsonl`,
-so the record set has to come out of that file under a command a reader can
-see, and the count has to be printed rather than described. Piping through
-`jq -c` also keeps each record on one line, which is what the file holds:
-the earlier block's pretty-printed `run.context` could not have come from the
-`grep` above it.
+Expected signal: exit 0; every sampler record in `metrics.jsonl` carries
+`gpu_temp_c`, `gpu_power_w`, `gpu_vram_used_gb`, and `disk_free_gb`, all
+present and non-null; `gpu_temp_c` between 20 and 90; `gpu_vram_used_gb`
+between 0 and 32; `disk_free_gb` positive; the `run.context` event carries a
+`gpu` object with a non-empty `name` and a `driver` matching `\d+\.\d+`.
 
-Observed (`TOK=HuggingFaceTB/SmolLM2-135M`, `VOCAB=49152`):
+Stated as thresholds rather than as "plausible values" because a reader
+deciding whether an observation passes needs a number, and a field that is
+present but null reads as plausible at a glance. The expected signal is a
+claim about **every** sampler record, so the record set comes out of the
+file under a command a reader can see, and the count is printed rather than
+described.
+
+Observed:
 
 ```
-[OK] Run complete: step 20, 5,120 tokens seen
-Final loss: 10.371604
-Run directory: /mnt/ai-data/training/verify/obs-run/tiny-e2e/2026-08-14_13-00-49
-
-$ grep -h run.context /mnt/ai-data/logs/training/R-20260814-200046-e1911c.jsonl
-{
-    "event": "run.context",
-    "run_id": "R-20260814-200046-e1911c",
-    "cli": "training", "command": "train",
-    "git_sha": "ecfd232d253cba96ac0871b55818568a91c2e663",
-    "python": "3.12.11",
-    "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
-    "packages": {"torch": "2.13.0+cu130", "transformers": "5.13.1", ...},
-    "gpu": {"name": "NVIDIA GeForce RTX 5090", "driver": "580.173.02"}
-}
-
-sampler records (steps 5 and 17):
-{"gpu_temp_c": 32.0, "gpu_power_w": 38.813, "gpu_vram_used_gb": 1.41717529296875,
- "gpu_sm_clock_mhz": 2595.0, "gpu_throttle_active": 0.0,
- "ram_available_gb": 112.87762832641602, "disk_free_gb": 1622.0664710998535}
-{"gpu_temp_c": 32.0, "gpu_power_w": 68.241, "gpu_vram_used_gb": 1.41717529296875,
- "gpu_sm_clock_mhz": 2542.0, "gpu_throttle_active": 0.0,
- "ram_available_gb": 112.80743026733398, "disk_free_gb": 1622.0664672851562}
 ```
 
-Every threshold holds: `gpu_temp_c` 32.0 in (20, 90); `gpu_vram_used_gb`
-1.417 in (0, 32); `disk_free_gb` positive; all four sampler fields present
-and non-null on both records. The `run.context` `gpu` object carries a
-non-empty name and a driver matching `\d+\.\d+`. NVML is populating both
-paths on real hardware, which is the property this entry exists for.
-
-Two observations the criterion did not ask for. The sampler emits three
-fields beyond the four named here — `gpu_sm_clock_mhz`,
-`gpu_throttle_active` and `ram_available_gb`. And a 1.5-second run against
-a 1.0-second interval yields only two ticks, so this entry confirms the
-sampler works rather than that it samples densely; a longer run would be
-needed for the latter.
-
-Status: PENDING (run 2026-08-14; reopened 2026-08-15 — "exit 0; every
-sampler record in `metrics.jsonl`" is unshown: no `echo "exit=$?"` output was
-pasted, the two sampler records were pasted under a prose heading rather than
-under a command reading `metrics.jsonl`, and no record count was printed, so
-"every" rests on an unbounded sample. The corrected block above prints both.)
+Status: PENDING
 
 ## OBS-V3 Default log root, retention, and catalog on /mnt/ai-data
 
@@ -361,68 +259,55 @@ alongside it.)
 
 ## OBS-V4 External sinks (tensorboard, offline wandb)
 
-Implementation: `tests/training/test_loop.py`, exercising
-`training/runtime/tracking.py`.
+Implementation: `training/runtime/tracking.py`, `training/tune/sft_callbacks.py`.
 
 Command:
 
 ```bash
-uv run --no-sync pytest tests/training/test_loop.py -k tensorboard -v
+make train-sft CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
+    ARGS="run.output_root=/mnt/ai-data/training/verify/obs-sinks schedule.total_steps=20 schedule.warmup_steps=2 tracking.tensorboard=true tracking.wandb=true"
+echo "exit=$?"
+RUN=$(dirname "$(ls -t /mnt/ai-data/training/verify/obs-sinks/*/*/metrics.jsonl | head -1)")
+echo "$RUN"
+ls "$RUN"/tensorboard "$RUN"/wandb
+wc -l < "$RUN/metrics.jsonl"
 ```
 
-Expected signal: the test passes (not skips): a run with
-`tracking.tensorboard=true tracking.wandb=true` leaves
-`tensorboard/events.*` and `wandb/offline-run-*` under the run directory,
-with the jsonl sink unaffected.
+Expected signal: exit 0; the run leaves `tensorboard/events.*` and
+`wandb/offline-run-*` under the run directory, with the jsonl sink
+unaffected (`metrics.jsonl` holds at least one line per step); no
+`[tracking] WARN` line appears, which would mean a sink degraded rather than
+wrote.
 
 Observed:
 
 ```
-$ uv run --no-sync pytest tests/training/test_loop.py -k tensorboard -v
-collected 7 items / 6 deselected / 1 selected
-
-tests/training/test_loop.py::test_tracking_writes_tensorboard_and_offline_wandb PASSED [100%]
-
-[TIER] full: torch present, the whole suite was in scope.
-1 passed, 6 deselected, 20 warnings in 5.38s
 ```
 
-Passed rather than skipped. Both optional sinks are installed on the
-workstation and wrote their artifacts; a missing wandb would have skipped.
-
-Status: PENDING (run 2026-08-14; reopened 2026-08-15 — "leaves
-`tensorboard/events.*` and `wandb/offline-run-*` under the run directory,
-with the jsonl sink unaffected" is unshown: the paste is one green test name,
-which demonstrates that the test ran rather than skipped and nothing about
-the two globs or the third property. Re-run with an `ls -R` of the run
-directory the test writes, or record which assertions in
-`test_tracking_writes_tensorboard_and_offline_wandb` cover each clause.)
+Status: PENDING
 
 ## OBS-V6 Live dashboard against an in-flight run
 
 Implementation: `common/obs/serve.py`, `common/obs/dashboard.py`,
 `training/commands/report.py`.
 
-Start a longer tiny run (several hundred steps), then serve it while it
-trains and watch the page extend.
+Start the reference fine-tune at its full length, then serve it while it
+trains and watch the page extend. Two thousand steps of the reference recipe
+run for long enough that a human reaches the browser while it is still in
+flight; a page that only ever shows a completed run cannot demonstrate live
+extension.
 
 Command:
 
 The run directory does not exist until training has started, so it is
-resolved rather than guessed.
-
-`total_steps` is deliberately far above the 500 an acceptance run would use.
-At roughly 3.5 ms per step this model finishes 500 steps in under two
-seconds — long before a human reaches the browser — and a page that only
-ever shows a completed run cannot demonstrate live extension.
+resolved rather than guessed. The run goes in the background in one terminal
+and the server in the foreground of another; the `sleep` covers the model
+load.
 
 ```bash
-uv run --no-sync python -m training train --config training/recipes/reference/tiny-e2e.yaml \
-    data.source=/mnt/ai-data/training/shards/verify-small \
-    tokenizer.path=HuggingFaceTB/SmolLM2-135M model.scratch.vocab=49152 \
-    run.output_root=/mnt/ai-data/training/verify/obs-live \
-    schedule.total_steps=20000 watchdog.enabled=true &
-sleep 20
+make train-sft CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
+    ARGS="run.output_root=/mnt/ai-data/training/verify/obs-live watchdog.enabled=true" &
+sleep 180
 RUN=$(dirname "$(ls -t /mnt/ai-data/training/verify/obs-live/*/*/metrics.jsonl | head -1)")
 echo "$RUN"
 uv run --no-sync python -m training report --run "$RUN" --serve
@@ -445,44 +330,19 @@ because the property cannot be asserted from a terminal.
 
 Observed:
 
-Run `R-20260815-005434-9ab66c`, `scratch-2L-64d`, 20,000 steps, served at
-`http://127.0.0.1:8010/` and watched in Firefox. Screenshots taken at
-1,600 and 2,000+ steps.
-
-- **Header renders.** `run`, `tier pretrain`, `model scratch-2L-64d`,
-  `recipe 51ff800cf204`, and the full schedule object.
-- **Four charts render**: Loss, Learning rate, Throughput (tokens/s), and
-  Device memory (GB) carrying both `gpu_mem_allocated_gb` and
-  `gpu_vram_used_gb`.
-- **The page extends without a reload.** Two screenshots thirty seconds
-  apart show the x axis grown from ~1,600 to beyond 2,000 steps, on every
-  chart, with the log tail extending alongside.
-- **A zoom survives incoming data.** Dragging a range on the Loss chart
-  pins it; the window stays where it was put while new points continue to
-  arrive outside it. Double-clicking restores full range, and the restored
-  axis extends past where it was when the zoom began — which is the
-  positive evidence that data streamed throughout rather than stalling.
-- **The log tail renders and the filters work.** `cmd.start` (carrying the
-  full argv including both overrides), `run.context` with the RTX 5090
-  block, and `run.dir`.
-
-The last signal, the run finishing while the page stays open without
-errors, was observed as part of the same session.
-
-Status: PENDING (run 2026-08-14; reopened 2026-08-15 — "Ctrl-C on the server
-exits 0" is never addressed anywhere in the block, and the two screenshots
-the zoom and extension evidence rests on are cited with no path and no link,
-so no later auditor can retrieve them. Re-run recording the server's exit
+Status: PENDING (the 2026-08-14 run of this entry watched a run of the
+reference loop; re-run against the fine-tune, recording the server's exit
 status after SIGINT, and commit the screenshots under a stated path or state
 that they were not retained.)
 
 ### Findings that are not this entry's criterion
 
-Three things surfaced that the expected signal does not cover. None
-blocks the entry; all three are real.
+Three things surfaced in the 2026-08-14 session that the expected signal does
+not cover. None blocks the entry; all three are properties of the viewer, not
+of the trainer that fed it.
 
-**Checkpoint markers have no density limit** — filed as KB-69. At
-`interval_steps: 5` over 20,000 steps the Loss chart draws roughly 4,000
+**Checkpoint markers have no density limit** — filed as KB-69. At a
+checkpoint every 5 steps over 20,000 steps the Loss chart draws roughly 4,000
 vertical marker lines and renders as a solid block, hiding the series it
 annotates.
 
@@ -590,35 +450,15 @@ Status: VERIFIED 2026-08-14
 
 ## OBS-V8 Sink overhead at real step rates
 
-Implementation: `training/runtime/tracking.py`, `training/runtime/loop.py`,
+Implementation: `training/runtime/tracking.py`, `training/tune/sft_callbacks.py`,
 `training/recipes/schema.py`.
 
 The jsonl sink is line-buffered (one write per step plus one per sampler
 tick). The sandbox cannot measure its cost at real GPU step rates.
 
 Command (compare two OBS-V2-style runs, `tracking.metrics_jsonl=true`
-versus `false`, same recipe and steps):
-
-```bash
-uv run --no-sync python -m training train --config training/recipes/reference/tiny-e2e.yaml \
-    data.source=/mnt/ai-data/training/shards/verify-small \
-    tokenizer.path=HuggingFaceTB/SmolLM2-135M model.scratch.vocab=49152 \
-    checkpoint.interval_steps=200 \
-    run.output_root=/mnt/ai-data/training/verify/obs-overhead-on \
-    schedule.total_steps=200
-uv run --no-sync python -m training train --config training/recipes/reference/tiny-e2e.yaml \
-    data.source=/mnt/ai-data/training/shards/verify-small \
-    tokenizer.path=HuggingFaceTB/SmolLM2-135M model.scratch.vocab=49152 \
-    checkpoint.interval_steps=200 \
-    run.output_root=/mnt/ai-data/training/verify/obs-overhead-off \
-    schedule.total_steps=200 tracking.metrics_jsonl=false
-```
-
-Run each arm seven times, alternating. Both arms carry OBS-V2's two
-overrides, and `checkpoint.interval_steps=200` so that a single save
-replaces the forty the recipe's `interval_steps: 5` would otherwise make;
-those saves cost about 3.4 s of a 9.9 s run and swamp what is being
-measured. Timings go to a file, because `/usr/bin/time` writes to stderr
+versus `false`, same recipe and steps). Run each arm seven times,
+alternating. Timings go to a file, because `/usr/bin/time` writes to stderr
 and the run's own output has to be discarded:
 
 ```bash
@@ -627,13 +467,8 @@ for i in 1 2 3 4 5 6 7; do
     for arm in on off; do
       if [ "$arm" = off ]; then SINK=false; else SINK=true; fi
       /usr/bin/time -f "$arm run$i %e s" -a -o /tmp/obs-overhead.txt \
-        uv run --no-sync python -m training train \
-          --config training/recipes/reference/tiny-e2e.yaml \
-          data.source=/mnt/ai-data/training/shards/verify-small \
-          tokenizer.path=HuggingFaceTB/SmolLM2-135M model.scratch.vocab=49152 \
-          checkpoint.interval_steps=200 \
-          run.output_root=/mnt/ai-data/training/verify/obs-overhead-$arm \
-          schedule.total_steps=200 tracking.metrics_jsonl=$SINK >/dev/null \
+        make train-sft CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
+          ARGS="run.output_root=/mnt/ai-data/training/verify/obs-overhead-$arm schedule.total_steps=50 schedule.warmup_steps=5 tracking.metrics_jsonl=$SINK" >/dev/null \
         || echo "FAILED $arm run$i" >> /tmp/obs-overhead.txt
     done
   done
@@ -662,57 +497,17 @@ span": with a handful of samples, an arm that happens to land tightly makes
 strict containment nearly unsatisfiable in both directions, and a 10 ms
 excursion on a 10-second run would fail an entry it should pass.
 
-The original criterion here was "mean `step_time_s` differs by under 1%",
-which cannot be evaluated as written. With `tracking.metrics_jsonl=false`
-there is no `metrics.jsonl`, so the two arms would be measured by different
-instruments — a per-step field against a wall-clock division — and that
-methodology gap is plausibly wider than 1%. Two hundred steps of a tiny model
-also vary by more than 1% from clock and thermal noise alone, so a run that
-came in under the threshold would not have shown the sink is cheap. Comparing
-against the noise floor asks the question the entry exists to ask.
+Each run loads the base before it steps, and the load dominates fifty steps,
+so this measures the sink against a process with a large fixed cost. Read the
+result as "below the noise floor of a short fine-tune", and raise
+`schedule.total_steps` if the question is sustained throughput.
 
 Observed:
 
 ```
-$ cat /tmp/obs-overhead.txt
-on run1 7.46 s      off run1 6.43 s
-on run2 6.47 s      off run2 6.49 s
-on run3 6.46 s      off run3 6.48 s
-on run4 6.43 s      off run4 6.39 s
-on run5 6.43 s      off run5 6.43 s
-on run6 6.47 s      off run6 6.45 s
-on run7 6.43 s      off run7 6.44 s
 ```
 
-No `FAILED` lines: all fourteen exited 0.
-
-| arm | median | min-max spread |
-|-----|-------:|---------------:|
-| on  | 6.46 s | 1.03 s |
-| off | 6.44 s | 0.10 s |
-
-The medians differ by 0.02 s against a larger spread of 1.03 s, so the
-criterion holds. It also holds after discarding `on run1` as the cold-start
-outlier it plainly is: the spreads become 0.04 s and 0.10 s, and 0.02 s is
-under both.
-
-**What this does not show.** The entry is titled "at real step rates" and
-this configuration does not reach them. Two hundred steps of a two-layer,
-64-hidden model is about 0.7 s of training inside a 6.45 s process; the rest
-is interpreter startup, CUDA initialization and one checkpoint save. The
-honest conclusion is that the sink's cost is below the noise floor of a
-process dominated by fixed costs — not that it is cheap during sustained
-training on a real model. Re-run this against a Phase 1 recipe when one
-exists; until then, do not cite this entry as evidence about production
-throughput.
-
-Status: PENDING (run 2026-08-14; reopened 2026-08-15 — the pasted `cat
-/tmp/obs-overhead.txt` cannot be that file's contents: the harness appends
-one line per run, fourteen lines in execution order, and the paste is seven
-two-column rows grouped by arm, so it was reformatted by hand and the
-execution order and any `FAILED` line placement are no longer recoverable.
-The medians and spreads above are derived from it and inherit the doubt.
-Re-run the loop above and paste the file unedited.)
+Status: PENDING (paste the file unedited: fourteen lines in execution order.)
 
 ## OBS-V10 Retention spares a live flock'd Rust writer on /mnt/ai-data
 
@@ -784,18 +579,15 @@ sink is exercised only when a run actually logs metrics.
 
 Command:
 
-Uses OBS-V2's two recipe overrides, for the reason set out there. The
-threshold override is what makes the alert fire deterministically — a
-`gpu_temp_c` ceiling below room temperature trips on the first sampler tick
-rather than waiting for a hot GPU.
+The threshold override is what makes the alert fire deterministically: a
+`gpu_temp_limit_c` below room temperature trips on the first sampler tick
+rather than waiting for a hot GPU. The limit alerts at once and aborts only
+when the excursion is sustained for `watchdog.sustain_s`, which is raised
+past the length of the run so that the run finishes.
 
 ```bash
-uv run --no-sync python -m training train --config training/recipes/reference/tiny-e2e.yaml \
-    data.source=/mnt/ai-data/training/shards/verify-small \
-    tokenizer.path=HuggingFaceTB/SmolLM2-135M model.scratch.vocab=49152 \
-    run.output_root=/mnt/ai-data/training/verify/obs-alerts \
-    schedule.total_steps=200 watchdog.enabled=true watchdog.interval_s=1.0 \
-    watchdog.signals.gpu_temp_c.max=1 tracking.mlflow=true
+make train-sft CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
+    ARGS="run.output_root=/mnt/ai-data/training/verify/obs-alerts schedule.total_steps=20 schedule.warmup_steps=2 watchdog.enabled=true watchdog.interval_s=1.0 watchdog.gpu_temp_limit_c=1 watchdog.sustain_s=100000 tracking.mlflow=true"
 echo "exit=$?"
 RUN=$(dirname "$(ls -t /mnt/ai-data/training/verify/obs-alerts/*/*/metrics.jsonl | head -1)")
 echo "$RUN"
@@ -803,11 +595,6 @@ cat "$RUN/alerts.jsonl"
 wc -l < "$RUN/alerts.jsonl"
 find "$RUN/mlruns" -maxdepth 4 | head -20
 ```
-
-Confirm the two override keys against `training/recipes/schema.py` before
-running: if the watchdog threshold key or `tracking.mlflow` is spelled
-differently the run fails validation, which is a precondition failure and not
-a result.
 
 Expected signal: exit 0; `alerts.jsonl` exists under the run directory with at
 least one record, each a single JSON object carrying the signal name, its

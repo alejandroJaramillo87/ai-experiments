@@ -80,26 +80,10 @@ Later phases assume the phases before them passed.
    SFT with resume, the
    merged HF export loaded by the harness, the evaluators, the null and taboo
    organisms, and capture, probe and steering
-   on the organism. The training set
-   was reorganised by capability on 2026-09-18; the three phase runbooks it
-   replaced are frozen under [archive/](archive/) (`training-phase0.md`,
-   `training-phase1.md`, `training-phase2.md`), and their four verified
-   entries are the substrate facts FT.preconditions cites. The training tier's
-   progression is three rungs, and this runbook is the first: fine-tuning,
-   then continual pretraining (the full-scale data pipeline, mixtures, WSD
-   schedules, the replay buffer, optimizer offload), then training from
-   scratch (the D6 reference loop on the `pretrain-150m` and `pretrain-1b`
-   recipes). The from-scratch runbook opened and closed on 2026-09-19 with the
-   Phase 0 acceptance checks the frozen phase-0 record left pending (the
-   reference loop end to end, D9 staging, prefetch, affinity and the lock,
-   and the D10 watchdog paths); it is
-   [archive/from-scratch-loop.md](archive/from-scratch-loop.md), and its
-   hardware mirror runs in the `hw_full` tier. The continual-pretraining
-   runbook is not yet written, because a runbook with zero entries is a lie
-   to the counts gate; it is created
-   under `training/` beside these with its first runnable entry. A
-   distillation runbook existed for part of 2026-09-18 and left with the
-   feature the same day.
+   on the organism. This is the training tier's one runbook, because
+   supervised fine-tuning is the one thing the tier does. The Phase 1 runbook
+   it replaced when the set was reorganised by capability on 2026-09-18 is
+   frozen as [archive/training-phase1.md](archive/training-phase1.md).
 2. [interp/interp.md](interp/interp.md) — the interpretability tier: workbench,
    write-back path (W1-W4: control vectors, probe capture, monitor and export,
    the served-request log), and organisms. The probe surface is also fed by the
@@ -141,7 +125,7 @@ Also outside the numbered order: [hardware/hardware-stress.md](hardware/hardware
 one-time firmware stability soak for the BIOS undervolt profile. It is
 independent of the software phases and may run any time its own
 preconditions are met (no other GPU consumer active), but it must be
-VERIFIED before the first long training run (the continual-pretraining loop onward).
+VERIFIED before the first long training run.
 
 ## Session-start gate
 
@@ -155,7 +139,7 @@ uv run --no-sync pytest -m hw_smoke tests/hardware/
 Per phase, and after any environment change (driver, image, or lockfile),
 run the full tier. Both lines carry `--no-sync`: a plain `uv run` resyncs the
 default groups first, and on a host without a prebuilt `flash-attn` wheel that
-is a source build on every core (the from-scratch runbook's FS.3 attempt):
+is a source build on every core:
 
 ```bash
 uv run --no-sync pytest -m hw_full tests/hardware/

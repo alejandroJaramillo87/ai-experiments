@@ -49,7 +49,7 @@ class TestSftValidation:
 
     def test_backend_must_be_known(self):
         with pytest.raises(RecipeValidationError, match="sft.backend"):
-            validate(sft_recipe(["sft.backend=deepspeed"]))
+            validate(sft_recipe(["sft.backend=unknown"]))
 
     def test_eval_steps_must_be_non_negative(self):
         with pytest.raises(RecipeValidationError, match="sft.eval_steps"):
@@ -100,8 +100,8 @@ class TestBuildDataset:
         assert holdout_packed == holdout
 
     def test_refuses_a_base_with_another_tokenizer(self, prepared, tokenizer_dir):
-        # tokenizer_dir is the D2 conftest tokenizer, trained on another corpus
-        from training.data.shards import TokenizerMismatchError
+        # tokenizer_dir is the conftest tokenizer, trained on another corpus
+        from training.data.sft import TokenizerMismatchError
 
         dataset, _ = prepared
         recipe = sft_recipe([f"sft.dataset={dataset}", f"model.hf.id={tokenizer_dir}"])
@@ -205,10 +205,10 @@ class TestSftConfigKwargs:
         )
         assert disabled["eval_strategy"] == "no"
 
-    def test_cpu_adam_has_no_trl_mapping(self):
-        with pytest.raises(SftPreflightError, match="cpu_adam"):
+    def test_optimizer_without_a_trl_mapping_is_refused(self):
+        with pytest.raises(SftPreflightError, match="'sgd' has no TRL mapping"):
             sft_config_kwargs(
-                sft_recipe(["optimizer.name=cpu_adam"]), "/ckpt", has_holdout=False
+                sft_recipe(["optimizer.name=sgd"]), "/ckpt", has_holdout=False
             )
 
 

@@ -13,7 +13,7 @@ says how far along it is. The phase-ordered runbooks it replaced on 2026-09-18 a
 
 | Document | Covers |
 |----------|--------|
-| [fine-tuning-loop.md](fine-tuning-loop.md) | Host verification of the fine-tuning loop, the first rung of the training tier: train a Gemma 4 E2B with a known change, then recover it through the rust harness and the interp tier. |
+| [fine-tuning-loop.md](fine-tuning-loop.md) | Host verification of the fine-tuning loop, which is the training tier: train a Gemma 4 E2B with a known change, then recover it through the rust harness and the interp tier. |
 
 <!-- inventory:pages:end -->
 

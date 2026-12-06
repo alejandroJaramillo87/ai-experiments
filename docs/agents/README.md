@@ -82,7 +82,7 @@ Rendered from `.claude/skills/`, the one location both tools read.
 | `benchmarking` | The reproducible benchmark protocol for this workstation — which entry points to run, warm-up policy, how results are recorded and compared, and what counts as a regression. |
 | `bug-bash` | The method contract for a quality campaign — the phase ladder, the standing dimension list, the severity rubric, what counts as a confirmed finding, and the batch-and-push cadence. |
 | `docker-debug` | Container debugging runbook for this inference stack — per-service healthcheck endpoints, common CUDA/driver failure signatures, log locations, and the safe restart procedure. |
-| `training-runs` | How to launch, resume, and serve model training runs on this stack — checkpoint layout, stepping a recipe on the GPU, and the train-and-serve round trip. |
+| `training-runs` | How to launch, resume, export, and serve supervised fine-tuning runs on this stack — validating and preflighting a recipe, stepping it on the GPU, checkpoint layout, and the train-and-serve round trip. |
 | `verify-host` | The handshake for verifying anything that needs the workstation — how to state acceptance criteria before running, hand the human an exact command block, and record the reported output as evidence. |
 
 <!-- inventory:skills:end -->

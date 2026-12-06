@@ -218,9 +218,7 @@ def test_spec_from_recipe_hf_maps_through_autoconfig(monkeypatch):
     transformers_stub.AutoConfig = AutoConfig
     monkeypatch.setitem(sys.modules, "transformers", transformers_stub)
 
-    recipe = OmegaConf.create(
-        {"model": {"scratch": None, "hf": {"id": "org/tiny", "revision": "r7"}}}
-    )
+    recipe = OmegaConf.create({"model": {"hf": {"id": "org/tiny", "revision": "r7"}}})
     spec = spec_from_recipe(recipe)
 
     assert seen["id"] == "org/tiny"
@@ -232,11 +230,9 @@ def test_spec_from_recipe_hf_maps_through_autoconfig(monkeypatch):
     assert spec.param_count() == TINY_PARAMS
 
 
-def test_spec_from_recipe_requires_scratch_or_hf():
-    recipe = OmegaConf.create({"model": {"scratch": None, "hf": None}})
-    with pytest.raises(
-        UnknownArchitectureError, match="neither model.scratch nor model.hf"
-    ):
+def test_spec_from_recipe_requires_hf():
+    recipe = OmegaConf.create({"model": {"hf": None}})
+    with pytest.raises(UnknownArchitectureError, match="no model.hf set"):
         spec_from_recipe(recipe)
 
 

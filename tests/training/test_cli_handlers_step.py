@@ -10,21 +10,20 @@ write_record stay real.
 from __future__ import annotations
 
 import json
-import os
 import sys
 import types
 
 import pytest
-from support import REFERENCE_DIR, TINY_RECIPE
+from support import SFT_RECIPE
 
 from training import cli
 from training.commands.train_step import StepRecord
 
 GIB = 1 << 30
 
-# tiny-e2e scratch model: 2 layers, hidden 64, vocab 512 -> the analytic
-# param count pinned by tests/training/test_architecture.py.
-TINY_PARAMS = 155_968
+# An opaque count: the handler only compares the model's figure with the
+# analytic one, so any value serves as the matching default.
+PARAMS = 155_968
 
 
 def run_cli(argv: list[str]) -> int:
@@ -35,12 +34,12 @@ def run_cli(argv: list[str]) -> int:
 def make_record(**overrides) -> StepRecord:
     """A real StepRecord with passing defaults: analytic matches the model."""
     fields = {
-        "recipe_run_name": "tiny-e2e",
+        "recipe_run_name": "sft-qlora-e2b",
         "steps": 5,
-        "model_param_count": TINY_PARAMS,
-        "analytic_param_count": TINY_PARAMS,
-        "model_trainable_params": TINY_PARAMS,
-        "analytic_trainable_params": TINY_PARAMS,
+        "model_param_count": PARAMS,
+        "analytic_param_count": PARAMS,
+        "model_trainable_params": PARAMS,
+        "analytic_trainable_params": PARAMS,
         "static_measured": int(1.5 * GIB),
         "measured_allocated": int(2.1 * GIB),
         "measured_reserved": int(2.5 * GIB),
@@ -65,13 +64,11 @@ def patch_step(monkeypatch, record=None, error=None):
 class TestStep:
     def test_reports_the_figures_and_exits_zero(self, capsys, monkeypatch):
         patch_step(monkeypatch, record=make_record())
-        rc = run_cli(["step", "--config", TINY_RECIPE])
+        rc = run_cli(["step", "--config", SFT_RECIPE])
         out = capsys.readouterr().err
         assert rc == 0
-        assert "[RUN] Stepping tiny-e2e: 5 steps on cuda:0" in out
-        assert (
-            f"[OK] Parameter count: {TINY_PARAMS:,} (analytic matches model)"
-        ) in out
+        assert "[RUN] Stepping sft-qlora-e2b: 5 steps on cuda:0" in out
+        assert (f"[OK] Parameter count: {PARAMS:,} (analytic matches model)") in out
         assert "Resident after build:   1.50 GB" in out
         assert "Peak allocated:         2.10 GB" in out
         assert "Peak reserved:          2.50 GB" in out
@@ -87,24 +84,23 @@ class TestStep:
         patch_step(monkeypatch, record=record)
         out_path = str(tmp_path / "records" / "step.json")
         rc = run_cli(
-            ["step", "--config", TINY_RECIPE, "--steps", "3", "--out", out_path]
+            ["step", "--config", SFT_RECIPE, "--steps", "3", "--out", out_path]
         )
         out = capsys.readouterr().err
         assert rc == 0
-        assert "[RUN] Stepping tiny-e2e: 3 steps on cuda:0" in out
+        assert "[RUN] Stepping sft-qlora-e2b: 3 steps on cuda:0" in out
         assert f"[OK] Step record written: {out_path}" in out
         # The real write_record ran: the file round-trips the record.
         with open(out_path) as f:
             assert json.load(f) == record.as_dict()
 
     def test_param_count_drift_warns_but_still_passes(self, capsys, monkeypatch):
-        patch_step(monkeypatch, record=make_record(model_param_count=TINY_PARAMS + 2))
-        rc = run_cli(["step", "--config", TINY_RECIPE])
+        patch_step(monkeypatch, record=make_record(model_param_count=PARAMS + 2))
+        rc = run_cli(["step", "--config", SFT_RECIPE])
         out = capsys.readouterr().err
         assert rc == 0
         assert (
-            f"[WARN] Parameter count drift: model {TINY_PARAMS + 2:,} "
-            f"vs analytic {TINY_PARAMS:,}"
+            f"[WARN] Parameter count drift: model {PARAMS + 2:,} vs analytic {PARAMS:,}"
         ) in out
         assert (
             "Solution: align the param formulas in training/models/architecture.py"
@@ -117,7 +113,7 @@ class TestStep:
             model_trainable_params=1_234, analytic_trainable_params=1_200
         )
         patch_step(monkeypatch, record=record)
-        rc = run_cli(["step", "--config", TINY_RECIPE])
+        rc = run_cli(["step", "--config", SFT_RECIPE])
         out = capsys.readouterr().err
         assert rc == 0
         assert "[WARN] Trainable count drift: model 1,234 vs analytic 1,200" in out
@@ -125,7 +121,7 @@ class TestStep:
 
     def test_runtime_error_from_loop_is_styled_failure(self, capsys, monkeypatch):
         patch_step(monkeypatch, error=RuntimeError("no CUDA device visible"))
-        rc = run_cli(["step", "--config", TINY_RECIPE])
+        rc = run_cli(["step", "--config", SFT_RECIPE])
         out = capsys.readouterr().err
         assert rc == 1
         assert "[ERROR] Step failed: no CUDA device visible" in out
@@ -146,7 +142,7 @@ class TestStep:
             total=int(31.36 * GIB),
         )
         patch_step(monkeypatch, error=error)
-        rc = run_cli(["step", "--config", TINY_RECIPE])
+        rc = run_cli(["step", "--config", SFT_RECIPE])
         out = capsys.readouterr().err
         assert rc == 1
         assert (
@@ -168,7 +164,7 @@ class TestStep:
             torch = None  # type: ignore[assignment]
         if torch is not None:
             monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
-        rc = run_cli(["step", "--config", TINY_RECIPE])
+        rc = run_cli(["step", "--config", SFT_RECIPE])
         out = capsys.readouterr().err
         assert rc == 1
         assert "[ERROR] Step failed:" in out
@@ -182,7 +178,7 @@ class TestStep:
         assert "[RUN] Stepping" not in out
 
     def test_invalid_override_is_styled_validation_error(self, capsys):
-        rc = run_cli(["step", "--config", TINY_RECIPE, "data.micro_batch=0"])
+        rc = run_cli(["step", "--config", SFT_RECIPE, "data.micro_batch=0"])
         out = capsys.readouterr().err
         assert rc == 1
         assert "[ERROR] Recipe validation failed:" in out
@@ -191,49 +187,20 @@ class TestStep:
     def test_json_mode_emits_only_the_record(self, capsys, monkeypatch):
         record = make_record()
         patch_step(monkeypatch, record=record)
-        rc = run_cli(["step", "--config", TINY_RECIPE, "--json"])
+        rc = run_cli(["step", "--config", SFT_RECIPE, "--json"])
         captured = capsys.readouterr()
         assert rc == 0
         assert json.loads(captured.out) == record.as_dict()
 
-    def test_unsupported_recipe_is_refused_without_workstation_hint(
-        self, capsys, monkeypatch
-    ):
-        from training.commands.train_step import StepUnsupported
-
-        patch_step(
-            monkeypatch, error=StepUnsupported("memory.offload=zero_offload cannot")
-        )
-        rc = run_cli(["step", "--config", TINY_RECIPE])
-        out = capsys.readouterr().err
-        assert rc == 1
-        assert "[ERROR] Step unsupported:" in out
-        assert "Solution: run on the workstation" not in out
-
     def test_memfit_and_calibrate_verbs_are_gone(self):
         for verb in ("memfit", "calibrate"):
             with pytest.raises(SystemExit) as exc:
-                run_cli([verb, "--config", TINY_RECIPE])
+                run_cli([verb, "--config", SFT_RECIPE])
             assert exc.value.code == 2
 
 
 class TestStepSupport:
-    """_check_supported and _build_step_model (KB-03), stubs only."""
-
-    def test_zero_offload_recipe_is_refused(self):
-        from training.commands.train_step import StepUnsupported, _check_supported
-        from training.recipes.loader import load_recipe
-
-        recipe = load_recipe(os.path.join(REFERENCE_DIR, "continual-gemma4-e2b.yaml"))
-        with pytest.raises(StepUnsupported, match="zero_offload"):
-            _check_supported(recipe)
-
-    def test_scratch_and_plain_sft_recipes_are_supported(self):
-        from training.commands.train_step import _check_supported
-        from training.recipes.loader import load_recipe
-
-        _check_supported(load_recipe(TINY_RECIPE))
-        _check_supported(load_recipe(os.path.join(REFERENCE_DIR, "sft-qlora-e2b.yaml")))
+    """_build_step_model (KB-03), stubs only."""
 
     def test_builder_wraps_peft_only_when_enabled(self, monkeypatch):
         from training.commands import train_step as step_mod
@@ -268,7 +235,7 @@ class TestStepSupport:
         )
         monkeypatch.setitem(sys.modules, "training.models.peft_utils", fake_peft)
 
-        qlora = load_recipe(os.path.join(REFERENCE_DIR, "sft-qlora-e2b.yaml"))
+        qlora = load_recipe(SFT_RECIPE)
         assert step_mod._build_step_model(qlora) is wrapped
         # The wrap receives the recipe's checkpointing flag (KB-85), and the
         # wrapped model, not the base, is put in training mode (KB-89).
@@ -280,6 +247,8 @@ class TestStepSupport:
         }
 
         calls.clear()
-        scratch = load_recipe(TINY_RECIPE)
-        assert step_mod._build_step_model(scratch) is base
+        full = load_recipe(
+            SFT_RECIPE, ["peft.enabled=false", "peft.quantize_base=none"]
+        )
+        assert step_mod._build_step_model(full) is base
         assert calls == {"trained": [base]}

@@ -11,18 +11,18 @@ from training.runtime.lock import TrainLockError, read_lock, run_lock
 
 def test_acquire_writes_and_release_removes(tmp_path):
     path = str(tmp_path / ".train.lock")
-    with run_lock("tiny-e2e", path=path) as held:
+    with run_lock("sft-qlora-e2b", path=path) as held:
         assert held == path
         contents = read_lock(path)
         assert contents["pid"] == os.getpid()
-        assert contents["run"] == "tiny-e2e"
+        assert contents["run"] == "sft-qlora-e2b"
     assert not os.path.exists(path)
 
 
 def test_release_happens_on_exception(tmp_path):
     path = str(tmp_path / ".train.lock")
     with pytest.raises(RuntimeError, match="boom"):
-        with run_lock("tiny-e2e", path=path):
+        with run_lock("sft-qlora-e2b", path=path):
             raise RuntimeError("boom")
     assert not os.path.exists(path)
 
@@ -83,7 +83,7 @@ def test_failed_body_write_removes_lock(tmp_path, monkeypatch):
 
     monkeypatch.setattr("training.runtime.lock.json.dump", explode)
     with pytest.raises(OSError, match="disk full"):
-        with run_lock("tiny-e2e", path=path):
+        with run_lock("sft-qlora-e2b", path=path):
             pass
     assert not os.path.exists(path)
 

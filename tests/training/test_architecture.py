@@ -1,6 +1,5 @@
 """training/models/architecture.py: the parameter accounting pinned for a
-hand-computed tiny config, the reference-recipe counts against the published
-source architectures, the Gemma 4 counts against the exact figures in
+hand-computed tiny spec, the Gemma 4 counts against the exact figures in
 docs/training/base/gemma-4-training.md, the HF config mapping, and the adapter
 counts. CPU-only, no GPU required."""
 
@@ -8,27 +7,25 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
-from support import REFERENCE_DIR, REPO_ROOT, reference_recipe
+from support import REPO_ROOT, reference_recipe
 
 from training.models.architecture import (
     ArchitectureSpec,
     UnknownArchitectureError,
     adapter_param_count,
     extra_params_from_checkpoint,
-    host_ram_bytes,
-    rounded_ffn,
     safetensors_header,
     spec_from_hf_config,
     spec_from_recipe,
     trainable_param_count,
 )
-from training.recipes import load_recipe
 
-# Hand-computed tiny config: layers=2, hidden=64, heads=4, kv_heads=2,
-# ffn_mult=2.0 (-> ffn 128), vocab=256, tied embeddings.
+# Hand-computed tiny spec: layers=2, hidden=64, heads=4, kv_heads=2,
+# ffn=128, vocab=256, tied embeddings.
 #   kv_dim = 64 * 2 / 4 = 32
 #   attention/layer = 2*64*64 + 2*64*32          = 12,288
 #   mlp/layer       = 3*64*128                   = 24,576
@@ -36,76 +33,33 @@ from training.recipes import load_recipe
 #   embeddings + final norm = 256*64 + 64        = 16,448
 #   total = 16,448 + 2*(12,288+24,576+128)       = 90,432
 TINY_PARAMS = 90_432
-TINY_OVERRIDES = [
-    "model.scratch.layers=2",
-    "model.scratch.hidden=64",
-    "model.scratch.heads=4",
-    "model.scratch.kv_heads=2",
-    "model.scratch.ffn_mult=2.0",
-    "model.scratch.vocab=256",
-    "data.seq_len=16",
-    "data.micro_batch=2",
-]
-
-
-@pytest.fixture()
-def tiny_recipe():
-    return reference_recipe("tiny-e2e.yaml", TINY_OVERRIDES)
+TINY_SPEC = ArchitectureSpec(
+    layers=2,
+    hidden=64,
+    heads=4,
+    kv_heads=2,
+    ffn=128,
+    vocab=256,
+    tie_embeddings=True,
+)
 
 
 def load_reference(name: str, overrides=()):
     return reference_recipe(name, list(overrides))
 
 
-class TestFfnRounding:
-    """Resolved design decision 3: pinned against the source architectures."""
-
-    def test_smollm2_135m_intermediate(self):
-        assert rounded_ffn(2.67, 576) == 1536
-
-    def test_llama32_1b_intermediate(self):
-        assert rounded_ffn(4.0, 2048) == 8192
-
-
 class TestParamCount:
-    def test_tiny_hand_computed(self, tiny_recipe):
-        assert spec_from_recipe(tiny_recipe).param_count() == TINY_PARAMS
+    def test_tiny_hand_computed(self):
+        assert TINY_SPEC.param_count() == TINY_PARAMS
 
-    def test_pretrain_150m(self):
-        # Scaled Gemma 4 block: 16 layers at hidden 384 over the 262144-entry
-        # tied table, which is 100.7M of the total on its own.
-        spec = spec_from_recipe(load_reference("pretrain-150m.yaml"))
-        assert spec.param_count() == 134_295_936
-
-    def test_pretrain_1b(self):
-        spec = spec_from_recipe(load_reference("pretrain-1b.yaml"))
-        assert spec.param_count() == 1_007_869_440
-
-    def test_untied_embeddings_add_lm_head(self, tiny_recipe):
-        tied = spec_from_recipe(tiny_recipe)
-        untied = ArchitectureSpec(
-            layers=tied.layers,
-            hidden=tied.hidden,
-            heads=tied.heads,
-            kv_heads=tied.kv_heads,
-            ffn=tied.ffn,
-            vocab=tied.vocab,
-            tie_embeddings=False,
-        )
+    def test_untied_embeddings_add_lm_head(self):
+        untied = replace(TINY_SPEC, tie_embeddings=False)
         assert untied.param_count() == TINY_PARAMS + 256 * 64
 
-
-class TestHostRam:
-    def test_offload_moves_optimizer_state_to_host_ram(self):
-        recipe = reference_recipe(
-            "tiny-e2e.yaml",
-            TINY_OVERRIDES + ["memory.offload=zero_offload", "optimizer.name=cpu_adam"],
-        )
-        spec = spec_from_recipe(recipe)
-        assert host_ram_bytes(spec, recipe) == 16 * TINY_PARAMS
-
-    def test_no_offload_no_host_ram(self, tiny_recipe):
-        assert host_ram_bytes(spec_from_recipe(tiny_recipe), tiny_recipe) == 0
+    def test_recipe_without_a_base_cannot_be_resolved(self):
+        recipe = load_reference("sft-qlora-e2b.yaml", ["model.hf=null"])
+        with pytest.raises(UnknownArchitectureError, match="model.hf"):
+            spec_from_recipe(recipe)
 
 
 class TestHFConfigMapping:
@@ -262,8 +216,6 @@ class TestGemma4Accounting:
         assert extra_params_from_checkpoint(str(tmp_path / "absent")) == 0
 
     def test_extra_params_count_as_frozen_weights_only(self):
-        from dataclasses import replace
-
         recipe = load_reference("sft-qlora-e2b.yaml")
         base = spec_from_hf_config(contract_hf_config("E2B"))
         with_towers = replace(base, extra_params=475_729_088)
@@ -370,7 +322,7 @@ class TestGemma4Accounting:
 
 
 class TestPeftCounts:
-    """F2: adapter param counts, hand-computed on the tiny config. rank=16
+    """F2: adapter param counts, hand-computed on the tiny spec. rank=16
     over the seven Llama-lineage modules:
       q/o: 16*(64+64)=2048 each; k/v: 16*(64+32)=1536 each;
       gate/up: 16*(64+128)=3072 each; down: 16*(128+64)=3072
@@ -381,28 +333,24 @@ class TestPeftCounts:
     LINEAR_PARAMS = 73_728
 
     def qlora_recipe(self, extra=()):
-        return load_recipe(
-            os.path.join(REFERENCE_DIR, "tiny-e2e.yaml"),
-            TINY_OVERRIDES
-            + ["peft.enabled=true", "peft.rank=16", "peft.quantize_base=nf4"]
+        return load_reference(
+            "sft-qlora-e2b.yaml",
+            ["peft.enabled=true", "peft.rank=16", "peft.quantize_base=nf4"]
             + list(extra),
         )
 
     def test_adapter_param_count(self):
         recipe = self.qlora_recipe()
-        spec = spec_from_recipe(recipe)
-        assert adapter_param_count(spec, recipe) == self.ADAPTER_PARAMS
-        assert trainable_param_count(spec, recipe) == self.ADAPTER_PARAMS
+        assert adapter_param_count(TINY_SPEC, recipe) == self.ADAPTER_PARAMS
+        assert trainable_param_count(TINY_SPEC, recipe) == self.ADAPTER_PARAMS
 
     def test_linear_param_count(self):
-        spec = spec_from_recipe(self.qlora_recipe())
-        assert spec.linear_param_count() == self.LINEAR_PARAMS
+        assert TINY_SPEC.linear_param_count() == self.LINEAR_PARAMS
 
     def test_unknown_target_module_fails(self):
         recipe = self.qlora_recipe(["peft.target_modules=[qkv_proj]"])
-        spec = spec_from_recipe(recipe)
         with pytest.raises(UnknownArchitectureError, match="qkv_proj"):
-            adapter_param_count(spec, recipe)
+            adapter_param_count(TINY_SPEC, recipe)
 
     # Rank-16 LoRA over the seven modules, per layer on what the modeling
     # code builds (KB-90). E2B, hidden 1536, ffn 6144, 8 heads, 1 KV head:
@@ -434,12 +382,12 @@ class TestPeftCounts:
         e4b = spec_from_hf_config(contract_hf_config("E4B"))
         assert e4b.is_kv_shared_layer(24) and e4b.layer_ffn(24) == 10240
 
-    def test_scratch_llama_has_one_width_everywhere(self):
-        spec = spec_from_recipe(self.qlora_recipe())
+    def test_hand_built_spec_has_one_width_everywhere(self):
+        spec = TINY_SPEC
         assert spec.full_attention_indices == ()
         assert not spec.is_kv_shared_layer(1)
         assert spec.layer_q_dim(1) == spec.q_dim and spec.layer_ffn(1) == spec.ffn
 
-    def test_peft_disabled_trains_every_parameter(self, tiny_recipe):
-        spec = spec_from_recipe(tiny_recipe)
-        assert trainable_param_count(spec, tiny_recipe) == TINY_PARAMS
+    def test_peft_disabled_trains_every_parameter(self):
+        recipe = self.qlora_recipe(["peft.enabled=false"])
+        assert trainable_param_count(TINY_SPEC, recipe) == TINY_PARAMS
