@@ -16,8 +16,27 @@ use runtime::sampler::{Sampler, SamplingParams};
 use runtime::session::Session;
 use runtime::tokenizer::Tokenizer;
 
-use crate::agent::Generator;
 use crate::alignment::Alignment;
+
+/// The text-level seam every mode generates through: a rendered prompt in,
+/// the model's reply out. Scripted implementations stand in for the runtime
+/// in tests of the chat loop and compaction.
+pub trait Generator {
+    fn complete(&mut self, prompt: &str) -> Result<String>;
+
+    /// Token count of `text` under the generator's tokenizer. The default is
+    /// a crude bytes-per-token heuristic so scripted test generators need no
+    /// tokenizer; the real generator overrides it with an exact encode.
+    fn count_tokens(&mut self, text: &str) -> Result<usize> {
+        Ok(text.len() / 4)
+    }
+
+    /// The context budget in tokens, when the generator has one. `None`
+    /// disables threshold-triggered compaction (scripted test generators).
+    fn context_budget(&self) -> Option<usize> {
+        None
+    }
+}
 
 pub struct SessionGenerator {
     session: Session,

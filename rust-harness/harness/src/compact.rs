@@ -16,7 +16,7 @@
 
 use anyhow::{Context, Result};
 
-use crate::agent::Generator;
+use crate::generator::Generator;
 use crate::template::{render_entry, MODEL_TURN_OPEN};
 use crate::transcript::{Entry, Role, Transcript};
 

@@ -6,7 +6,8 @@
  * the path the real backend slots into; only the forward pass is scripted.
  */
 
-use harness::agent::{Agent, Generator};
+use harness::agent::Agent;
+use harness::generator::Generator;
 use harness::generator::SessionGenerator;
 use harness::permissions::Permissions;
 use harness::template::{render_entry, MODEL_TURN_OPEN};

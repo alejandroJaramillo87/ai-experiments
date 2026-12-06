@@ -9,7 +9,8 @@
 
 use std::collections::VecDeque;
 
-use harness::agent::{Agent, Generator};
+use harness::agent::Agent;
+use harness::generator::Generator;
 use harness::permissions::Permissions;
 use harness::transcript::{Role, Transcript};
 

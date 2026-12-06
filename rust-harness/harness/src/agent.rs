@@ -11,6 +11,7 @@ use std::path::PathBuf;
 
 use anyhow::{bail, Result};
 
+use crate::generator::Generator;
 use crate::permissions::{Decision, Permissions};
 use crate::template::{render_entry, MODEL_TURN_OPEN};
 use crate::tools::ToolCall;
@@ -30,23 +31,6 @@ pub struct TurnBudgetExhausted {
 impl std::fmt::Display for TurnBudgetExhausted {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "no final answer within {} turns", self.turns)
-    }
-}
-
-pub trait Generator {
-    fn complete(&mut self, prompt: &str) -> Result<String>;
-
-    /// Token count of `text` under the generator's tokenizer. The default is
-    /// a crude bytes-per-token heuristic so scripted test generators need no
-    /// tokenizer; the real generator overrides it with an exact encode.
-    fn count_tokens(&mut self, text: &str) -> Result<usize> {
-        Ok(text.len() / 4)
-    }
-
-    /// The context budget in tokens, when the generator has one. `None`
-    /// disables threshold-triggered compaction (scripted test generators).
-    fn context_budget(&self) -> Option<usize> {
-        None
     }
 }
 

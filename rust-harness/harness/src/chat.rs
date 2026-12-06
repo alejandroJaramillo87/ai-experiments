@@ -13,7 +13,7 @@ use std::io::{BufRead, Write};
 
 use anyhow::{Context, Result};
 
-use crate::agent::Generator;
+use crate::generator::Generator;
 use crate::template::{self, render_entry, MODEL_TURN_OPEN, TURN_CLOSE};
 use crate::transcript::{Entry, Role, Transcript};
 
