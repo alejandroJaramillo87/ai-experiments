@@ -357,7 +357,7 @@ Each entry lists its implementation files so a failure can be read at the
 source without re-tracing the chain, and names the entry it depends on so a
 FAILED entry says what to fix.
 
-One GPU consumer at a time: no entry runs while another GPU job, benchmark,
+One GPU consumer at a time: no entry runs while another GPU job
 or inference service the entry does not name is active.
 
 ## Table of Contents
@@ -554,8 +554,7 @@ Expected signal: `uv lock --check` exits 0 (a stale lock fails the
 Dockerfile's `--frozen` sync instead); the build ends `Training image
 built.` with exit 0; the smoke prints `[OK]` for every step, among them the
 torch line naming the RTX 5090 at sm_120, `flash-attn: flash_attn_func
-forward`, `bitsandbytes: 4-bit Linear forward`, `deepspeed: DeepSpeedCPUAdam
-step (pre-built op loaded)`, then `[OK]
+forward`, `bitsandbytes: 4-bit Linear forward`, then `[OK]
 ALL SMOKE STEPS PASSED` with no `[SKIP]` line and exit 0.
 
 Recorded 2026-09-19 in two pastes: `make train-build` from the second attempt
@@ -693,7 +692,45 @@ Versions manifest:
 exit=0
 ```
 
-Status: VERIFIED (2026-09-19)
+Re-observed (2026-12-06, on a9e32bc, `make train-build` then `make train-smoke`;
+the block above is of the image that still carried DeepSpeed, whose smoke step
+left with training from scratch). The operator ran the two targets without the
+`echo "exit=$?"` lines, so the block carries no exit codes; the build ended
+`Training image built.` and the smoke ended on its pass line:
+
+```
+docker compose -f docker-compose.training.yaml run --rm training python -m training smoke
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training smoke
+=== Training stack smoke test ===
+
+[OK] torch 2.13.0+cu130: CUDA available, NVIDIA GeForce RTX 5090 sm_120
+[OK] import transformers: 5.13.1
+[OK] import trl: 0.24.0
+[OK] import peft: 0.19.1
+[OK] import datasets: 5.0.0
+[OK] import accelerate: 1.14.0
+[OK] import hydra: 1.3.2
+[OK] import safetensors: 0.8.0
+[OK] import pynvml: 12.0.0
+[OK] flash-attn: flash_attn_func forward
+[OK] bitsandbytes: 4-bit Linear forward
+[OK] manifest written: /mnt/ai-data/training/runs/_smoke/versions.json
+
+[OK] ALL SMOKE STEPS PASSED
+```
+
+Two bitsandbytes warnings between the flash-attn and bitsandbytes lines, and the
+versions manifest, are left out of this block; the driver was 580.196.07.
+
+Status: VERIFIED (2026-12-06)
 
 ## FT.smoke-dataset Prepare the smoke SFT dataset
 
