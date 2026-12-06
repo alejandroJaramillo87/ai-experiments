@@ -14,8 +14,10 @@ snapshot (config.yaml) into it; the snapshot reloads bit-identically
 from __future__ import annotations
 
 import datetime
+import hashlib
 import os
 from collections.abc import Sequence
+from typing import cast
 
 from omegaconf import DictConfig, OmegaConf
 
@@ -53,6 +55,16 @@ def load_recipe(path: str, overrides: Sequence[str] = ()) -> DictConfig:
 def resolved_yaml(recipe: DictConfig) -> str:
     """The recipe as resolved YAML text — the canonical snapshot serialization."""
     return OmegaConf.to_yaml(recipe, resolve=True)
+
+
+def snapshot_hash(recipe: DictConfig) -> str:
+    """Hash of the resolved recipe with checkpoint.resume nulled: resuming a
+    run necessarily changes that one field and must not trip the drift warning."""
+    clone = cast(
+        DictConfig,
+        OmegaConf.merge(recipe, OmegaConf.create({"checkpoint": {"resume": None}})),
+    )
+    return hashlib.sha256(resolved_yaml(clone).encode()).hexdigest()
 
 
 def load_snapshot(path: str) -> DictConfig:

@@ -37,8 +37,8 @@ from common.obs import set_run_dir
 from training.data.sft import IGNORE_INDEX, load_sft_dataset
 from training.models.head_loss import causal_lm_loss
 from training.recipes import create_run_dir, tokenizer_source
+from training.recipes.loader import snapshot_hash
 from training.runtime.lock import run_lock
-from training.runtime.loop import snapshot_hash
 from training.tune.sft_callbacks import (
     _attention_implementation,
     build_callbacks,

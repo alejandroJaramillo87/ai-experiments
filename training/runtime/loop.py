@@ -36,13 +36,11 @@ nondeterministic for speed.
 from __future__ import annotations
 
 import datetime
-import hashlib
 import os
 import random
 import sys
 import time
 from dataclasses import dataclass, field
-from typing import cast
 
 import numpy as np
 from omegaconf import DictConfig
@@ -58,7 +56,7 @@ from training.models.model import (
     build_model,
     build_optimizer,
 )
-from training.recipes.loader import create_run_dir, resolved_yaml
+from training.recipes.loader import create_run_dir, snapshot_hash
 from training.runtime import affinity as aff
 from training.runtime import checkpoint as ckpt
 from training.runtime.lock import run_lock
@@ -81,18 +79,6 @@ class TrainResult:
     )  # (step, lr) — P2-D3 acceptance
     data_wait_ms_mean: float = 0.0  # D9 overlap acceptance metric
     tokens_per_source: dict[str, int] = field(default_factory=dict)  # P2-D2 accounting
-
-
-def snapshot_hash(recipe: DictConfig) -> str:
-    """Hash of the resolved recipe with checkpoint.resume nulled: resuming a
-    run necessarily changes that one field and must not trip the drift warning."""
-    from omegaconf import OmegaConf
-
-    clone = cast(
-        DictConfig,
-        OmegaConf.merge(recipe, OmegaConf.create({"checkpoint": {"resume": None}})),
-    )
-    return hashlib.sha256(resolved_yaml(clone).encode()).hexdigest()
 
 
 def _library_versions() -> dict:

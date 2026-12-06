@@ -21,10 +21,14 @@ from typing import BinaryIO
 import numpy as np
 import xxhash
 
-from common.hashing import hash_file_with, write_json_atomic
+from training.data.sft import (  # noqa: F401
+    MANIFEST_NAME,
+    MANIFEST_VERSION,
+    TokenizerMismatchError,
+    hash_file,
+    write_manifest,
+)
 
-MANIFEST_NAME = "manifest.json"
-MANIFEST_VERSION = 1
 DEFAULT_SHARD_TOKENS = 512 * 1024 * 1024  # ~1GB per shard at uint16
 UINT16_VOCAB_LIMIT = 65_536
 
@@ -33,20 +37,10 @@ class ShardIntegrityError(ValueError):
     """A shard file's content hash or size does not match the manifest."""
 
 
-class TokenizerMismatchError(ValueError):
-    """The caller's tokenizer hash does not match the manifest's tokenizer hash."""
-
-
 def dtype_for_vocab(vocab_size: int) -> np.dtype:
     return (
         np.dtype(np.uint16) if vocab_size < UINT16_VOCAB_LIMIT else np.dtype(np.uint32)
     )
-
-
-def hash_file(path: str) -> str:
-    """xxhash64 hex digest of a file, streamed in 8MB blocks (recorded
-    algorithm; do not change without a manifest version bump)."""
-    return hash_file_with(xxhash.xxh64(), path, 8 * 1024 * 1024)
 
 
 def length_bucket(n: int) -> str:
@@ -135,12 +129,6 @@ class ShardWriter:
         """Close the final (possibly partial) shard and return all shard records."""
         self._close_shard()
         return self.shards
-
-
-def write_manifest(out_dir: str, manifest: dict) -> str:
-    manifest = dict(manifest)
-    manifest["manifest_version"] = MANIFEST_VERSION
-    return write_json_atomic(os.path.join(out_dir, MANIFEST_NAME), manifest, fsync=True)
 
 
 def load_manifest(shard_dir: str) -> dict:
