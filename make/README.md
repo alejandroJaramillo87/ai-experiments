@@ -7,8 +7,7 @@ placed. A new fragment is added to that include list; a variable a second fragme
 needs is declared once, because a second `?=` would be resolved silently by include order.
 
 `scripts/docs/check_make_targets.py` holds every `make <target>` a document names to a
-target these fragments define, and `tests/agents/test_worktree_make.py` drives the
-worktree targets in a throwaway repository.
+target these fragments define.
 
 ## Fragments
 
@@ -19,7 +18,6 @@ fragment defines them; a rule without a `##` comment is internal and is not list
 
 | Fragment | Section | Targets |
 |----------|---------|---------|
-| `agents.mk` | Agent Tooling (OpenCode / Claude Code parity) | `agent-parity`, `agent-sync`, `command-sync`, `agent-usage`, `agent-preflight`, `agent-versions`, `agent-skeptic-test`, `agent-role-tests`, `worktree-clean`, `worktree-ls`, `agent-run`, `agent-sandbox`, `agent-sandbox-build`, `agent-sandbox-clean`, `agent-export` |
 | `cleanup.mk` | Cleanup & Maintenance | `clean`, `prune`, `rebuild`, `reset` |
 | `harness.mk` | Rust harness (separate compose file; interactive tool, never started by `make up`) | `harness-build`, `harness-run`, `harness-chat`, `harness-runs`, `harness-serve`, `harness-serve-down`, `harness-clean` |
 | `help.mk` | Help | `help` |

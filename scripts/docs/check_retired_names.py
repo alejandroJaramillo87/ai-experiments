@@ -1471,6 +1471,110 @@ RETIRED: dict[str, tuple[str, str]] = {
         "docker/README.md",
         "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
     ),
+    "scripts/agents": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "tests/agents": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docker/agents": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docker-compose.agents.yaml": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "Dockerfile.agents": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "agents.mk": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    ".opencode": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "opencode.json": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "guard.sh": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "runpod-idle-check.sh": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "tooling-parity.md": (
+        "docs/agents/README.md",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docs/agents/roles.md": (
+        "docs/agents/README.md",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "docs/agents/workflows.md": (
+        "docs/agents/README.md",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-run": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-sandbox": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-export": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-preflight": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-role-tests": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-parity": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-sync": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make command-sync": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-usage": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-versions": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make agent-skeptic-test": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "make worktree-": (
+        "make install",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
+    "AGENTS_COMPOSE": (
+        "nothing",
+        "the agent tooling left the tree on 2026-12-06: the contained sandbox, its image and proxy, the OpenCode mirror, the tool-call hooks and the worktree targets; AGENTS.md states what a session off the workstation cannot do, and the pre-cleanup tree is preserved in the ai-inference repository",
+    ),
     "agent-sandbox.md": (
         "nothing",
         "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",

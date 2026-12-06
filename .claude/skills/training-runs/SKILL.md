@@ -14,7 +14,8 @@ into inference.
 > are in `training/recipes/organisms/`. Every command below exists in `make/training.mk` or
 > `make/harness.mk`; `make help` is the authoritative target list.
 
-> Sandboxed execution: agents cannot reach the host, the GPU, or `/mnt/ai-data`. Every
+> Execution environment: a session that is not running on the workstation cannot reach its
+> GPU or `/mnt/ai-data`. Every
 > launch, resume, export and serve command here is executed by the human on the
 > workstation; the agent prepares the command and works from human-reported output. Recipe
 > validation and the parameter count are pure Python, but `make train-validate` runs them in

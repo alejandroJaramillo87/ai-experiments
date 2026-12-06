@@ -1,8 +1,8 @@
 # Quality gate
 
 `make quality` is the pre-push gate, mandatory for humans and agents alike. It is the same
-command on the workstation and in a contained agent sandbox; this document covers what it
-runs, and what a sandbox run does not cover. It never runs pytest: `make test` is the suite
+command on the workstation and in a sandbox, a machine without the workstation hardware and
+without torch; this document covers what it runs, and what a sandbox run does not cover. It never runs pytest: `make test` is the suite
 ([test-suite.md](test-suite.md)) and `make quality-full` is the workstation superset that
 adds the suite and the hardware tiers ([hardware-tiers.md](hardware-tiers.md)).
 
@@ -94,7 +94,7 @@ passed.
 ## One gate, two environments
 
 Run `make quality` the same way in both. The difference is resolved inside `make/quality.mk`,
-which reads the `AI_SANDBOX` marker the sandbox image sets:
+which reads the `AI_SANDBOX` variable the caller sets to select the sandbox mode:
 
 - **Workstation** — tools come from `.venv` via `uv run --no-sync`, which runs what is already
   provisioned rather than re-resolving, so no step touches the network. A preflight refuses
@@ -106,25 +106,24 @@ which reads the `AI_SANDBOX` marker the sandbox image sets:
   `steer-scorecard`, `probe-export`, `probe-eval` and `organism-*`) take the same `RUN_PY`,
   since `python -m training` and `python -m interp` import their tiers' groups at import (KB-95);
   `tests/training/test_host_targets.py` holds them to it.
-- **Sandbox** — tools are invoked from `PATH`. The image builds `/opt/pyenv` with
-  `uv sync --frozen --only-group dev --only-group sandbox` against `uv.lock`, so the versions
-  are the workstation's by construction rather than by transcription. There is no `.venv` to
-  confuse matters: `docker-compose.agents.yaml` masks it with a tmpfs, so the workstation's
-  venv is neither readable nor writable from inside.
+- **Sandbox** (`AI_SANDBOX=1`) — tools are invoked from `PATH`, and the `.venv` preflight is
+  skipped. Provision the environment with
+  `uv sync --frozen --only-group dev --only-group sandbox` against `uv.lock` and put its `bin/`
+  first on `PATH`, so the versions are the workstation's by construction rather than by
+  transcription. The environment carries no torch, so the suite reports `[TIER] sandbox`.
 
 One step cannot run in a sandbox, and says so rather than being silently absent:
 
-```
-[SKIP] uv lock --check: resolving the lock reaches the pytorch cu130 index, which the
-       sandbox egress allowlist does not carry. The workstation gate covers it.
+```text
+[SKIP] uv lock --check: resolving the lock reaches the pytorch cu130 index, which a sandbox may not reach. The workstation gate covers it.
 ```
 
-Everything else runs, including `make test` and the whole rust gate — the image carries the
-toolchain pinned by `rust-harness/rust-toolchain.toml`, a prefetched crate registry so no step
-needs the network, and numpy at the `uv.lock` pin. `runtime/src/npz.rs` shells out to
-`np.load`, so `cargo test` fails outright without numpy rather than skipping. Rebuild the
-image with `make agent-sandbox-build` after changing `docker/agents/Dockerfile.agents`,
-`uv.lock`, or `rust-harness/Cargo.lock`.
+Everything else runs, including `make test` and the whole rust gate. rustup selects the
+toolchain pinned by `rust-harness/rust-toolchain.toml` wherever the workspace is built, and
+the `sandbox` group carries numpy at the `uv.lock` pin. `runtime/src/npz.rs` shells out to
+`np.load`, so `cargo test` fails outright without numpy rather than skipping. The first build
+on a machine without a cargo cache downloads the locked crates from crates.io; every later
+run needs no network.
 
 Prefer `mypy --no-incremental` when the result matters: a warm `.mypy_cache` makes the
 incremental run non-deterministic, and the same command can pass incrementally while failing
@@ -142,9 +141,9 @@ the smoke tier reports drift: sync removes what the lock no longer lists. A bare
 a safe repair: `pyproject.toml` names all four dependency groups in `[tool.uv] default-groups`
 precisely so the reflexive command cannot strip an environment down.
 
-Provision a worktree with `make worktree-<name> TIER=full` when it will run the training suite
-or GPU work. The default `TIER=sandbox` is torch-free, and its torch-gated tests skip rather
-than fail — so a green partial run looks like a pass. The suite states which it was beside
+Provision with `make install` a checkout that will run the training suite or GPU work. The
+narrowed `uv sync --frozen --only-group dev --only-group sandbox` environment is torch-free,
+and its torch-gated tests skip rather than fail — so a green partial run looks like a pass. The suite states which it was beside
 the summary, and `make quality-full` refuses the torch-free tier outright
 ([test-suite.md](test-suite.md)).
 
@@ -152,4 +151,5 @@ the summary, and `make quality-full` refuses the torch-free tier outright
 
 - [README.md](README.md) — the testing strategy this gate is one layer of
 - [../rust-harness/testing.md](../rust-harness/testing.md) — the rust half of the gate
-- [../agents/README.md](../agents/README.md) — the agent sandbox itself
+- [../agents/README.md](../agents/README.md) — the agent roles, commands and skills that run
+  this gate

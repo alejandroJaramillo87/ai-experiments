@@ -15,7 +15,7 @@
 # Defaults to the E2B and E4B directories under $MODEL_ROOT/hf. Pass explicit
 # directories to override.
 #
-# Host-side only: /mnt/ai-data is not reachable from an agent sandbox.
+# Host-side only: /mnt/ai-data is not reachable from a sandbox.
 
 set -euo pipefail
 

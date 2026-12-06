@@ -5,8 +5,7 @@
 # per AGENTS.md). Invoke via `make train-build` / `make train-shell` / `make train-smoke`, or
 # directly with `docker compose -f docker-compose.training.yaml run --rm training <cmd>`.
 #
-# This mirrors the docker-compose.agents.yaml precedent (separate file, run-not-up). It is not a
-# long-running server: no published port and no healthcheck; it runs batch or interactive jobs.
+# It is not a long-running server: no published port and no healthcheck; it runs batch or interactive jobs.
 #
 # Three services, split by whether they may reach the network:
 #
@@ -189,9 +188,8 @@ services:
 networks:
   # No route off the host. This is the structural guarantee behind "a training run never
   # reaches the hub": it holds regardless of environment variables, command-line flags, or
-  # what a future recipe puts in model.hf.id. Same enforcement-by-topology reasoning as
-  # docker-compose.agents.yaml:94-103, minus the proxy -- the agent sandbox needs a
-  # filtered allowlist, this needs no egress at all.
+  # what a future recipe puts in model.hf.id. The enforcement is the topology:
+  # this network needs no egress at all, so it has none.
   #
   # Self-contained: training runs jobs, not a server, and never runs alongside the
   # inference stack, so it does not join ai-network.

@@ -26,39 +26,29 @@ here. A fact stated in two places is a fact that will disagree with itself.
 
 ## Execution environment (agents)
 
-**A contained agent session (`make agent-sandbox`) has no access to the host.** Inside it
-there is no host Docker daemon, no GPU, no `nvidia-smi`, no `/mnt/ai-data`, and none of the
-running inference services. Only the git worktree at `/work` (read-write) and network egress
-to an allowlist (via the proxy) are available. A contained session is flagged authoritatively
-by the sandbox banner seeded into `~/.claude/CLAUDE.md`, so do not spend a turn rediscovering
-these limits.
+**A session that is not running on the workstation has no access to it.** A cloud session,
+or any checkout on another machine, has no workstation Docker daemon, no GPU, no
+`nvidia-smi`, no `/mnt/ai-data`, and none of the running services. Only the repository and
+whatever network the session was given are available.
 
-Do not attempt these from a contained session — none can work:
+Do not attempt these from such a session, because none can work:
 
 - `docker` / `docker compose`, and the `make` targets that drive services or docker (`make up`,
-  `down`, `status`, `logs`, `shell-*`, `clean`, `prune`, `agent-sandbox-clean`).
+  `down`, `status`, `logs`, `shell-*`, `clean`, `prune`).
 - `nvidia-smi` and any GPU work.
 - Healthcheck curls against the service ports, and any read under `/mnt/ai-data`.
 
 Instead:
 
-- When a task requires a host-side command, output the exact command for the human to run,
-  then stop and wait for the human to report the output back.
+- When a task requires a workstation command, output the exact command for the human to
+  run, then stop and wait for the human to report the output back.
 - Human-reported output is the authoritative evidence for acceptance checks and
   healthchecks. Record the reported command and output verbatim when marking work done.
-- Never claim to have run a host-side command, and never fabricate its output.
-- Repo-local work remains directly executable in the sandbox: editing files, grep, `gh`, and
-  unit tests that need no GPU or running service.
-- **`/work` is the only writable *and* executable filesystem.** `/tmp` (including the session
-  scratchpad) and `/home/node` are tmpfs mounted `noexec`, and `/` is a read-only overlay. A
-  compiled test binary or a cargo build script cannot execute from the scratchpad — the
-  failure is `Permission denied (os error 13)`. Scratch *sources* may live anywhere, but point
-  `CARGO_TARGET_DIR` under `/work/rust-harness/target/` (git-ignored) and delete it when done.
-- **`git` is not among them.** The binary is installed, but `/work` is a *linked* worktree
-  whose `.git` file points at `<host-repo>/.git/worktrees/<name>` — a path outside the bind
-  mount. Every git command therefore fails repository discovery with `fatal: not a git
-  repository`, including read-only ones. Plan no step around `git status`, `git diff`,
-  `git stash`, or `git ls-files`; hand git and commit work to the human.
+- Never claim to have run a workstation command, and never fabricate its output.
+- Repo-local work remains directly executable: editing files, grep, `git`, `gh`, and unit
+  tests that need no GPU or running service. A torch-free environment
+  (`uv sync --frozen --only-group dev --only-group sandbox`) runs `make quality` and the
+  suite with the torch-gated tests skipped.
 
 ## Operating rules
 
@@ -76,10 +66,10 @@ These are standing instructions for anyone (human or agent) making changes in th
   until its acceptance check has been executed and observed to pass. For host-side checks the
   human executes the command and reports the output back; the agent records the exact command
   and its reported output. Do not mark a task done on the strength of a code change alone.
-- **One GPU consumer at a time; parallelize the rest across worktrees.** Independent, non-GPU
-  tasks may run concurrently in separate git worktrees (one agent session each). Anything that
-  touches the GPU or a running inference service is serialized — exactly one such job at a
-  time, regardless of how many sessions or worktrees are active. Never run two GPU jobs at
+- **One GPU consumer at a time.** Independent, non-GPU tasks may run concurrently in
+  separate checkouts. Anything that touches the GPU or a running inference service is
+  serialized — exactly one such job at a time, regardless of how many sessions or checkouts
+  are active. Never run two GPU jobs at
   once; results and VRAM will collide.
 - **`make quality` is mandatory before every push, for humans and agents alike.** The same
   command works in a sandbox and on the workstation, and reports the one step a sandbox cannot
@@ -137,8 +127,8 @@ human wrote it, because a human is publishing it under their name. An agent's co
 is a workflow detail, not authorship metadata.
 
 This restricts *authorship and provenance*, not vocabulary. Documenting the agent tooling
-itself remains correct — `make agent-run AGENT=claude`, `make agent-sandbox`, and
-`docs/agents/README.md` describe real targets and must keep their names.
+itself remains correct — the role, command and skill definitions under `.claude/` and
+`docs/agents/README.md` describe real files and must keep their names.
 
 ## Code navigation
 

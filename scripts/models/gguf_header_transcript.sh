@@ -29,7 +29,7 @@
 # GGUF; the transcript in docs/models/gemma4-gguf.txt is this script's output,
 # and tests/models cites it by line.
 #
-# Host-side only: /mnt/ai-data is not reachable from an agent sandbox.
+# Host-side only: /mnt/ai-data is not reachable from a sandbox.
 
 set -euo pipefail
 

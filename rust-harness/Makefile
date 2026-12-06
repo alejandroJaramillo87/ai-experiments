@@ -97,9 +97,8 @@ trace-check: ## Check a --trace-chrome file for the documented span shape and pr
 # is what runs inside the gate.
 #
 # SIZE is this target's own name for how much work L3 and L4 do. Not HW, which
-# make/quality.mk owns and means smoke|full, and not TIER, which make/agents.mk
-# owns and means sandbox|full; a third meaning on either would be resolved by
-# include order and silently mis-set.
+# make/quality.mk owns and means smoke|full, and not TIER, which the test
+# summary uses for sandbox|full; a second meaning on either would mislead.
 .PHONY: ladder ladder-reference ladder-preflight
 SIZE ?= quick
 REFERENCE ?= fixtures/reference/e4b/$(SIZE)
@@ -142,7 +141,7 @@ LADDER_ARTIFACTS := $(addprefix $(REFERENCE)/,\
 ladder-preflight:
 ifdef AI_SANDBOX
 	@printf '[ERROR] make ladder needs the real checkpoint and the GPU host; the sandbox has neither\n'
-	@printf '  The sandbox mounts only the worktree, so /mnt/ai-data is not reachable.\n'
+	@printf '  A sandbox holds only the repository, so /mnt/ai-data is not reachable.\n'
 	@printf '  Solution: run this on the workstation\n'
 	@printf '  Command: cd rust-harness && make ladder SIZE=%s MODEL=<checkpoint-dir>\n' '$(SIZE)'
 	@exit 1

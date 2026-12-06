@@ -39,8 +39,8 @@ PRUNE_DIRS = {
     "target",
     "__pycache__",
     ".ruff_cache",
-    # pytest's tmp_path base when the default temp dir is noexec (the agent
-    # sandbox; see tests/conftest.py). Holds generated fixtures, not documents.
+    # pytest's tmp_path base when the default temp dir is noexec (see
+    # tests/conftest.py). Holds generated fixtures, not documents.
     ".pytest-tmp",
 }
 
@@ -131,15 +131,6 @@ KNOWN_ABSENT = {
         "docs/observability/design-and-roadmap.md",
         "docs/observability/debugging-runs.md",
     ),
-    # A hypothetical malicious plugin, used to describe what the sandbox blocks.
-    ("docs/agents/tooling-parity.md", ".opencode/plugin/evil.ts"),
-    # Written at run time by the usage ledger; .gitignore excludes .agent-state/.
-    ("docs/agents/workflows.md", ".agent-state/usage.jsonl"),
-    # Per-checkout Claude Code settings; .gitignore excludes it, and the passage
-    # citing it says so outright ("Only the first is version-controlled"). Its
-    # absence from a fresh clone is the property being documented.
-    ("docs/agents/roles.md", ".claude/settings.local.json"),
-    ("docs/agents/tooling-parity.md", ".agent-state/usage.jsonl"),
     # Evaluation output directory, created by the run that writes into it.
     (".claude/skills/training-runs/SKILL.md", "logs/eval/"),
     # Generated on the workstation from the reference tokenizer; the sandbox
@@ -153,14 +144,6 @@ KNOWN_ABSENT = {
     ),
     # The postmortem command creates this log if it is absent.
     (".claude/commands/postmortem.md", "docs/research-log.md"),
-    (".opencode/commands/postmortem.md", "docs/research-log.md"),
-    # Written by `make agent-export` (SESSIONS_DIR); nothing commits it.
-    (".claude/commands/postmortem.md", "logs/sessions/"),
-    (".opencode/commands/postmortem.md", "logs/sessions/"),
-    ("docs/agents/tooling-parity.md", "logs/sessions/"),
-    # A statement about where OpenCode *also* looks, explaining why authoring in
-    # .claude/skills/ alone serves both tools. Its absence is the point.
-    ("docs/agents/tooling-parity.md", ".opencode/skills/"),
     # An illustrative link inside a fenced markdown example demonstrating link
     # syntax. The target is invented for the example and names nothing.
     (".styles/DOCUMENTATION_STYLE.md", "../optimizations/gpu/gpu-optimizations.md"),
@@ -208,8 +191,7 @@ def is_exempt(rel_path: str) -> bool:
 def iter_docs(root: Path) -> list[Path]:
     """Every in-scope markdown file, enumerated without git.
 
-    git is unusable in a contained agent sandbox -- /work is a linked worktree
-    whose gitdir sits outside the bind mount -- and a `git ls-files` on the left
+    git is not usable everywhere the gate runs, and a `git ls-files` on the left
     of a pipe once made the shellcheck step lint zero files while reporting
     success. Walk the tree instead.
     """

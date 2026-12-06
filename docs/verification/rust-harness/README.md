@@ -1,8 +1,8 @@
 # Rust harness verification
 
 The two runbooks for `rust-harness`: the CPU-backend verification executed against the
-workstation, and the quality-assurance campaign a contained agent session runs without a
-GPU.
+workstation, and the quality-assurance campaign a session without the workstation runs
+in a sandbox, without a GPU.
 
 Operational: the operator's pasted output is the evidence, and each page's progress line
 says how far along it is. The closed campaign logs are in

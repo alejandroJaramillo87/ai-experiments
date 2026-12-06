@@ -12,8 +12,8 @@
 # read as unreproducible, so nobody re-ran it and the results never propagated
 # to the tier documents. This script is the missing artifact.
 #
-# Runs in a contained agent sandbox: raw.githubusercontent.com is on the proxy
-# allowlist. It needs no GPU, no model download, and no /mnt/ai-data.
+# Runs in a sandbox that can reach raw.githubusercontent.com. It needs no GPU,
+# no model download, and no /mnt/ai-data.
 #
 # Pinned by SHA, never by branch. A branch would make the transcript
 # reproducible only until upstream moved, which is the failure this replaces.

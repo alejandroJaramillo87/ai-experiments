@@ -36,7 +36,7 @@ directory.
 
 ## Export
 
-Host-side commands (run on the workstation, not from an agent sandbox):
+Host-side commands (run on the workstation, not from a sandbox):
 
 ```bash
 make export-build

@@ -31,8 +31,7 @@ pytest -k defect             # one selection
 `testpaths` is `tests`, and `addopts` deselects the three hardware markers, so `make test`
 is everything that runs without the workstation: unit and branch tests for `common/`,
 `training/` and `interp/`, the scripts under `scripts/` driven as subprocesses through the
-`run_script` fixture, the Makefile worktree targets in a throwaway repository, the model
-header transcribers against spec-built fixtures, and the documentation gates on scratch
+`run_script` fixture, the model header transcribers against spec-built fixtures, and the documentation gates on scratch
 trees and then on the real tree. `make test` runs the same way in a sandbox as on the
 workstation; `make/quality.mk` drops the `uv run --no-sync` prefix when `AI_SANDBOX` is set.
 
@@ -48,7 +47,7 @@ header nobody reads:
 ```
 [TIER] sandbox: torch absent, so torch-gated tests skipped rather than ran. This is a
        partial run, not a pass.
-        Full extent: make worktree-<name> TIER=full
+        Full extent: make install, then make test
 [TIER] full: torch present, the whole suite was in scope.
 ```
 
@@ -89,8 +88,8 @@ re-enables all three hardware tiers. Opt in deliberately with `-m hw_smoke`, `-m
 or `-m hw_e4b`, and combine a subsystem with a tier (`-m "hw_full and training"`), which is
 what `make hardware-tests` does.
 
-**`tmp_path` may move.** In a contained sandbox `/tmp` is mounted `noexec`, so a test that
-writes an executable stub there dies with `Permission denied` rather than exercising
+**`tmp_path` may move.** Where `/tmp` is mounted `noexec`, a test that writes an executable
+stub there dies with `Permission denied` rather than exercising
 anything. `tests/conftest.py` probes once and relocates the temp base to the git-ignored
 `.pytest-tmp/` under the repository when it must.
 

@@ -83,13 +83,13 @@ class TestTargetExists:
     def test_an_undefined_target_does_not(self, mod):
         assert not mod.target_exists("qualty", {"quality", "install"})
 
-    @pytest.mark.parametrize("name", ["worktree-mytask", "worktree-clean-mytask"])
+    @pytest.mark.parametrize("name", ["run-mytask", "run-clean-mytask"])
     def test_a_pattern_rule_covers_its_family(self, mod, name):
-        """`worktree-%` is one rule standing for every name a user might type."""
-        assert mod.target_exists(name, {"worktree-%"})
+        """`run-%` is one rule standing for every name a user might type."""
+        assert mod.target_exists(name, {"run-%"})
 
     def test_a_pattern_rule_does_not_cover_an_unrelated_name(self, mod):
-        assert not mod.target_exists("train", {"worktree-%"})
+        assert not mod.target_exists("train", {"run-%"})
 
 
 class TestCollectTargets:
@@ -100,7 +100,6 @@ class TestCollectTargets:
         [
             ("quality", "make/quality.mk"),
             ("help", "make/help.mk"),
-            ("worktree-%", "make/agents.mk, a pattern rule"),
             ("flame", "rust-harness/Makefile, which carries no ## comments"),
         ],
     )

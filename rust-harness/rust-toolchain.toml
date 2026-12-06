@@ -1,9 +1,9 @@
 # Toolchain pin for the workspace.
 #
-# One file names the version for both environments: rustup selects it
-# automatically on the workstation, and docker/agents/Dockerfile.agents pins the
-# same value for the agent sandbox. Without it the two drift silently and a
-# sandbox gate result stops meaning what a workstation result means.
+# One file names the version for every environment: rustup selects it
+# automatically wherever the workspace is built. Without it a sandbox and the
+# workstation drift silently and a sandbox gate result stops meaning what a
+# workstation result means.
 #
 # 1.88.0 is the workstation's toolchain (rustc 1.88.0, cargo 1.88.0). The
 # workspace's declared minimum in Cargo.toml is 1.87, where the integer

@@ -4,17 +4,17 @@ description: The handshake for verifying anything that needs the workstation —
 ---
 # Host verification handshake
 
-The protocol for checking a claim that a contained session cannot check itself. The agent
+The protocol for checking a claim that a session off the workstation cannot check itself. The agent
 prepares commands and interprets reported output; the human executes. The purpose is to make
 the boundary between what was observed and what was assumed impossible to blur.
 
-> Sandboxed execution: agents cannot reach the host, its Docker daemon, the GPU, `nvidia-smi`,
-> `/mnt/ai-data`, or the inference service on port 8003. The Rust and Python
-> gates do run in the sandbox, so a claim about either is verifiable there. Every command in
+> Execution environment: a session that is not running on the workstation cannot reach its
+> Docker daemon, the GPU, `nvidia-smi`, `/mnt/ai-data`, or the inference service on port 8003.
+> The Rust and Python gates do run in a sandbox, so a claim about either is verifiable there. Every command in
 > this skill is executed by the human on the workstation. The agent prepares the exact command
 > line, waits for the human to report the output, and interprets it. Human-reported output is
-> the authoritative evidence. Never claim to have run a host-side command, and never fabricate
-> its output.
+> the authoritative evidence. Never claim to have run a workstation command, and never
+> fabricate its output.
 
 This runs in the main conversation, not in a subagent. A subagent has no channel to the human:
 it cannot emit a command, pause, and read the reply. Delegating host verification to one leaves
@@ -29,25 +29,34 @@ Write down what would count as a pass **before** producing any command. Each cri
 observable in the output — an exact string, an exit code, a count, a file that exists.
 
 A criterion that cannot fail is not a criterion. "The command runs" is not one; "prints
-`[ERROR] refusing to remove the worktree you are standing in` and exits 1" is.
+`[ERROR] quality-full: unknown HW: bogus` and exits 2" is.
 
 ### 2. Confirm the code under test is the code that will run
 
-**This repository's most frequent false pass.** `git worktree add -b` cuts from the current
-`HEAD` commit, so uncommitted changes never reach a new worktree. A verification run there
-exercises stale source and reports success for a fix that is not present. This produced three
-misleading results in a single session: a torch-free `.venv` whose skipped tests looked green, a
-worktree whose test failures looked like a regression, and a guard that appeared not to fire
-because the old Makefile ran.
+**This repository's most frequent false pass.** The workstation runs what its checkout holds,
+and changes that are uncommitted or unpushed from another machine are not in it. A
+verification run there exercises stale source and reports success for a fix that is not
+present. The same mistake has three faces: a torch-free environment whose skipped tests look
+green, a stale checkout whose test failures look like a regression, and a guard that appears
+not to fire because the old Makefile ran.
 
-Before trusting any result, confirm the tree carries the change:
+Before trusting any result, confirm the tree that runs carries the change. On the machine
+that made the change:
 
 ```bash
-git status --short          # uncommitted work will not reach a new worktree
+git status --short          # uncommitted work does not reach the workstation
+git log --oneline @{u}..    # commits not yet pushed
+```
+
+On the workstation, in the checkout that will run:
+
+```bash
+git log --oneline -1        # the commit under test
 grep -c '<distinctive string from the change>' <path>
 ```
 
-When the answer is that the change is uncommitted, the fix is to commit, not to add logic.
+When the answer is that the change is uncommitted or unpushed, the fix is to commit and push,
+not to add logic.
 
 ### 3. Emit one command block
 
@@ -86,7 +95,7 @@ When a result contradicts the expectation, report the contradiction before expla
 - **Python suite:** `tests/conftest.py` prints a `[TIER] sandbox:` or `[TIER] full:` line
   beside the pytest summary. `[TIER] sandbox:` means the environment is torch-free and the
   torch-gated tests never executed. Read that line and the skip count before treating green as
-  a pass. Provision with `make worktree-<name> TIER=full` for training or GPU work.
+  a pass. Provision the full environment with `make install` for training or GPU work.
 - **Rust gate:** `[SKIP]` lines in the cross-language contract tests mean a dependency or the
   parent tree was absent. The exit code is still 0. Read the output.
 - **`make quality`:** the rust gate needs a `python3` on `PATH` that can import numpy, and
@@ -101,7 +110,6 @@ make quality                    # full gate; mandatory before every push
 make status                     # service health
 make up / make down             # service lifecycle
 nvidia-smi                      # GPU state
-docker compose -f docker-compose.agents.yaml -p ai-agents build agent-proxy
 ```
 
 ## Recording the result

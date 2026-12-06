@@ -35,7 +35,7 @@ used by scorecards and evaluation output is in [report_schema.md](report_schema.
 | Snapshot dashboard | `<run_dir>/run.html` | `report`, on demand |
 
 `<cli>` is `training`, `interp` or `harness`. `OBS_LOG_DIR` defaults to `/mnt/ai-data/logs`
-(`common/obs/core.py`, `DEFAULT_LOG_DIR`), which is not reachable from an agent sandbox — set
+(`common/obs/core.py`, `DEFAULT_LOG_DIR`), which is not reachable from a sandbox — set
 the variable to a local path to exercise any of this off the workstation.
 
 `<run_dir>` is the directory the training loop creates,

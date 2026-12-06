@@ -3,9 +3,10 @@
 The machinery around a run: metric tracking fan-out, the operational watchdogs that abort or
 alert an unattended run, and the global GPU run lock.
 
-The lock is repository-wide. `lock.py` serializes GPU work across every worktree, and the
-interp steering scorecard reads the same lock path and refuses to start while it is held;
-the one-GPU-consumer-at-a-time rule in `AGENTS.md` is enforced here, not advised.
+The lock is workstation-wide. `lock.py` serializes GPU work across every checkout through
+one file under `/mnt/ai-data`, and the interp steering scorecard reads the same lock path
+and refuses to start while it is held; the one-GPU-consumer-at-a-time rule in `AGENTS.md`
+is enforced here, not advised.
 
 The trainer is not here. Fine-tuning runs on TRL in `tune/`: `training/tune/sft.py` takes
 the lock and builds the tracker and the watchdog, and the callbacks in

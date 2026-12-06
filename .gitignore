@@ -9,7 +9,7 @@ venv/
 .venv
 .pytest_cache/
 # pytest tmp_path base, used only where the default temp dir is mounted noexec
-# (the agent sandbox); see the probe in tests/conftest.py
+# (a sandbox); see the probe in tests/conftest.py
 .pytest-tmp/
 
 # Environment variables
@@ -39,9 +39,8 @@ Thumbs.db
 # Compiled binaries
 scripts/optimizations/copy_to_hugetlbfs
 
-# Model weights staged inside the worktree for agent-sandbox sessions. The
-# sandbox mounts only the worktree, so a checkpoint has to live here to be
-# reachable; multi-GB binaries must never reach a commit.
+# Model weights staged inside the checkout, for a machine that cannot reach
+# /mnt/ai-data; multi-GB binaries must never reach a commit.
 # Leading slash matters: a bare `models/` also matches training/models/, which is
 # source.
 /models/
@@ -77,17 +76,16 @@ scripts/optimizations/copy_to_hugetlbfs
 # Claude Code per-session runtime state. The lock records a live sessionId, pid,
 # and acquisition time; it is regenerated every session and must never be
 # committed. settings.local.json is per-checkout permission state, accreted by
-# approving prompts with "don't ask again": the host copy and every sandbox
-# worktree copy answer different questions, so tracking it would merge two
+# approving prompts with "don't ask again": each checkout
+# answers different questions, so tracking it would merge two
 # policies into one that nobody decided. Standing policy belongs in
 # .claude/settings.json, which is tracked. Everything else under .claude/ --
 # agents, commands, skills, and agent-memory -- is version-controlled on purpose.
 .claude/scheduled_tasks.lock
 .claude/settings.local.json
 
-# Repo-local agent and evaluation workflow state, not run data -- both are tied to a
-# checkout rather than to the workstation, which is why they are not under /mnt/ai-data:
-#   logs/sessions/  exported agent transcripts (make agent-export, SESSIONS_DIR)
+# Repo-local evaluation workflow state, not run data -- tied to a checkout rather
+# than to the workstation, which is why it is not under /mnt/ai-data:
 #   logs/eval/      serve-eval reports (training/commands/serve_eval.py, anchored to REPO_ROOT)
 # Leading slash matters: a bare `logs/` would also match docs/ prose paths and interp/logs.
 /logs/
@@ -101,9 +99,6 @@ scripts/optimizations/copy_to_hugetlbfs
 *.tmp
 *.bak
 CLEANUP_PLAN.md
-
-# Agent tooling state (token usage ledger written by usage.ts)
-.agent-state/
 
 # Lint cache
 .ruff_cache/

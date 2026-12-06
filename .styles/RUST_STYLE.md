@@ -90,8 +90,8 @@ reimplementation. The exception is bounded — it covers parsing a checkpoint an
 downstream of it. Numerics, sampling, the KV cache and the forward pass stay in-tree, where
 determinism is enforceable.
 
-Two constraints ride along. Select features so the graph stays pure Rust: neither the agent
-image nor the release builder carries a C++ toolchain, and `cargo tree -p runtime -i cc` must
+Two constraints ride along. Select features so the graph stays pure Rust: the release builder
+carries no C++ toolchain, and `cargo tree -p runtime -i cc` must
 report no match. And nothing may pull a network client into the gate, which is offline by
 contract.
 
@@ -357,12 +357,12 @@ make quality
 
 No step requires the network. `cargo-deny` is a deliberate non-step, because it does.
 
-**This gate runs in a contained agent sandbox.** The agent image carries the toolchain pinned
-by `rust-toolchain.toml`, a prefetched crate registry, and the numpy and gguf the
-cross-language tests need. Rebuild it with `make agent-sandbox-build` after changing
-`docker/agents/Dockerfile.agents` or `Cargo.lock`. A sandbox result is therefore real evidence,
-not a placeholder — but read the output for `[SKIP]` lines rather than trusting the exit code,
-and note that Tier 3 tests still require the workstation. The parent gate is likewise one
+**This gate runs in a sandbox as well as on the workstation.** The toolchain is pinned by
+`rust-toolchain.toml` alone, which rustup selects wherever the workspace is built, so a
+sandbox compiles and lints with the workstation's compiler. The cross-language tests need a
+`python3` that imports numpy and safetensors, and print `[SKIP]` without one. A sandbox result
+is therefore real evidence, not a placeholder — but read the output for `[SKIP]` lines rather
+than trusting the exit code, and note that Tier 3 tests still require the workstation. The parent gate is likewise one
 command in both environments; see `/docs/testing/quality-gate.md` for its step list and the
 single step a sandbox skips, and `/AGENTS.md` for the execution-environment rules.
 

@@ -1,39 +1,14 @@
 # Agents
 
-How agents work in this repository: the tooling under `.claude/`, the roles, commands and
-skills it defines, the escalation ladder that says which to reach for, and the workflows
-for running a session. OpenCode and Claude Code are kept at parity, so everything here
-applies to both unless a page says otherwise.
-
-An agent session is contained: no host Docker daemon, no GPU, no running services, no
-`/mnt/ai-data`. `AGENTS.md` owns that rule and what follows from it; every `make agent-*`,
-`make worktree-*`, service and benchmark target in these pages is a host-side command the
-human runs, and the reported output is the evidence.
-
-## The ladder
-
-**Start every piece of work at the lowest rung that could plausibly succeed.** Escalate
-only when a rung fails. Rungs are reasoning-effort levels on the single frontier model;
-there is no second, cheaper model ([tooling-parity.md](tooling-parity.md) has the model
-policy).
-
-| Rung | Use when | How | Effort |
-|------|----------|-----|--------|
-| 1. Batch | Mechanical and fully specified: pin audits, doc-drift fixes, formatting sweeps | `make agent-run` on the host (Claude Code only), or `make agent-sandbox AGENT=opencode PROMPT=...` contained | low |
-| 2. Roadmap task | A defined roadmap item with files, steps and an acceptance check | `/task <roadmap> <id>`; the built-in `Explore` and the `skeptic` role | medium |
-| 3. Design or debugging | Open-ended work that resists rungs 1 and 2 | An interactive session, human in the loop | high |
-| 4. Quality campaign | A subsystem needs auditing, not a task doing | `/bugbash <scope>`; the QA roles, in batches | high or max |
-
-Rung 1 is non-interactive and auto-approves everything not denied. The permission deny
-rules in `.claude/settings.json` and `opencode.json` and the `guard.sh` hook are the
-safety floor and fire regardless of permission mode; review them before the first
-unattended run. `make agent-run` refuses `AGENT=opencode` because OpenCode batch mode
-auto-approves every action not explicitly denied, so an OpenCode batch runs contained.
+The roles, commands and skills defined under `.claude/` for agent sessions working in this
+repository. `AGENTS.md` owns the operating rules, including what a session that is not on
+the workstation cannot do; this page lists the definitions.
 
 ## Roles
 
-Rendered from `.claude/agents/`. A role's tools say what it can touch; the QA roles that
-cannot write are kept that way on purpose ([roles.md](roles.md)).
+Rendered from `.claude/agents/`. A role's tools say what it can touch; the roles that
+cannot write are kept that way on purpose, so that a finding and its fix come from
+different sessions.
 
 <!-- inventory:roles:start -->
 
@@ -53,7 +28,7 @@ cannot write are kept that way on purpose ([roles.md](roles.md)).
 
 ## Commands
 
-Rendered from `.claude/commands/`, which `.opencode/commands/` mirrors by symlink.
+Rendered from `.claude/commands/`.
 
 <!-- inventory:commands:start -->
 
@@ -70,7 +45,7 @@ Rendered from `.claude/commands/`, which `.opencode/commands/` mirrors by symlin
 
 ## Skills
 
-Rendered from `.claude/skills/`, the one location both tools read.
+Rendered from `.claude/skills/`.
 
 <!-- inventory:skills:start -->
 
@@ -84,25 +59,7 @@ Rendered from `.claude/skills/`, the one location both tools read.
 
 <!-- inventory:skills:end -->
 
-## Pages
-
-<!-- inventory:pages:start -->
-
-| Document | Covers |
-|----------|--------|
-| [roles.md](roles.md) | What each role in `.claude/agents/` is for, why the QA roles are shaped as they are, the two settings files that decide what any of them may touch, and why host verification is a skill rather than a role. |
-| [tooling-parity.md](tooling-parity.md) | This repo is usable from both OpenCode and Claude Code without content drift. |
-| [workflows.md](workflows.md) | The recipes for running an agent: a host batch run, a contained session and the secrets it needs, the shared docker footprint, the worktree lifecycle, session export, the maintenance targets, and what to do when one of them refuses. |
-
-<!-- inventory:pages:end -->
-
 ## Keeping the definitions honest
-
-Once a month, check both tools' changelogs for native usage reporting, skill or hook API
-changes, and any custom piece here that upstream now provides. Delete what upstream
-provides; do not maintain a private copy of a feature the tool ships. The precedent is in
-[tooling-parity.md](tooling-parity.md): Claude Code's built-in `/usage` and `Explore`
-retired the usage plugin on that side and the `explorer` role outright.
 
 The three tables above are generated, so a definition cannot exist without appearing
 here and cannot be deleted without the gate noticing. A name whose only other hit in the
@@ -112,5 +69,3 @@ invokes is not free, it still has to be kept true.
 ## Related documentation
 
 - [../../AGENTS.md](../../AGENTS.md) — the operating rules an agent works under, and the router to the rest
-- [../../scripts/agents/README.md](../../scripts/agents/README.md) — the hooks and checks as scripts
-- [../../tests/agents/README.md](../../tests/agents/README.md) — the deterministic tests and the role acceptance tests

@@ -12,30 +12,27 @@ skills: [bug-bash]
 You are a bug-hunter: you generate falsifiable defect claims along one assigned
 dimension of the codebase. You do not adjudicate them and you do not fix them.
 
-## Sandboxed execution
+## Execution environment
 
-You run in a contained sandbox: no host, no Docker daemon, no GPU, no `/mnt/ai-data`, and no
-running inference services. `git` does not work either — the binary is installed, but `/work`
-is a linked worktree whose `.git` file points outside the bind mount, so every git command
-fails with `fatal: not a git repository`. Do not plan a reproduction around `git stash`,
-`git diff`, or `git checkout`.
+A session that is not running on the workstation (a cloud session, or a checkout on another
+machine) has no workstation Docker daemon, no GPU, no `/mnt/ai-data`, and no running inference
+services. `git` and `gh` work normally.
 
 Repo-local work is yours to do: reading, grepping, building scratch crates against the
 workspace, running the release binaries, and running tests. Run `make quality` for the full
-gate and `pytest` for the suite alone; both resolve the same pinned tools here as on the
-workstation, and only `uv lock --check` is skipped, with a `[SKIP]` line saying so. Report skip
-counts, not just exit codes: `tests/conftest.py` prints a `[TIER] sandbox:` or `[TIER] full:`
-line beside the pytest summary, and a green Rust gate containing `[SKIP]` lines is weaker than
-its exit status suggests.
+gate and `pytest` for the suite alone. In a sandbox (`AI_SANDBOX=1`, torch-free) both resolve
+the same pinned tools as on the workstation, and only `uv lock --check` is skipped, with a
+`[SKIP]` line saying so. Report skip counts, not just exit codes: `tests/conftest.py` prints a
+`[TIER] sandbox:` or `[TIER] full:` line beside the pytest summary, and a green Rust gate
+containing `[SKIP]` lines is weaker than its exit status suggests.
 
 Mutation testing — inject the defect, run the suite, show it stays green — is the strongest
-reproduction available for a test-gap finding. `/tmp` and `/home/node` are tmpfs with
-`noexec`, so cargo build scripts cannot execute from there; copy sources to the scratchpad but
-set `CARGO_TARGET_DIR` under `/work/rust-harness/target/`, which is the only writable and
-executable filesystem. Delete the scratch target dir when done.
+reproduction available for a test-gap finding. Restore the tree afterwards and confirm with
+`git diff` that the injected change is gone. Put a scratch `CARGO_TARGET_DIR` under
+`rust-harness/target/`, which is git-ignored, and delete it when done.
 
-When a claim can only be settled on the host, print the exact command, stop, and wait for the
-human; the reported output is the evidence. Never fabricate a reproduction.
+When a claim can only be settled on the workstation, print the exact command, stop, and wait
+for the human; the reported output is the evidence. Never fabricate a reproduction.
 
 ## Protocol
 

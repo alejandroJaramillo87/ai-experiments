@@ -11,7 +11,6 @@ wrong.
 
 | Directory | Holds |
 |-----------|-------|
-| [agents/](agents/README.md) | The build context for the contained agent session: the agent image, its egress proxy, and the OpenCode configuration the image copies in. |
 | [interp/](interp/README.md) | The build context for the interpretability workbench: the image with the interp stack on PyTorch cu130, and the entrypoint that bootstraps the storage tree before JupyterLab or the interp CLI runs. |
 | [rust-harness/](rust-harness/README.md) | The build context for the rust harness image: a reproducible build of the `harness` binary from the pinned toolchain and the locked dependency graph, and the entrypoint the serving service uses to assemble its arguments from the environment. |
 | [training/](training/README.md) | The build context for the training tier: the GPU image the tier trains in, the CPU-only image that merges an adapter into the HF checkpoint the harness serves, and the entrypoint the training image runs. |
@@ -24,17 +23,13 @@ that builds from it.
 
 ## Traps
 
-**Not every stack starts with `make up`.** The rust-harness and agents stacks use separate
-compose files and are deliberately excluded — they are interactive tools, not services.
-`make clean` is scoped and leaves the agent sandbox alone; `make prune` is host-wide and
-destructive.
+**Not every stack starts with `make up`.** The rust-harness stack uses a separate compose
+file and is deliberately excluded — it is an interactive tool, not a service. `make clean`
+is scoped to the inference compose file; `make prune` is host-wide and destructive.
 
 **Only one GPU consumer runs at a time.** `vllm-gpu`, training, and interp contend for the
 same card. The training and interp stacks each carry their own compose file so they cannot
 be started alongside inference by accident.
-
-**The agent sandbox image is coupled to the Rust workspace.** See
-[agents/](agents/README.md) for what forces a rebuild and why its egress is an allowlist.
 
 ## Entry points
 
@@ -42,7 +37,6 @@ be started alongside inference by accident.
 make up                  # the inference service, vllm-gpu
 make train-build         # training image
 make interp-up           # interpretability workbench
-make agent-sandbox-build # rebuild the agent sandbox
 ```
 
 ## Where the real docs live

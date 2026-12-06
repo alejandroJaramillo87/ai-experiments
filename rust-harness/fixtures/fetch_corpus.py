@@ -11,7 +11,7 @@ L3 compares our per-token NLL against the reference implementation's on the
 same token ids from the same checkpoint. It is a differential test, so the
 corpus is arbitrary -- what matters is that both sides score identical tokens.
 WikiText-2's one advantage is comparability with published perplexity figures,
-which nothing here uses, and it costs a download outside the egress allowlist,
+which nothing here uses, and it costs a download a sandbox may not be able to make,
 preprocessing conventions that must match a published pipeline exactly to mean
 anything, and a run no fresh clone can reproduce.
 
@@ -29,8 +29,8 @@ The work is public domain. This strips Project Gutenberg's own packaging --
 their trademark license covers their file, not the text -- so what is committed
 is the work itself.
 
-Needs network access, which a contained agent sandbox does not have. Run it on
-the workstation.
+Needs network access to Project Gutenberg, which a sandbox may not have. Run it
+on the workstation.
 
 Usage:
 

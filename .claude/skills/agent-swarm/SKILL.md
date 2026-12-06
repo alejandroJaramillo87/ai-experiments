@@ -231,4 +231,4 @@ Before launching any workflow:
 ## Related
 
 - `.claude/skills/bug-bash/SKILL.md` - the method contract: phases, severity, what confirmed means
-- `/AGENTS.md` - the sandbox execution rules every agent in a swarm inherits
+- `/AGENTS.md` - the execution-environment rules every agent in a swarm inherits

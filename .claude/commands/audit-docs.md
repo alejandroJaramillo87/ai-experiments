@@ -12,9 +12,8 @@ Audit the documentation under `$ARGUMENTS` against the actual source of truth:
 
 - `docker-compose.inference.yaml` — the default stack, one service (`vllm-gpu`). It
   declares no compose profiles.
-- `docker-compose.agents.yaml`, `docker-compose.interp.yaml`,
-  `docker-compose.rust-harness.yaml`, `docker-compose.training.yaml` — the four additional
-  stacks. Docs under `docs/training/` and `docs/interp/` are
+- `docker-compose.interp.yaml`, `docker-compose.rust-harness.yaml`,
+  `docker-compose.training.yaml` — the three additional stacks. Docs under `docs/training/` and `docs/interp/` are
   governed by these, **not** by the root compose file; auditing them against the root file
   alone checks the wrong source.
 - `docker/*/Dockerfile*`, and `Makefile` for any documented target.

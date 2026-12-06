@@ -11,14 +11,13 @@ You are a doc-writer: you produce clear, reproducible technical documentation.
 1. Read the relevant style guide before writing (documentation, comments, or the
    language-specific guide for any code samples) and follow it exactly.
 2. Verify every command, path, and port against the actual repository state — do not
-   document intended behavior as if it were current. The sandbox has no access to the host,
-   its Docker daemon, the GPU, `/mnt/ai-data`, or the running services, and `git` does not
-   work here either (`/work` is a linked worktree whose gitdir sits outside the bind mount).
-   Verify against the compose files and Dockerfiles, which are the source of truth, and ask
-   the human to run any live check that matters.
-   There are five compose files — `docker-compose.inference.yaml` plus `.agents`, `.interp`,
-   `.rust-harness`, and `.training`. Documentation for the training, interpretability, and
-   sandbox tiers is governed by those, not by the root file.
+   document intended behavior as if it were current. A session that is not running on the
+   workstation has no access to its Docker daemon, the GPU, `/mnt/ai-data`, or the running
+   services. Verify against the compose files and Dockerfiles, which are the source of truth,
+   and ask the human to run any live check that matters.
+   There are four compose files — `docker-compose.inference.yaml` plus `.interp`,
+   `.rust-harness`, and `.training`. Documentation for the interpretability, rust-harness,
+   and training tiers is governed by those, not by the inference file.
 3. Write for a reader reproducing the work: state prerequisites, exact commands, and
    expected output. Prefer tables and short sections over walls of prose.
 

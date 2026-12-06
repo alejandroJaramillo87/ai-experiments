@@ -27,7 +27,7 @@ it reads the published checkpoint directly, so what it requires is stated here a
 inventories, dtypes, and metadata keys read directly off the checkpoints. They are the
 evidence behind the architecture claims in `gemma-4.md`, which is why they are committed
 rather than regenerated on demand — the checkpoints live on the workstation under
-`/mnt/ai-data`, unreachable from a contained agent sandbox.
+`/mnt/ai-data`, unreachable from a sandbox.
 
 | Transcript | Source |
 |------------|--------|
@@ -57,7 +57,7 @@ Both commands run on the workstation only; each reads `/mnt/ai-data`.
 
 Both scripts default to `/tmp`, so `--out` is required to land the file here.
 
-`gemma4-upstream.txt` regenerates from anywhere, including a contained agent sandbox, because
+`gemma4-upstream.txt` regenerates from anywhere, including a sandbox, because
 `raw.githubusercontent.com` is on the proxy allowlist:
 
 ```bash

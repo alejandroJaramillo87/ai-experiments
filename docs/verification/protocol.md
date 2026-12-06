@@ -115,7 +115,7 @@ confirmed findings were adversarially verified.
 
 **Its 50 `GH.n` host checks were never executed, and freezing the record does
 not retire them.** Every one is blocked on the same precondition — no Gemma 4
-weights exist on this workstation — and the agent sandbox cannot reach
+weights exist on this workstation — and a sandbox cannot reach
 `huggingface.co`. They are recorded here so the outstanding work survives
 outside a document that is closed to edits: when a checkpoint is acquired,
 those 50 entries are the Gemma 4 conformance backlog, and executing them
