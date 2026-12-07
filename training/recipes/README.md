@@ -31,6 +31,6 @@ effective batch.
 <!-- inventory:modules:end -->
 
 Living page: [recipe_system.md](../../docs/training/base/recipe_system.md). Tests:
-`tests/training/test_recipes.py`, `test_recipe_pins.py`, `test_recipes_tracking_branches.py`
+`tests/training/test_recipes.py`, `test_recipe_pins.py`, `test_recipes_branches.py`
 and `test_cli_handlers_step.py`; the gates on the workstation are
 `tests/hardware/test_recipe_gates.py` under `hw_smoke`.

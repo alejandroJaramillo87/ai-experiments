@@ -22,7 +22,7 @@ One subpackage per concern. The table is generated from each subpackage's README
 | [export/](export/README.md) | The exporter, where a trained checkpoint becomes one loadable HF directory. |
 | [models/](models/README.md) | Model construction and the accounting behind it. |
 | [recipes/](recipes/README.md) | The recipe system and the recipes themselves. |
-| [runtime/](runtime/README.md) | The machinery around a run: metric tracking fan-out, the operational watchdogs that abort or alert an unattended run, and the global GPU run lock. |
+| [runtime/](runtime/README.md) | The machinery around a run: metric tracking, the operational watchdogs that abort or alert an unattended run, and the global GPU run lock. |
 | [tune/](tune/README.md) | Supervised fine-tuning on the TRL backend. |
 
 <!-- inventory:dirs:end -->

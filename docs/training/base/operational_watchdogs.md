@@ -88,8 +88,8 @@ failure is logged rather than masking the abort.
 ## Telemetry
 
 Every sample (GPU temperature, power, SM clock, throttle state, VRAM, host RAM, disk
-free) is forwarded to the D6 tracker at `interval_s`, so tensorboard, wandb, and mlflow
-carry the run's hardware history alongside training metrics. D8's benchmark JSON reads
+free) is forwarded to the D6 tracker at `interval_s`, so `metrics.jsonl` carries the
+run's hardware history alongside training metrics. D8's benchmark JSON reads
 the same stream.
 
 ## Testing
@@ -98,5 +98,5 @@ the same stream.
 readings (no NVML or psutil calls) and asserts the configured actions, the retention
 exemption, and the emergency checkpoint path. Host-side acceptance: an
 exploding-LR run aborts via the loss rule and leaves a resumable emergency checkpoint;
-telemetry is visible in tensorboard for a short fine-tune; the disk floor is
+telemetry is present in `metrics.jsonl` for a short fine-tune; the disk floor is
 exercised against a small tmpfs.

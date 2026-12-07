@@ -1,7 +1,7 @@
 """TRL/transformers callback bridge for the F3 SFT entry point.
 
 Bridges TRL's TrainerCallback API to the Phase 0 machinery instead of
-duplicating it: metrics fan out through the D6 Tracker, step-level watchdog
+duplicating it: metrics go through the D6 Tracker, step-level watchdog
 signals go through the D10 Watchdog (a WatchdogAbort raised here propagates
 out of trainer.train(); training/tune/sft.py takes the emergency checkpoint), and
 D6-style retention runs after every save.
@@ -227,7 +227,7 @@ def build_callbacks(
     """Instantiate the trainer callbacks (imports transformers lazily).
 
     Returns [tracking, checkpoint] or [tracking, watchdog, checkpoint];
-    ordering keeps metric fan-out ahead of a possible watchdog abort so the
+    ordering keeps metric logging ahead of a possible watchdog abort so the
     aborting step's metrics are recorded. With stop_after set, a StopCallback
     follows: it raises the trainer's should_training_stop flag at the end of
     that step. The trainer runs on_step_end, then its log/save/evaluate

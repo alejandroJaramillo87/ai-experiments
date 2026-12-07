@@ -30,8 +30,7 @@ def _smoke_handler(run_dir):
     def handler(args):
         core.set_run_dir(run_dir)
         tracker = Tracker(
-            TrackingConfig(tensorboard=False),
-            "smoke",
+            TrackingConfig(),
             str(run_dir),
             header={"tier": "sft", "model_id": "test/model", "recipe_hash": "cafe01"},
         )

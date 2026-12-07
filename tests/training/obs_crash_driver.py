@@ -30,8 +30,7 @@ def main() -> int:
     # the driver writes nothing outside run_dir
     core.bind_run("training", "crash-driver", RUN_ID)
     tracker = Tracker(
-        TrackingConfig(tensorboard=False),
-        "crash",
+        TrackingConfig(),
         run_dir,
         header={"tier": "sft", "model_id": "test/model", "recipe_hash": "dead01"},
     )

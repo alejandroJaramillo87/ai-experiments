@@ -1607,6 +1607,16 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing",
         "the GGUF transcript tooling left the tree on 2026-12-06: no tier reads GGUF, docs/models/gemma4-gguf.txt stays as a fixed recording, and the pre-cleanup tree is preserved in the ai-inference repository",
     ),
+    "test_recipes_tracking_branches.py": (
+        "tests/training/test_recipes_branches.py",
+        "the tracker sink constructors it also covered left with the "
+        "tensorboard, wandb and mlflow sinks",
+    ),
+    "test_image_writable_state.py": (
+        "nothing",
+        "it pinned the wandb directories in two Dockerfiles, and wandb left "
+        "the dependency set",
+    ),
     "agent-sandbox.md": (
         "nothing",
         "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",

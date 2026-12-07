@@ -287,7 +287,7 @@ def sft_config_kwargs(recipe: DictConfig, ckpt_root: str, has_holdout: bool) -> 
         "seed": recipe.run.seed,
         "dataloader_num_workers": recipe.data.workers,
         "dataloader_pin_memory": recipe.data.pin_memory,
-        "report_to": [],  # the D6 Tracker owns metric fan-out
+        "report_to": [],  # the Tracker writes metrics.jsonl; no TRL reporter
         # Evaluation keeps the loss only: the chunked loss returns no logits,
         # and the Trainer default would otherwise accumulate every eval
         # batch's 262144-wide logits across the holdout (KB-88).
@@ -421,7 +421,6 @@ def _train_locked(recipe: DictConfig, *, stop_after: int | None = None) -> SftRe
     recipe_hash = snapshot_hash(recipe)
     tracker = Tracker(
         recipe.tracking,
-        recipe.run.name,
         run_dir,
         header={
             "tier": "sft",

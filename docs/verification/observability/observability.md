@@ -2,7 +2,7 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 1 verified, 0 blocked, 7 pending, of 8.**
+**Entries: 1 verified, 0 blocked, 6 pending, of 7.**
 
 Host verification for the observability stack: the logging core, traced
 dispatch, audit trace, retention, run catalog (phases A-C), and the metrics
@@ -20,7 +20,7 @@ sandbox context: it is OBS-V5 in
 [archive/sandbox-executable.md](../archive/sandbox-executable.md), verified
 the same day. **Two entries were added 2026-08-15**, from a surface inventory that found
 shipped functionality with no entry at all: OBS-V10 (retention against a real
-Rust writer) and OBS-V11 (the watchdog `alerts.jsonl` and the mlflow sink).
+Rust writer) and OBS-V11 (the watchdog `alerts.jsonl`).
 The rest of what that inventory found is pinned by named gate checks and is
 listed in the roster below rather than as entries.
 The first seven entries were the host-only gaps: GPU sample values,
@@ -46,6 +46,11 @@ OBS-V1 is retired: its two tests left with the loop they drove, and the
 artifact chain they asserted is OBS-V2's expected signal on a real run. The
 identifier is not reused.
 
+**OBS-V4 is retired as of 2026-12-07.** It covered the tensorboard and wandb
+sinks, and OBS-V11 covered the mlflow sink beside the watchdog alerts. The
+tracker writes `metrics.jsonl` only, which OBS-V2 reads back, so OBS-V4 has
+nothing to observe and OBS-V11 keeps its watchdog half.
+
 Recording protocol and session-start gate are defined in
 [protocol.md](../protocol.md). One GPU consumer at a time applies to the entries
 that train; the report and serve viewers are not GPU consumers.
@@ -59,17 +64,16 @@ that train; the report and serve viewers are not GPU consumers.
 3. [Verified in the sandbox (context, not entries)](#verified-in-the-sandbox-context-not-entries)
 4. [OBS-V2 GPU watchdog samples and NVML context in a real run](#obs-v2-gpu-watchdog-samples-and-nvml-context-in-a-real-run)
 5. [OBS-V3 Default log root, retention, and catalog on /mnt/ai-data](#obs-v3-default-log-root-retention-and-catalog-on-mntai-data)
-6. [OBS-V4 External sinks (tensorboard, offline wandb)](#obs-v4-external-sinks-tensorboard-offline-wandb)
-7. [OBS-V6 Live dashboard against an in-flight run](#obs-v6-live-dashboard-against-an-in-flight-run)
+6. [OBS-V6 Live dashboard against an in-flight run](#obs-v6-live-dashboard-against-an-in-flight-run)
    1. [Findings that are not this entry's criterion](#findings-that-are-not-this-entrys-criterion)
-8. [OBS-V7 Crash durability on the workstation](#obs-v7-crash-durability-on-the-workstation)
-9. [OBS-V8 Sink overhead at real step rates](#obs-v8-sink-overhead-at-real-step-rates)
-10. [OBS-V10 Retention spares a live flock'd Rust writer on /mnt/ai-data](#obs-v10-retention-spares-a-live-flockd-rust-writer-on-mntai-data)
-11. [OBS-V11 Watchdog alerts.jsonl and the mlflow sink in a real run](#obs-v11-watchdog-alertsjsonl-and-the-mlflow-sink-in-a-real-run)
-12. [Covered by a named gate check (roster, not entries)](#covered-by-a-named-gate-check-roster-not-entries)
-13. [Moved to another tier](#moved-to-another-tier)
-14. [Covered by the rust-harness runbooks](#covered-by-the-rust-harness-runbooks)
-15. [Deferred by design (not entries)](#deferred-by-design-not-entries)
+7. [OBS-V7 Crash durability on the workstation](#obs-v7-crash-durability-on-the-workstation)
+8. [OBS-V8 Sink overhead at real step rates](#obs-v8-sink-overhead-at-real-step-rates)
+9. [OBS-V10 Retention spares a live flock'd Rust writer on /mnt/ai-data](#obs-v10-retention-spares-a-live-flockd-rust-writer-on-mntai-data)
+10. [OBS-V11 Watchdog alerts.jsonl in a real run](#obs-v11-watchdog-alertsjsonl-in-a-real-run)
+11. [Covered by a named gate check (roster, not entries)](#covered-by-a-named-gate-check-roster-not-entries)
+12. [Moved to another tier](#moved-to-another-tier)
+13. [Covered by the rust-harness runbooks](#covered-by-the-rust-harness-runbooks)
+14. [Deferred by design (not entries)](#deferred-by-design-not-entries)
 
 <!-- toc:end -->
 
@@ -78,7 +82,7 @@ that train; the report and serve viewers are not GPU consumers.
 One requirement is shared across entries rather than stated in each. It is
 cheap to satisfy and expensive to discover halfway through a run.
 
-**The reference fine-tune's assets.** OBS-V2, OBS-V4, OBS-V6, OBS-V8,
+**The reference fine-tune's assets.** OBS-V2, OBS-V6, OBS-V8,
 OBS-V11 and the second half of OBS-V3 all run
 `training/recipes/reference/sft-qlora-e2b.yaml` for a few steps. That needs
 the staged Gemma 4 E2B base and the prepared dataset the recipe names, which
@@ -102,7 +106,7 @@ can still close three of them.
 - **Partly runnable ahead of a run:** OBS-V3. Its `training runs` listing and
   its `ls` of the log root work immediately; the `report --run` step consumes
   the run OBS-V2 produces, so it comes after OBS-V2 rather than with it.
-- **GPU:** OBS-V2, OBS-V4, OBS-V6, OBS-V8, OBS-V11. These train, so the
+- **GPU:** OBS-V2, OBS-V6, OBS-V8, OBS-V11. These train, so the
   one-GPU-consumer rule applies. OBS-V6 additionally needs a human at a
   browser.
 - **No GPU, real mount:** OBS-V10. It needs a built rust workspace and a
@@ -256,35 +260,6 @@ Status: PENDING (run 2026-08-14; reopened 2026-08-15 — "report writes
 prints, so the pasted output does not establish the directory the file
 landed in. Re-run with the path left intact, and list `metrics.jsonl`
 alongside it.)
-
-## OBS-V4 External sinks (tensorboard, offline wandb)
-
-Implementation: `training/runtime/tracking.py`, `training/tune/sft_callbacks.py`.
-
-Command:
-
-```bash
-make train-sft CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
-    ARGS="run.output_root=/mnt/ai-data/training/verify/obs-sinks schedule.total_steps=20 schedule.warmup_steps=2 tracking.tensorboard=true tracking.wandb=true"
-echo "exit=$?"
-RUN=$(dirname "$(ls -t /mnt/ai-data/training/verify/obs-sinks/*/*/metrics.jsonl | head -1)")
-echo "$RUN"
-ls "$RUN"/tensorboard "$RUN"/wandb
-wc -l < "$RUN/metrics.jsonl"
-```
-
-Expected signal: exit 0; the run leaves `tensorboard/events.*` and
-`wandb/offline-run-*` under the run directory, with the jsonl sink
-unaffected (`metrics.jsonl` holds at least one line per step); no
-`[tracking] WARN` line appears, which would mean a sink degraded rather than
-wrote.
-
-Observed:
-
-```
-```
-
-Status: PENDING
 
 ## OBS-V6 Live dashboard against an in-flight run
 
@@ -565,17 +540,14 @@ Observed:
 
 Status: PENDING
 
-## OBS-V11 Watchdog alerts.jsonl and the mlflow sink in a real run
+## OBS-V11 Watchdog alerts.jsonl in a real run
 
 Implementation: `training/runtime/watchdog.py:368` (the `_alert` write of
-`alerts.jsonl`), `training/runtime/tracking.py:179-208` (`_init_mlflow`).
+`alerts.jsonl`).
 
-Two shipped per-run artifacts have no entry in this runbook. OBS-V4 is titled
-for tensorboard and offline wandb and covers only those two sinks, so the
-mlflow sink's `mlruns/` tree is uncovered; and no entry anywhere trips a
-watchdog signal and reads back the `alerts.jsonl` the alert path writes. Both
-need a real training run on the GPU: the watchdog samples NVML, and the mlflow
-sink is exercised only when a run actually logs metrics.
+No other entry trips a watchdog signal and reads back the `alerts.jsonl` the
+alert path writes. It needs a real training run on the GPU, because the
+watchdog samples NVML.
 
 Command:
 
@@ -587,22 +559,18 @@ past the length of the run so that the run finishes.
 
 ```bash
 make train-sft CONFIG=training/recipes/reference/sft-qlora-e2b.yaml \
-    ARGS="run.output_root=/mnt/ai-data/training/verify/obs-alerts schedule.total_steps=20 schedule.warmup_steps=2 watchdog.enabled=true watchdog.interval_s=1.0 watchdog.gpu_temp_limit_c=1 watchdog.sustain_s=100000 tracking.mlflow=true"
+    ARGS="run.output_root=/mnt/ai-data/training/verify/obs-alerts schedule.total_steps=20 schedule.warmup_steps=2 watchdog.enabled=true watchdog.interval_s=1.0 watchdog.gpu_temp_limit_c=1 watchdog.sustain_s=100000"
 echo "exit=$?"
 RUN=$(dirname "$(ls -t /mnt/ai-data/training/verify/obs-alerts/*/*/metrics.jsonl | head -1)")
 echo "$RUN"
 cat "$RUN/alerts.jsonl"
 wc -l < "$RUN/alerts.jsonl"
-find "$RUN/mlruns" -maxdepth 4 | head -20
 ```
 
 Expected signal: exit 0; `alerts.jsonl` exists under the run directory with at
 least one record, each a single JSON object carrying the signal name, its
-value, the threshold, and the action; the run's stderr carries a matching
-`ALERT gpu_temp_c` line; `mlruns/` exists under the run directory with a
-non-empty experiment tree containing at least one run's `params/` and
-`metrics/` entries; and no `[tracking] WARN` line naming mlflow appears, which
-would mean the sink degraded rather than wrote.
+value, the threshold, and the action; and the run's stderr carries a matching
+`ALERT gpu_temp_c` line.
 
 Observed:
 

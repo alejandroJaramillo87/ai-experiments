@@ -31,7 +31,7 @@ used by scorecards and evaluation output is in [report_schema.md](report_schema.
 |------|------|------------|
 | Event file | `${OBS_LOG_DIR}/<cli>/<run_id>.jsonl` | The traced dispatch, one file per run |
 | Run catalog | `${OBS_LOG_DIR}/<cli>/runs.jsonl` | One summary line appended when a command ends |
-| Metrics file | `<run_dir>/metrics.jsonl` | A sink inside the tracker fan-out |
+| Metrics file | `<run_dir>/metrics.jsonl` | Written by the training tracker |
 | Snapshot dashboard | `<run_dir>/run.html` | `report`, on demand |
 
 `<cli>` is `training`, `interp` or `harness`. `OBS_LOG_DIR` defaults to `/mnt/ai-data/logs`
@@ -173,8 +173,7 @@ pattern-based filter would corrupt exactly those fields.
 ## The metrics record schema
 
 Metrics live in their own per-run file because they are a dense per-step series rather than
-discrete log records. The sink writes metric keys exactly as the training loops log them, so the
-same names appear here and in tensorboard.
+discrete log records. The sink writes metric keys exactly as the training loops log them.
 
 The first line is a header conforming to the shared report envelope
 ([report_schema.md](report_schema.md)), built with `report_header("run_metrics")` and extended

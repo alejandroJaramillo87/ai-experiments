@@ -249,10 +249,6 @@ class CheckpointConfig:
 
 @dataclass
 class TrackingConfig:
-    wandb: bool = False
-    wandb_project: str = "ai-experiments"
-    mlflow: bool = False
-    tensorboard: bool = True
     metrics_jsonl: bool = True  # per-run metrics.jsonl sink (roadmap OBS-10)
 
 
