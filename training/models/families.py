@@ -96,12 +96,6 @@ class FamilySpec:
     # Module names for peft.target_modules: "auto" (F2 decision 2).
     lora_target_modules: tuple[str, ...]
     chat_template: ChatTemplateSpec
-    # The mode a served checkpoint runs in when no thinking-control tokens
-    # are injected (the eval pipeline injects none). Gemma 4 thinking is
-    # opt-in (<|think|> in the system turn), so the default is off; a family
-    # that thinks by default would record "on" here so an eval record
-    # carries the confound.
-    thinking_default: str = "off"
     # Reasoning-trace markers this family emits; SFT data prep refuses
     # assistant turns containing them (train on answers, not raw traces).
     thinking_markers: tuple[str, ...] = ()
@@ -119,14 +113,12 @@ _REGISTRY: dict[str, FamilySpec] = {
             "gemma4",
             _LLAMA_LINEAGE_TARGET_MODULES,
             _GEMMA4_CHAT_TEMPLATE,
-            thinking_default="off",
             thinking_markers=("<|think|>", "<|channel>thought"),
         ),
         FamilySpec(
             "gemma4_text",
             _LLAMA_LINEAGE_TARGET_MODULES,
             _GEMMA4_CHAT_TEMPLATE,
-            thinking_default="off",
             thinking_markers=("<|think|>", "<|channel>thought"),
         ),
     )

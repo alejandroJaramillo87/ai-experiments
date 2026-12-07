@@ -275,7 +275,7 @@ it, and the values match these weights:
 The markers are asymmetric: the bar denotes the open or close side. The same convention governs
 `<|channel>`/`<channel|>`, `<|tool_call>`/`<tool_call|>`, `<|tool>`/`<tool|>`, and
 `<|tool_response>`/`<tool_response|>`. Thinking markers are `<|think|>` and
-`<|channel>thought`, with `thinking_default` off.
+`<|channel>thought`; thinking is opt-in, so it is off unless a prompt asks for it.
 
 Multimodal identifiers occupy positions inside the 262144-entry vocabulary: `boi_token_id`
 255999, `boa_token_id` 256000, `image_token_id` 258880, `audio_token_id` 258881, `eoi_token_id`

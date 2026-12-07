@@ -3,17 +3,17 @@
 The fine-tuning loop runbook (docs/verification/training/fine-tuning-loop.md)
 walks FT.eval-ft by hand: `make eval-ft` on the staged Gemma 4 E2B base and
 the merged export FT.export-merged wrote, one host process that runs the
-four evaluator phases as `docker compose run --rm training` and writes the
-four records organism-verify reads. This module runs the same driver, the
+held-out loss on each side as `docker compose run --rm training` and writes the
+two records organism-verify reads. This module runs the same driver, the
 venv's `python -m training eval-ft` (the make target resolves the same
 interpreter, KB-95, held by tests/training/test_host_targets.py), and
 judges what the hand run was judged on: the printed lines in the driver's
 order, both digests and their sources (the base's computed, the tuned
 side's read from the manifest, KB-96), both sides in the container's
-spelling (KB-78), the four records, the driver's pair checks, the organism
+spelling (KB-78), the two records, the driver's pair checks, the organism
 verifier's projection, the loss order, and a resumed second invocation.
-About twenty minutes: the base's sha256 over 10 GB before any phase, then
-holdout under five minutes a side and lm-eval under four, on the hand
+About twelve minutes: the base's sha256 over 10 GB before any phase, then
+holdout under five minutes a side, on the hand
 run's timings, plus one more base hash for the resume. The test hashes the
 base once more itself, so the digest it expects is the file's and not a
 constant copied from the runbook.
@@ -33,7 +33,7 @@ ps` shows one left behind.
 The sandbox half is tests/training/test_eval_ft.py (the container
 spelling, the phases stubbed) and tests/training/test_eval_runner.py
 (identity from the manifest, the pair checks). It skips when the prepared
-dataset, the pinned base, the staged datasets cache or the export is
+dataset, the pinned base or the export is
 absent, and fails when the prepared directory is stale (conftest's
 sft_smoke_recipe) or the export has no readable manifest.
 """
@@ -50,11 +50,8 @@ import time
 import pytest
 
 from tests.hardware.conftest import (
-    LMEVAL_LIMIT,
     REPO_ROOT,
     assert_holdout_shape,
-    assert_lmeval_shape,
-    require_staged_datasets,
     sft_smoke_recipe,
 )
 from training import serving
@@ -76,7 +73,6 @@ DRIVER_TIMEOUT_S = 40 * 60
 # The resumed invocation hashes the base again and skips every phase.
 RESUME_TIMEOUT_S = 5 * 60
 SIDES = ("base", "tuned")
-EVALUATORS = ("holdout", "lmeval")
 
 
 def read_json(path: str) -> dict:
@@ -112,8 +108,6 @@ def run_driver(
             TUNED,
             "--dataset",
             dataset,
-            "--lmeval-limit",
-            str(LMEVAL_LIMIT),
             "--out-dir",
             out_dir,
         ],
@@ -142,14 +136,12 @@ def in_order(stderr: str, prefixes: list[str]) -> None:
 
 
 def test_eval_ft(cuda, tmp_path):
-    from training.eval.lmeval import load_task_config
-    from training.eval.runner import check_holdout_pair, check_lmeval_pair
+    from training.eval.runner import check_holdout_pair
     from training.export.errors import ExportError
     from training.export.manifest import load_hf_manifest
 
     recipe, base = sft_smoke_recipe([])
     dataset = recipe.sft.dataset
-    require_staged_datasets()
     if not os.path.isfile(os.path.join(TUNED, "model.safetensors")):
         pytest.skip(f"FT.export-merged's export absent at {TUNED}")
     try:
@@ -166,8 +158,6 @@ def test_eval_ft(cuda, tmp_path):
         "base": serving.model_paths(base.model)[0],
         "tuned": serving.model_paths(TUNED)[0],
     }
-    task_config = load_task_config()
-    tasks = sorted(task_config["tasks"])
     holdout_examples = read_json(os.path.join(dataset, "manifest.json"))[
         "holdout_examples"
     ]
@@ -175,11 +165,7 @@ def test_eval_ft(cuda, tmp_path):
     out_dir = os.path.join(
         DEFAULT_RUN_ROOT, time.strftime("ft6-hw_%Y%m%d_%H%M%S", time.gmtime())
     )
-    records = {
-        (evaluator, side): os.path.join(out_dir, f"{evaluator}_{side}.json")
-        for evaluator in EVALUATORS
-        for side in SIDES
-    }
+    records = {side: os.path.join(out_dir, f"holdout_{side}.json") for side in SIDES}
     written = [f"[OK] Record written: {path}" for path in records.values()]
     try:
         proc = run_driver(base.model, dataset, out_dir, DRIVER_TIMEOUT_S)
@@ -189,29 +175,21 @@ def test_eval_ft(cuda, tmp_path):
             proc.stderr,
             [
                 f"[INFO] Run directory: {out_dir}",
-                f"[INFO] base: {container['base']} model_hash {base_hash} "
-                "(computed) thinking_mode off",
+                f"[INFO] base: {container['base']} model_hash {base_hash} (computed)",
                 f"[INFO] tuned: {container['tuned']} model_hash {tuned_hash} "
-                "(manifest) thinking_mode off",
+                "(manifest)",
                 f"[RUN] holdout/base: {container['base']}",
                 "[OK] holdout/base: loss ",
                 f"[RUN] holdout/tuned: {container['tuned']}",
                 "[OK] holdout/tuned: loss ",
-                f"[RUN] lmeval/base: {container['base']}",
-                f"[RUN] lmeval/tuned: {container['tuned']}",
-                *[f"[OK] lmeval/{task}: " for task in tasks],
                 *written,
             ],
         )
 
-        holdout = {side: read_json(records["holdout", side]) for side in SIDES}
-        lmeval = {side: read_json(records["lmeval", side]) for side in SIDES}
+        holdout = {side: read_json(records[side]) for side in SIDES}
         for side in SIDES:
             assert_holdout_shape(
                 holdout[side], container[side], dataset, holdout_examples
-            )
-            assert_lmeval_shape(
-                lmeval[side], container[side], task_config, LMEVAL_LIMIT
             )
 
         # The printed values are the records', not a second measurement.
@@ -219,32 +197,23 @@ def test_eval_ft(cuda, tmp_path):
             assert f"[OK] holdout/{side}: loss {holdout[side]['loss']:.6f}" in (
                 proc.stderr
             ), proc.stderr
-        summary = [
-            f"[OK] lmeval/{task}: {lmeval['base']['results'][task]['value']:.4f} "
-            f"-> {lmeval['tuned']['results'][task]['value']:.4f}"
-            for task in tasks
-        ]
-        for line in summary:
-            assert line in proc.stderr, (line, proc.stderr)
 
         # The driver's confound checks and the consumer's reader (FT.organisms).
         check_holdout_pair(holdout["base"], holdout["tuned"])
-        check_lmeval_pair(lmeval["base"], lmeval["tuned"])
         from interp.organisms.verify import locality_metrics
 
         for side in SIDES:
-            leaves = locality_metrics([holdout[side], lmeval[side]])
-            assert set(leaves["holdout"]) == {"loss"}, leaves
-            assert set(leaves["lmeval"]) == set(tasks), leaves
+            leaves = locality_metrics([holdout[side]])
+            assert leaves == {"holdout": {"loss": holdout[side]["loss"]}}, leaves
 
-        # The entry's one ordering; nothing ranks lm-eval at limit 20.
+        # The entry's one ordering.
         assert holdout["tuned"]["loss"] <= holdout["base"]["loss"], (
             f"tuned held-out loss {holdout['tuned']['loss']} above the base's "
             f"{holdout['base']['loss']}"
         )
 
         # The entry's resume clause: the same run directory, every phase
-        # skipped on its record, the same summary, no container started.
+        # skipped on its record, no container started.
         again = run_driver(base.model, dataset, out_dir, RESUME_TIMEOUT_S)
         assert again.returncode == 0, again.stderr
         assert not [
@@ -252,13 +221,12 @@ def test_eval_ft(cuda, tmp_path):
         ], again.stderr
         in_order(
             again.stderr,
-            [
-                f"[SKIP] {evaluator}/{side}: record exists (resume)"
-                for evaluator, side in records
-            ]
+            [f"[SKIP] holdout/{side}: record exists (resume)" for side in records]
             + written,
         )
-        for line in summary:
-            assert line in again.stderr, (line, again.stderr)
+        for side in SIDES:
+            assert f"[OK] holdout/{side}: loss {holdout[side]['loss']:.6f}" in (
+                again.stderr
+            ), again.stderr
     finally:
         shutil.rmtree(out_dir, ignore_errors=True)

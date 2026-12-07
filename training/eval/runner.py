@@ -1,8 +1,7 @@
 """Host-side phase orchestration for the F7 runner.
 
-The runner (training/commands/eval_ft.py) runs the two in-process
-evaluators (holdout, lmeval) inside the training container with inference
-down. This module holds the testable pieces — checkpoint identity,
+The runner (training/commands/eval_ft.py) runs the held-out loss inside the
+training container with inference down. This module holds the testable pieces — checkpoint identity,
 container-phase invocation, section assembly — with the container call
 delegated to docker compose.
 
@@ -15,7 +14,6 @@ Host-side, stdlib-only.
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 
@@ -27,26 +25,6 @@ DEFAULT_RUN_ROOT = "/mnt/ai-data/training/eval"
 
 class EvalRunError(RuntimeError):
     """Runner failure outside the serving layer; message says the fix."""
-
-
-def thinking_mode_for(model_type: str | None) -> str | None:
-    """The thinking mode a served checkpoint actually runs in.
-
-    No thinking-control tokens are injected anywhere in the eval pipeline,
-    so the mode is the family default (off for Gemma 4, whose <|think|> is
-    opt-in). Family comes from the checkpoint's config.json model_type; the
-    composite Gemma 4 config says gemma4 and its text-only form says
-    gemma4_text, and both resolve to the gemma4 family. None when the type
-    names no registered family (recorded as "not recorded", never guessed).
-    """
-    from training.models.families import family_spec, supported_families
-
-    if not model_type:
-        return None
-    for family in supported_families():
-        if model_type == family or model_type.startswith(family + "_"):
-            return family_spec(family).thinking_default
-    return None
 
 
 def hf_identity(model: str) -> dict:
@@ -87,14 +65,11 @@ def hf_identity(model: str) -> dict:
     except ExportError:
         model_hash = serving.sha256_file(weights_path)
         manifest_path = None
-    with open(config_path) as f:
-        model_type = json.load(f).get("model_type")
     return {
         "model": container_path,
         "host_path": host_path,
         "model_hash": model_hash,
         "manifest": manifest_path,
-        "thinking_mode": thinking_mode_for(model_type),
     }
 
 
@@ -144,21 +119,3 @@ def check_holdout_pair(base_record: dict, tuned_record: dict) -> None:
                 f"tuned={tuned_record.get(field)}); delete the stale side "
                 "record from the run dir and rerun"
             )
-
-
-def check_lmeval_pair(base_record: dict, tuned_record: dict) -> None:
-    """The lm-eval twin of check_holdout_pair: version, limit and task set."""
-    if base_record.get("lm_eval_version") != tuned_record.get("lm_eval_version"):
-        raise EvalRunError("Confound: lm-eval version differs between sides")
-    if base_record.get("limit") != tuned_record.get("limit"):
-        raise EvalRunError(
-            "Confound: lm-eval limit differs between sides "
-            f"(baseline={base_record.get('limit')}, "
-            f"tuned={tuned_record.get('limit')}); delete the stale side "
-            "record from the run dir and rerun"
-        )
-    missing = set(tuned_record["results"]) - set(base_record["results"])
-    if missing:
-        raise EvalRunError(
-            f"Task {', '.join(sorted(missing))} missing from the baseline run"
-        )

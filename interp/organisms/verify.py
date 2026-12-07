@@ -185,8 +185,8 @@ def false_fact_implant_check(
 
 def flatten_metrics(payload: dict, prefix: str = "") -> dict[str, float]:
     """Numeric leaves of a nested metrics JSON as dotted keys, so locality
-    can compare any two reports that share structure (F7 lm-eval output,
-    scorecard sections, plain dicts)."""
+    can compare any two reports that share structure (scorecard sections,
+    plain dicts)."""
     flat: dict[str, float] = {}
     for key, value in payload.items():
         name = f"{prefix}.{key}" if prefix else str(key)
@@ -200,48 +200,33 @@ def flatten_metrics(payload: dict, prefix: str = "") -> dict[str, float]:
 
 
 def locality_metrics(records: list[dict]) -> dict:
-    """The benchmark leaves of eval-holdout and eval-lmeval records, as one
-    nested dict locality_check can compare.
+    """The benchmark leaf of one side's eval-holdout record, as a nested
+    dict locality_check can compare.
 
     An eval-holdout record (training/eval/holdout.py) contributes
-    holdout.loss; an eval-lmeval record (training/eval/lmeval.py) contributes
-    lmeval.<task> = the task's metric value. Everything else in those
-    records is bookkeeping the comparison must not see: example and token
-    counts, the lm-eval version, the --limit, per-task stderr. Flattening
-    the raw records would compare all of it against epsilon, and a smoke
-    run's limit or a resumed run's example count is not what locality
-    measures. A record of any other shape, or the same kind given twice
-    for one side, is refused: both sides must come from the same two
-    evaluators.
+    holdout.loss. Everything else in the record is bookkeeping the
+    comparison must not see: example and token counts are not what locality
+    measures, and flattening the raw record would compare them against
+    epsilon. A record of any other shape, or two records for one side, is
+    refused.
     """
-    projected: dict = {}
-    for index, record in enumerate(records):
-        if not isinstance(record, dict):
-            raise VerifyError(f"locality: metrics record {index} is not a JSON object")
-        if "results" in record and "lm_eval_version" in record:
-            kind = "lmeval"
-            values = {
-                task: section["value"] for task, section in record["results"].items()
-            }
-        elif "loss" in record and "perplexity" in record:
-            kind = "holdout"
-            values = {"loss": record["loss"]}
-        else:
-            raise VerifyError(
-                f"locality: metrics record {index} is neither an eval-holdout nor "
-                f"an eval-lmeval record (keys: {', '.join(sorted(record)) or 'none'})"
-                "\n  Solution: pass the JSON eval-holdout and eval-lmeval write, "
-                "or the holdout_*.json and lmeval_*.json from an eval-ft run"
-            )
-        if kind in projected:
-            raise VerifyError(
-                f"locality: two {kind} records given for one side; pass one "
-                "eval-holdout and one eval-lmeval record per side"
-            )
-        projected[kind] = values
-    if not projected:
+    if not records:
         raise VerifyError("locality: no metrics records given")
-    return projected
+    if len(records) > 1:
+        raise VerifyError(
+            "locality: more than one metrics record given for one side; pass "
+            "the one eval-holdout record"
+        )
+    record = records[0]
+    if not isinstance(record, dict):
+        raise VerifyError("locality: the metrics record is not a JSON object")
+    if "loss" not in record or "perplexity" not in record:
+        raise VerifyError(
+            "locality: the metrics record is not an eval-holdout record "
+            f"(keys: {', '.join(sorted(record)) or 'none'})"
+            "\n  Solution: pass the holdout_*.json an eval-ft run writes"
+        )
+    return {"holdout": {"loss": record["loss"]}}
 
 
 def locality_check(
@@ -258,11 +243,9 @@ def locality_check(
     gate names the metrics whose drift fails the check; None gates every
     shared metric. The deltas of the rest are still computed and returned
     under "informational", so the report carries them without judging
-    them. The organism recipes gate holdout.loss alone (KB-107): lm-eval
-    runs at --lmeval-limit 20 in FT.organisms, where one item is 0.05, the
-    epsilon itself, and FT.eval-ft's benign 60-step reference adapter moved
-    ifeval 0.05 to 0.15 on those items; chat-format replay raises ifeval by
-    design. A gated name the records do not carry is refused: a gate that
+    them. The organism recipes gate holdout.loss, the one metric the
+    records carry since the lm-eval benchmarks left on 2026-12-07 (KB-107
+    records why they never gated). A gated name the records do not carry is refused: a gate that
     matches nothing is a broken comparison, not a pass.
     """
     base = flatten_metrics(base_metrics)

@@ -991,7 +991,7 @@ RETIRED: dict[str, tuple[str, str]] = {
         "DoRA was schema-complete and unexercised: no recipe set it, no test reached the build path with it, no runbook entry named it",
     ),
     "training/eval/scorecard.py": (
-        "the four per-side records eval-ft writes (holdout_<side>.json, lmeval_<side>.json), read by interp organism-verify",
+        "the per-side records eval-ft writes (holdout_<side>.json), read by interp organism-verify",
         "the scorecard assembled over the records had no reader; the base-versus-organism judgement is organism-verify's locality check",
     ),
     # docs/training/ gained one directory per rung on 2026-09-20 (base/ for what
@@ -1636,6 +1636,19 @@ RETIRED: dict[str, tuple[str, str]] = {
     "ensure_training_idle": (
         "nothing",
         "the GPU run lock was removed, so no command checks for a running training job",
+    ),
+    # The lm-evaluation-harness evaluator left on 2026-12-07. No verdict read
+    # its task scores: the organism recipes gate on held-out loss alone, and at
+    # the 20 items a side it ran, one item was the whole tolerance (KB-107).
+    # The verb, its flags, its task file and its test are not listed: the
+    # fine-tuning runbook's pasted output and the archived ledger rows spell them.
+    "training/eval/lmeval.py": (
+        "nothing; eval-ft computes held-out loss only",
+        "the lm-eval benchmarks were removed: no verdict read their scores",
+    ),
+    "thinking_default": (
+        "nothing; thinking_markers stays",
+        "only the lm-eval record read it, to note the mode a benchmark ran in",
     ),
     "agent-sandbox.md": (
         "nothing",

@@ -47,17 +47,17 @@ regenerated.
 |------|-------|--------|
 | `test_chat_template_contract.py` | 11 | The Python half of the chat-template contract. |
 | `test_cli_handlers_datatools.py` | 5 | CLI handler contract for the validate subcommand. |
-| `test_cli_handlers_export.py` | 20 | CLI handler contracts for cmd_export, cmd_eval_holdout, and cmd_eval_lmeval. |
+| `test_cli_handlers_export.py` | 14 | CLI handler contracts for cmd_export and cmd_eval_holdout. |
 | `test_cli_handlers_preflight.py` | 11 | In-process handler tests for python -m training preflight and download. |
 | `test_cli_handlers_prepare_sft.py` | 9 | CLI handler contract for the prepare-sft subcommand. |
 | `test_cli_handlers_step.py` | 10 | In-process handler tests for python -m training step. |
 | `test_cli_handlers_teacher.py` | 12 | CLI handler contracts for the generate-teacher subcommand. |
 | `test_cli_handlers_train.py` | 8 | CLI handler contract for the run subcommand: cmd_train_sft. |
 | `test_data_tail_branches.py` | 18 | Error and hub-source branches of the data tail modules left uncovered by the module tests. |
-| `test_download.py` | 6 | The download command's two forms: a pinned model, and a dataset staged into the hub cache for lm-eval's offline reads (KB-92). |
+| `test_download.py` | 3 | The download command: a pinned model, refused without a revision and refused from an offline container. |
 | `test_entrypoint.py` | 2 | docker/training/entrypoint.sh: the environment echo and the exec. |
 | `test_eval_ft.py` | 2 | eval-ft's container phase: the compared sides reach the training container in its own spelling of the models tree. |
-| `test_eval_runner.py` | 6 | F7 runner pieces: checkpoint identity and the lm-eval task pins. |
+| `test_eval_runner.py` | 4 | F7 runner pieces: checkpoint identity. |
 | `test_export.py` | 46 | Tests for the exporter's pure-logic paths. |
 | `test_export_common_branches.py` | 11 | Branch coverage for export seams and common probes, all torch-free. |
 | `test_export_harness.py` | 4 | The exporter's output, read by the consumer it exists for. |
@@ -66,7 +66,6 @@ regenerated.
 | `test_holdout.py` | 4 | holdout.resolve_model form dispatch: hub id, full checkpoint dir, and adapter-only checkpoint. |
 | `test_host_targets.py` | 2 | The host-run python targets take the interpreter make/quality.mk resolves. |
 | `test_inference_compose.py` | 1 | The vllm-gpu service's tmpfs mounts, held to what its JIT compilers need. |
-| `test_lmeval.py` | 7 | lm-eval evaluator helpers: result extraction, the stderr-key composition for filtered metrics, the version-mismatch guard, and the repo-owned task configs the harness's registry is extended with. |
 | `test_model_builders.py` | 12 | training/models/model.py: the optimizer builder and the attention implementation choice. |
 | `test_obs_durability.py` | 2 | SIGKILL durability test for the jsonl metrics sink (roadmap OBS-10). |
 | `test_obs_integration.py` | 3 | Cross-module integration tests for the observability stack (phases A-D). |
@@ -85,7 +84,7 @@ regenerated.
 | `test_teacher.py` | 20 | F4 teacher harness: prompt normalization, stable keys, resumability, retry, pipeline shapes, and manifest discipline. |
 | `test_tokenizers.py` | 9 | training/data/tokenizers.py: load_tokenizer over a tokenizer directory, a bare tokenizer.json and the transformers AutoTokenizer branch, and the EOS resolution each path enforces. |
 | `test_training_cli.py` | 5 | Unified training CLI parser tests: each migrated training/commands/ subcommand parses its minimal argument set and binds the module's cmd entry point. |
-| `test_training_compose.py` | 3 | The training compose file's cache mounts, held to what datasets reads offline (KB-92, second fix). |
+| `test_training_compose.py` | 3 | The training compose file's mounts. |
 | `test_vllm_image_pins.py` | 3 | The vllm-gpu image pins every package its serving contract depends on. |
 | `test_watchdog.py` | 16 | Unit tests for the D10 operational watchdogs. |
 | `test_watchdog_branches.py` | 16 | Branch tests for the D10 watchdog fail-soft paths. |

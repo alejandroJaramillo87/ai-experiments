@@ -1,4 +1,4 @@
-"""CLI handler contracts for cmd_export, cmd_eval_holdout, and cmd_eval_lmeval.
+"""CLI handler contracts for cmd_export and cmd_eval_holdout.
 
 Each test parses real argv through build_parser() and invokes the bound
 handler, asserting the exit-code contract (0 success, 1 failure), the styled
@@ -7,8 +7,8 @@ side effects (the hf/ directory, manifest, record JSONs). For export, the
 copy path runs with nothing faked; the merge path fakes stage_model, the one
 torch-bound seam, and everything around it (name derivation, checkpoint and
 adapter resolution, the F6 base-identity preflight, promotion, hashing,
-manifest build and write) runs for real against tmp-dir checkpoints. The eval pipelines (GPU-only) are faked at their
-home modules training.eval.holdout / training.eval.lmeval.
+manifest build and write) runs for real against tmp-dir checkpoints. The eval pipeline (GPU-only) is faked at its
+home module training.eval.holdout.
 """
 
 from __future__ import annotations
@@ -18,10 +18,8 @@ import json
 import os
 
 import pytest
-from support import REPO_ROOT
 
 from training import cli
-from training.eval.lmeval import LmEvalError
 from training.export.errors import ExportError
 from training.export.merge import StagingInfo
 
@@ -538,119 +536,3 @@ class TestCmdEvalHoldout:
             run_cli(["eval-holdout", "--model", "m", "--dataset", "d", "--json"]) == 0
         )
         assert json.loads(capsys.readouterr().out) == HOLDOUT_RECORD
-
-
-# -- cmd_eval-lmeval --------------------------------------------------------------
-
-LMEVAL_RECORD = {
-    "model": "/ckpt/sft",
-    "lm_eval_version": "0.4.9",
-    "tasks_file": "/app/training/eval/tasks.yaml",
-    "limit": 50,
-    "results": {
-        "hellaswag": {
-            "metric": "acc,none",
-            "value": 0.55,
-            "stderr": None,
-            "version": 1,
-        },
-        "arc_challenge": {
-            "metric": "acc_norm,none",
-            "value": 0.4321,
-            "stderr": 0.0145,
-            "version": 1,
-        },
-    },
-}
-
-
-class TestCmdEvalLmeval:
-    def test_success_reports_sorted_tasks_with_stderr_detail(self, monkeypatch, capsys):
-        seen = {}
-
-        def fake_run(model, tasks_file=None, tasks=None, limit=None):
-            seen.update(model=model, tasks_file=tasks_file, tasks=tasks, limit=limit)
-            return dict(LMEVAL_RECORD)
-
-        monkeypatch.setattr("training.eval.lmeval.run_lmeval", fake_run)
-        assert (
-            run_cli(
-                [
-                    "eval-lmeval",
-                    "--model",
-                    "/ckpt/sft",
-                    "--tasks",
-                    "arc_challenge,hellaswag",
-                    "--limit",
-                    "50",
-                ]
-            )
-            == 0
-        )
-        out = capsys.readouterr().err
-        assert "[RUN] lm-evaluation-harness: /ckpt/sft" in out
-        # Sorted task order; stderr detail only when the harness reports one.
-        arc = out.index("[OK] arc_challenge: acc_norm,none = 0.4321 (stderr 0.0145)")
-        hella = out.index("[OK] hellaswag: acc,none = 0.5500")
-        assert arc < hella
-        assert "hellaswag: acc,none = 0.5500 (stderr" not in out
-        assert seen["tasks"] == ["arc_challenge", "hellaswag"]
-        assert seen["limit"] == 50
-        # Default --tasks-file is the pinned set beside the eval package.
-        assert seen["tasks_file"] == os.path.join(
-            REPO_ROOT, "training", "eval", "tasks.yaml"
-        )
-
-    def test_no_tasks_flag_passes_none(self, monkeypatch, capsys):
-        seen = {}
-
-        def fake_run(model, tasks_file=None, tasks=None, limit=None):
-            seen.update(tasks=tasks, limit=limit)
-            return dict(LMEVAL_RECORD)
-
-        monkeypatch.setattr("training.eval.lmeval.run_lmeval", fake_run)
-        assert run_cli(["eval-lmeval", "--model", "m"]) == 0
-        assert seen == {"tasks": None, "limit": None}
-        assert "[OK] arc_challenge" in capsys.readouterr().err
-
-    def test_lmeval_error_exits_1_verbatim(self, monkeypatch, capsys):
-        def failing(*a, **kw):
-            raise LmEvalError(
-                "lm-eval version mismatch: installed 0.4.8, tasks.yaml pins 0.4.9"
-            )
-
-        monkeypatch.setattr("training.eval.lmeval.run_lmeval", failing)
-        assert run_cli(["eval-lmeval", "--model", "m"]) == 1
-        out = capsys.readouterr().err
-        # LmEvalError messages carry their own fix; no extra prefix.
-        assert "[ERROR] lm-eval version mismatch: installed 0.4.8" in out
-        assert "Harness run failed" not in out
-
-    def test_runtime_failure_exits_1(self, monkeypatch, capsys):
-        def failing(*a, **kw):
-            raise RuntimeError("CUDA out of memory")
-
-        monkeypatch.setattr("training.eval.lmeval.run_lmeval", failing)
-        assert run_cli(["eval-lmeval", "--model", "m"]) == 1
-        assert "[ERROR] Harness run failed: CUDA out of memory" in (
-            capsys.readouterr().err
-        )
-
-    def test_out_writes_record_json(self, monkeypatch, tmp_path, capsys):
-        monkeypatch.setattr(
-            "training.eval.lmeval.run_lmeval", lambda *a, **kw: dict(LMEVAL_RECORD)
-        )
-        target = str(tmp_path / "records" / "lmeval.json")
-        assert run_cli(["eval-lmeval", "--model", "m", "--out", target]) == 0
-        assert f"[OK] Record written: {target}" in capsys.readouterr().err
-        with open(target) as f:
-            text = f.read()
-        assert text.endswith("}\n")
-        assert json.loads(text) == LMEVAL_RECORD
-
-    def test_json_stdout_is_pure_record(self, monkeypatch, capsys):
-        monkeypatch.setattr(
-            "training.eval.lmeval.run_lmeval", lambda *a, **kw: dict(LMEVAL_RECORD)
-        )
-        assert run_cli(["eval-lmeval", "--model", "m", "--json"]) == 0
-        assert json.loads(capsys.readouterr().out) == LMEVAL_RECORD
