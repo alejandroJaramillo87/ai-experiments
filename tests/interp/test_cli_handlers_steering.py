@@ -307,26 +307,6 @@ class TestSteerScorecard:
             assert args.func(args) == 2, value
             assert "[ERROR] Invalid --layer-range value" in capsys.readouterr().err
 
-    def test_held_gpu_lock_is_styled_failure(self, tmp_path, monkeypatch, capsys):
-        # Fully real failure path: the D9 lock file exists, so the scorecard
-        # refuses before touching any service or vector.
-        lock = tmp_path / "held.lock"
-        lock.touch()
-        monkeypatch.setenv("TRAIN_LOCK_PATH", str(lock))
-        args = parse(
-            [
-                "steer-scorecard",
-                "--vector",
-                str(tmp_path / "absent"),
-                "--attribute",
-                "honesty",
-            ]
-        )
-        assert args.func(args) == 1
-        captured = capsys.readouterr().err
-        assert "[ERROR] Scorecard failed: GPU lock held" in captured
-        assert "restored to its unsteered state" in captured
-
     def test_invalid_vector_dir_is_styled_failure(self, tmp_path, capsys):
         # WiringError arm: no vector.safetensors under --vector; validation fails
         # before prompts are read or any controller is constructed.

@@ -1,8 +1,8 @@
 """Run the three-arm steering scorecard against the live services (W1).
 
 Thin CLI over interp.steering.scorecard. Host-side, serving-dependent: it
-recreates the subject service between arms via the make steer targets and
-refuses to run while the GPU lock is held. Exit codes: 0 success, 1 failure,
+recreates the subject service between arms via the make steer targets.
+Exit codes: 0 success, 1 failure,
 2 invalid usage.
 """
 

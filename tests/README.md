@@ -19,7 +19,7 @@ One directory per subject. The table is generated from each directory's README, 
 | [hardware/](hardware/README.md) | The workstation tier: tests that need the RTX 5090, the Ryzen 9950X, host RAM, `/mnt/ai-data`, a real checkpoint or the built rust-harness binary, and are therefore deselected by default and run only where those exist. |
 | [interp/](interp/README.md) | The unit and branch tests for the interpretability tier in `interp/`: the probe toolkit and its capture contract, steering, organisms with their seal and locality checks, the report envelope, and every CLI handler driven in process through the real parser. |
 | [models/](models/README.md) | Tests for the Gemma 4 header transcriber in `scripts/models/`. |
-| [training/](training/README.md) | The unit and branch tests for the training tier in `training/`: recipes and their validation, the data pipeline, the training loop and its resume guarantees, the SFT and export paths, the CLI handlers, and the D9/D10 operational pieces. |
+| [training/](training/README.md) | The unit and branch tests for the training tier in `training/`: recipes and their validation, the data pipeline, the training loop and its resume guarantees, the SFT and export paths, the CLI handlers, and the D10 watchdogs. |
 
 <!-- inventory:dirs:end -->
 

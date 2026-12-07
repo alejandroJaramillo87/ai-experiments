@@ -148,11 +148,10 @@ def cmd(args: argparse.Namespace) -> int:
         container_path, host_path = serving.model_paths(args.teacher)
         if not args.no_swap and not os.path.exists(host_path):
             raise serving.ServingError(f"Teacher model not found on host: {host_path}")
-        serving.ensure_training_idle()
     except (teacher.TeacherConfigError, serving.ServingError) as exc:
         out.error(str(exc))
         return 1
-    out.ok("Preflight: training is idle")
+    out.ok("Preflight passed")
     out.info(
         f"Pipeline: {args.pipeline}, {len(prompts)} prompts, "
         f"concurrency {config.concurrency}"

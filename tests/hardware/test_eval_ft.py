@@ -141,7 +141,7 @@ def in_order(stderr: str, prefixes: list[str]) -> None:
             )
 
 
-def test_eval_ft(cuda, tmp_path, train_lock):
+def test_eval_ft(cuda, tmp_path):
     from training.eval.lmeval import load_task_config
     from training.eval.runner import check_holdout_pair, check_lmeval_pair
     from training.export.errors import ExportError

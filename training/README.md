@@ -22,7 +22,7 @@ One subpackage per concern. The table is generated from each subpackage's README
 | [export/](export/README.md) | The exporter, where a trained checkpoint becomes one loadable HF directory. |
 | [models/](models/README.md) | Model construction and the accounting behind it. |
 | [recipes/](recipes/README.md) | The recipe system and the recipes themselves. |
-| [runtime/](runtime/README.md) | The machinery around a run: metric tracking, the operational watchdogs that abort or alert an unattended run, and the global GPU run lock. |
+| [runtime/](runtime/README.md) | The machinery around a run: metric tracking, the operational watchdogs that abort or alert an unattended run. |
 | [tune/](tune/README.md) | Supervised fine-tuning on the TRL backend. |
 
 <!-- inventory:dirs:end -->
@@ -87,20 +87,16 @@ section.
 Imports `common/` and nothing else first-party: the traced dispatch and the `Printer`
 status contract from `common/obs/` and `common/output.py`, and the serving client from
 `common/serving.py`. Imported by `tests/training/` and `tests/hardware/`, and by `interp/`:
-the run lock path (`runtime/lock.py`), the serving policy (`serving.py`), the recipe loader
+the serving re-exports (`serving.py`), the recipe loader
 and validator, the export manifest reader (`export/manifest.py`), the teacher harness
 (`data/teacher.py`) and the `generate-teacher` command module, which `organism-generate`
 calls directly.
 
-Three consequences of that direction:
+Two consequences of that direction:
 
 **`recipes/` is the configuration home for both tiers.** Organism recipes live in
 `training/recipes/organisms/`, not under `interp/`. Look here when an interp command asks
 for a recipe.
-
-**The GPU run lock is global.** `runtime/lock.py` serializes GPU work across the
-repository, and interp's steering scorecard refuses to start while a training run holds it. That is the
-mechanism behind the one-GPU-consumer-at-a-time rule; it is not advisory.
 
 **The chat template is a cross-language contract.** The Rust harness does not import this
 package, but its gate resolves a Python that can (`rust-harness/runtime/src/pyenv.rs`):

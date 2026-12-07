@@ -52,8 +52,7 @@ services:
       - /mnt/ai-data/interp:/mnt/ai-data/interp:rw
       # The models tree read-only, as vllm-gpu mounts it
       - /mnt/ai-data/models:/app/models:ro
-      # The shared D9 run lock (write) and organism checkpoints (read) live under the
-      # training tree
+      # Organism checkpoints live under the training tree
       - /mnt/ai-data/training:/mnt/ai-data/training:rw
       # Structured observability records. Identity-mounted so OBS_LOG_DIR resolves to the
       # same path inside and outside the container. Without this the best-effort file

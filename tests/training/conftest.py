@@ -1,6 +1,5 @@
 """Shared fixtures for tests/training: a tiny byte-level BPE tokenizer built
-in a tmp dir so tests run without network or GPU, the per-test run lock path,
-and the obs isolation in-process CLI tests need."""
+in a tmp dir so tests run without network or GPU, and the obs isolation in-process CLI tests need."""
 
 from __future__ import annotations
 
@@ -10,13 +9,6 @@ import pytest
 from support import build_bpe_tokenizer  # noqa: F401  (imports insert REPO_ROOT)
 
 from common.obs import core as obs_core
-
-
-@pytest.fixture(autouse=True)
-def train_lock_path(tmp_path, monkeypatch):
-    """Point the D9 run lock at a per-test path: the sandbox has no
-    /mnt/ai-data, and tests must not contend on a shared lock."""
-    monkeypatch.setenv("TRAIN_LOCK_PATH", str(tmp_path / ".train.lock"))
 
 
 @pytest.fixture()

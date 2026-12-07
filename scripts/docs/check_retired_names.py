@@ -1617,6 +1617,26 @@ RETIRED: dict[str, tuple[str, str]] = {
         "it pinned the wandb directories in two Dockerfiles, and wandb left "
         "the dependency set",
     ),
+    # The GPU run lock left on 2026-12-07. One operator uses the card and knows
+    # what is running on it, so the file under /mnt/ai-data only added a stale
+    # lock to clear after a crash. One GPU consumer at a time stays a rule in
+    # AGENTS.md; nothing enforces it.
+    "training/runtime/lock.py": (
+        "nothing",
+        "the GPU run lock was removed; the one-GPU-consumer rule is the operator's to keep",
+    ),
+    "tests/training/test_lock.py": (
+        "nothing",
+        "the GPU run lock and its tests were removed",
+    ),
+    "TRAIN_LOCK_PATH": (
+        "nothing",
+        "the GPU run lock was removed, and with it the variable that moved its file",
+    ),
+    "ensure_training_idle": (
+        "nothing",
+        "the GPU run lock was removed, so no command checks for a running training job",
+    ),
     "agent-sandbox.md": (
         "nothing",
         "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",

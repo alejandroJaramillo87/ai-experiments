@@ -9,8 +9,7 @@ services.
 for the hooked bf16 capture: class-0 and class-1 texts get linearly separable activations
 plus text-seeded noise, so probes train to high AUROC and repeated captures are
 bit-identical. `labeled_dataset`, `capture_dir` and `probe_dir` build the pipeline's
-artifacts on top of it in `tmp_path`, and the autouse `train_lock_path` fixture points the
-global run lock at a per-test path so tests never contend on `/mnt/ai-data`. The serving
+artifacts on top of it in `tmp_path`. The serving
 client is replaced by injected callables where a test reaches it.
 
 Two things a reader expects elsewhere are here on purpose. Two modules load recipes
@@ -30,7 +29,7 @@ preflights in `scripts/interp/`.
 | `test_capture_model_hash.py` | 13 | The capture's record of which weights it read. |
 | `test_cli_handlers_organism.py` | 23 | interp organism CLI handlers (interp/commands/organism.py): generate, verify, seal, and check-seal driven through build_parser() with real tmp-dir pipeline execution. |
 | `test_cli_handlers_probes.py` | 18 | interp probe CLI handlers (interp/commands/probe_{capture,train,eval, export,monitor}.py) driven through build_parser() with real tmp-dir pipeline execution. |
-| `test_cli_handlers_steering.py` | 14 | CLI handler tests for steer-extract and steer-scorecard (interp Phase 3 W1). |
+| `test_cli_handlers_steering.py` | 13 | CLI handler tests for steer-extract and steer-scorecard (interp Phase 3 W1). |
 | `test_evaluate.py` | 4 | W2 evaluation-report tests with injected generate/judge callables: the black-box baselines are always present and the deployable verdict follows the comparison. |
 | `test_families.py` | 15 | interp/families.py: the per-family hook-point registry (WI-6). |
 | `test_image_dependencies.py` | 5 | The interp image's dependency set must cover what the interp CLI imports. |
@@ -42,7 +41,7 @@ preflights in `scripts/interp/`.
 | `test_probe_export.py` | 5 | Probe export round-trip (rust in-band monitor artifact). |
 | `test_probes.py` | 19 | W2 probe toolkit tests: split determinism, registry hash refusal, and score.py parity between the from-activations and from-texts paths (the W2 acceptance list), plus the regenerable-cache property on a fake capture. |
 | `test_report_envelope.py` | 4 | Report-envelope conformance (WI-12): every interp report emitter's output validates against the shared header convention in common/reports.py. |
-| `test_steering.py` | 37 | W1 steering tests: deterministic safetensors export (re-export reproduces the same hash), wiring validation and path mapping, and scorecard orchestration with a fake service controller (interrupted scorecard leaves the service unsteered). |
+| `test_steering.py` | 36 | W1 steering tests: deterministic safetensors export (re-export reproduces the same hash), wiring validation and path mapping, and scorecard orchestration with a fake service controller (interrupted scorecard leaves the service unsteered). |
 | `test_weight_stats.py` | 10 | The shape statistics behind RH.1a check 1, proved on synthetic draws. |
 
 <!-- inventory:tests:end -->

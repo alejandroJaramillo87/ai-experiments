@@ -13,7 +13,6 @@ from support import reference_recipe
 
 from training.data.sft import IGNORE_INDEX, load_sft_dataset
 from training.recipes import RecipeValidationError, validate
-from training.runtime.lock import TrainLockError
 from training.tune.sft import (
     SftPreflightError,
     build_dataset,
@@ -415,11 +414,3 @@ class TestPreflight:
     def test_disabled_sft_group_refused(self):
         with pytest.raises(SftPreflightError, match="sft.enabled"):
             train_sft(sft_recipe(["sft.enabled=false"]))
-
-    def test_refuses_while_lock_held(self, monkeypatch, tmp_path):
-        recipe = sft_recipe()
-        lock = os.environ["TRAIN_LOCK_PATH"]
-        with open(lock, "w") as f:
-            json.dump({"pid": os.getpid(), "run": "other"}, f)
-        with pytest.raises(TrainLockError):
-            train_sft(recipe)

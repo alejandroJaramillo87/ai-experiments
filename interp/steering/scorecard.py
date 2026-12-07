@@ -170,19 +170,6 @@ def resolve_judge_model(judge_url: str) -> str:
     return served_model_at(f"{base}/v1/models", base)
 
 
-def check_gpu_lock() -> None:
-    # Delegate to the canonical D9 lock location (training/runtime/lock.py) so the
-    # scorecard sees the same lock that training jobs take.
-    from training.runtime.lock import lock_path
-
-    lock = lock_path()
-    if os.path.exists(lock):
-        raise ScorecardError(
-            f"GPU lock held: {lock} exists (training or a batch interp "
-            "job owns the machine); rerun when it is released"
-        )
-
-
 class MakeServiceController:
     """Recreates the subject service through the make steer targets."""
 
@@ -446,7 +433,6 @@ def run_scorecard(
     printer=None,
 ) -> dict:
     """Drive all three arms end to end and write the scorecard JSON."""
-    check_gpu_lock()
     manifest = validate_vector_dir(cfg.vector_dir)
     behavior_prompts = load_prompts(cfg.behavior_prompts)
     neutral_prompts = load_prompts(cfg.neutral_prompts)

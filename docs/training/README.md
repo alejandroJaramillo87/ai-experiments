@@ -27,7 +27,7 @@ Each directory's README is its index, and this table is generated from them.
 
 | Directory | Holds |
 |-----------|-------|
-| [base/](base/README.md) | The substrate under supervised fine-tuning: the recipe schema, the step command run on the GPU before a long run, the lock, watchdogs and tracker a run trains under, and the export of the merged HF directory for the rust harness and the interp tier. |
+| [base/](base/README.md) | The substrate under supervised fine-tuning: the recipe schema, the step command run on the GPU before a long run, the watchdogs and tracker a run trains under, and the export of the merged HF directory for the rust harness and the interp tier. |
 | [fine-tuning/](fine-tuning/README.md) | Supervised fine-tuning of a Gemma 4 base into an organism, a model with a known implant the interp tier then recovers. |
 | [investigations/](investigations/README.md) | One record per training deliverable, written while that deliverable was being implemented. |
 

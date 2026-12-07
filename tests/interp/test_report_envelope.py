@@ -88,7 +88,6 @@ class TestSteeringScorecard:
             fake_post_factory,
         )
 
-        monkeypatch.setenv("TRAIN_LOCK_PATH", str(tmp_path / "no.lock"))
         vdir = str(tmp_path / "vectors" / "v1")
         export_control_vector(direction_set(), vdir)
         prompts = repo_root / "interp" / "steering" / "prompts"

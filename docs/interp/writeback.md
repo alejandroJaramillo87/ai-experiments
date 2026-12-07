@@ -264,7 +264,7 @@ one needs stating.
 | Work | Shape | Requires |
 |------|-------|----------|
 | steer-extract, probe-capture | batch GPU | inference down (preflight enforced) |
-| steer-scorecard, probe-eval | serving-dependent | subject and judge services up; GPU lock free |
+| steer-scorecard, probe-eval | serving-dependent | subject and judge services up |
 | probe-monitor | file aggregation | nothing; it reads a log and loads no model |
 | harness-serve | serving | CPU and ~14 GiB RAM; one generation at a time |
 

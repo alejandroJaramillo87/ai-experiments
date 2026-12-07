@@ -183,7 +183,7 @@ def eval_lmeval(model: str, out, task_config: dict) -> dict:
     return read_json(out)
 
 
-def test_heldout_eval(cuda, tmp_path, train_lock):
+def test_heldout_eval(cuda, tmp_path):
     from training.eval.lmeval import load_task_config
     from training.eval.runner import check_holdout_pair, check_lmeval_pair
 
