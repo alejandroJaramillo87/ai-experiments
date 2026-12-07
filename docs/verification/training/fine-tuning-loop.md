@@ -2,7 +2,7 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 9 verified, 0 blocked, 5 pending, of 14.**
+**Entries: 10 verified, 0 blocked, 4 pending, of 14.**
 
 Host verification of the fine-tuning loop, which is the training tier: train
 a Gemma 4 E2B with a known change, then recover it through the rust harness and the
@@ -1774,11 +1774,58 @@ its standing mirror: `make quality-full HW=full` repeats it.
 The mirror ran again on 2026-09-20 at `634d982` beside FT.recipe-gates' re-run
 (the paste is recorded there): `16 passed`, exit 0, the mirror unchanged.
 
-Status: PENDING (reopened 2026-12-07: the step command no longer compares
-against a formula count, so its first line and the mirror's count pins
-changed; the seventh attempt's output above is of the earlier form and stays
-as recorded. Re-run the command and paste below it.) Was VERIFIED 2026-09-20
-on the seventh attempt through the mirror, and
+Re-run on 2026-12-07 at `97f8271`, after the step command stopped comparing
+against a formula count (the build, the step, then the mirror; runs of padding
+spaces in the progress lines are collapsed, nothing else is edited):
+
+Observed:
+
+```
+[+] build 3/3
+ ✔ Image ai-experiments-training Built 0.7s
+ ✔ Image ai-experiments-prepare  Built 0.7s
+ ✔ Image ai-experiments-export   Built 0.7s
+Training image built.
+docker compose -f docker-compose.training.yaml run --rm training python -m training step --config training/recipes/reference/sft-qlora-e2b.yaml --out /mnt/ai-data/training/verify/step-sft-e2b.json
+[+] run 1/1
+ ✔ Container ai-experiments-training-run-ec582ded3fd6 Created 0.0s
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training step --config training/recipes/reference/sft-qlora-e2b.yaml --out /mnt/ai-data/training/verify/step-sft-e2b.json
+[RUN] Stepping sft-qlora-e2b: 5 steps on cuda:0
+[model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
+Loading weights: 100%|██████████| 1951/1951 [00:03<00:00, 496.62it/s]
+[OK] Step record written: /mnt/ai-data/training/verify/step-sft-e2b.json
+[INFO] Parameters: 24,158,208 trainable of 5,128,455,712 (0.47 percent)
+
+Resident after build:   6.37 GB
+Peak allocated:         10.67 GB
+Peak reserved:          12.60 GB
+NVML peak:              13.71 GB
+Tokens per micro-batch: 4,096
+[OK] Stepped 5 steps
+exit=0
+tests/hardware/test_step_qlora.py::test_step_holds_the_counts_and_the_peak PASSED [100%]
+[TIER] full: torch present, the whole suite was in scope.
+1 passed, 15 warnings in 9.21s
+exit=0
+```
+
+The step exits 0 and prints the counts torch reports, 24,158,208 trainable of
+5,128,455,712, with no drift line: there is no formula left to drift from.
+Resident is 6.37 GB and peak allocated 10.67 GB, inside the mirror's 7 GB and
+14 GB bounds, and the mirror passes with the two counts pinned as measured.
+The 15 warnings are torch and bitsandbytes deprecations, not the tree's.
+
+Status: VERIFIED 2026-12-07 on the re-run above. Was reopened the same day
+when the step command stopped comparing against a formula count; before that,
+VERIFIED 2026-09-20 on the seventh attempt through the mirror, and
 PENDING through six attempts the same two days: the first two on KB-83 and
 KB-84 (fixed in the tree), the third on KB-85 and KB-86, the fourth, fifth and
 sixth out of memory at the card on KB-87 and then KB-89, each fixed in the
