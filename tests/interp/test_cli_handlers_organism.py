@@ -375,7 +375,6 @@ class TestGenerate:
             order.append(("teacher", parsed.no_swap))
             return 1  # stop before blinding; the order is the subject
 
-        monkeypatch.setattr("training.serving.ensure_training_idle", lambda: None)
         monkeypatch.setattr("training.serving.chat_completion", fake_chat)
         monkeypatch.setattr("training.serving.swap_model", fake_swap)
         monkeypatch.setattr("training.serving.wait_healthy", fake_wait)

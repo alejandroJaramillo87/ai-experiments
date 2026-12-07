@@ -941,7 +941,7 @@ Behaviour the 2026-09-12 audit found reachable and unobserved, recorded here
 rather than as entries because each is a pending entry's business or a
 variable to name. Each is a gap in evidence, not a known defect.
 
-- `steer-scorecard`'s own refusals: the GPU-lock check, a subject or judge
+- `steer-scorecard`'s own refusals: a subject or judge
   that is down, and an unparseable verdict (`interp/steering/scorecard.py`).
 - `probe-capture`'s dataset refusals (invalid JSON, a missing `text` or
   `label`, a non-integer label) and `probe-train`'s too-small-dataset refusals.

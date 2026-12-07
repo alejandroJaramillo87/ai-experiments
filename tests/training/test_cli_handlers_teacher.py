@@ -111,14 +111,6 @@ class TestGenerateTeacherCmd:
             "[ERROR] Teacher model not found on host: /mnt/ai-data/models/t-Q8_0.gguf"
         ) in out
 
-    def test_training_lock_present_exits_1(self, tmp_path, capsys):
-        # The autouse train_lock_path fixture points the D9 lock here
-        (tmp_path / ".train.lock").touch()
-        prompts = write_prompts(tmp_path / "p.jsonl", 1)
-        assert run_cli(teacher_argv(prompts, str(tmp_path / "out"), "--no-swap")) == 1
-        out = capsys.readouterr().err
-        assert "[ERROR] Training lock present:" in out
-
     def test_no_swap_respond_success_resumes_completed(
         self, tmp_path, monkeypatch, capsys
     ):
@@ -156,7 +148,7 @@ class TestGenerateTeacherCmd:
             == 0
         )
         out = capsys.readouterr().err
-        assert "[OK] Preflight: training is idle" in out
+        assert "[OK] Preflight passed" in out
         assert "[INFO] Pipeline: respond, 3 prompts, concurrency 1" in out
         assert f"[INFO] Resume: 1 completed records found in {out_dir}" in out
         assert "[RUN] Using already-served model on vllm-gpu" in out

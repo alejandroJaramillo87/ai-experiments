@@ -2,7 +2,7 @@
 
 Operation of the Phase 1 F3 SFT trainer: one command takes a recipe and runs a
 supervised fine-tune on TRL's `SFTTrainer`, supporting full fine-tuning and
-QLoRA, wired into the Phase 0 tracking, checkpointing, lock, and watchdog
+QLoRA, wired into the Phase 0 tracking, checkpointing and watchdog
 machinery. Design record:
 [the F3 investigation](../investigations/f3_sft_entry_point_investigation.md).
 
@@ -66,14 +66,11 @@ same directory and is read only by `validate()`'s tokenizer hash check.
 
 ## Preflight
 
-In order, before any model download:
+Before any model download, the recipe's `validate()` runs (schema and invariant
+checks).
 
-1. Recipe `validate()` (schema and invariant checks).
-2. D9 run-lock acquisition (`/mnt/ai-data/training/.train.lock`); released on
-   every exit path.
-
-Running inference containers are not probed: the operator manages containers
-manually and validates GPU exclusivity before starting a run.
+Nothing checks what else is on the GPU: running inference containers and other
+training jobs are not probed. The operator runs one GPU consumer at a time.
 
 ## Checkpoints and resume
 

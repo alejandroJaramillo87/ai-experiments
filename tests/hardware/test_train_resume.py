@@ -27,8 +27,7 @@ re-logged. The interrupt itself is train_sft's stop_after, the stand-in for
 the operator's Ctrl-C at the save boundary (training/tune/sft_callbacks.py).
 
 The run is in-process, as tests/hardware/test_fine_tuning_loop.py's is, so
-the run lock, the memory-fit preflight and the checkpoint callbacks are the
-real ones. It skips when the prepared dataset (FT.smoke-dataset) or the
+the checkpoint callbacks are the real ones. It skips when the prepared dataset (FT.smoke-dataset) or the
 pinned base (FT.preconditions) is absent, and fails when the prepared
 directory is stale (conftest's sft_smoke_recipe).
 """
@@ -92,7 +91,7 @@ def logged_steps(run_dir: str) -> list[int]:
     return [row["step"] for row in rows if "train/loss" in row]
 
 
-def test_train_interrupt_resume(cuda, tmp_path, train_lock):
+def test_train_interrupt_resume(cuda, tmp_path):
     from training.tune.sft import train_sft
 
     straight_recipe, base = sft_smoke_recipe(overrides(tmp_path, "ft3-hw-straight"))

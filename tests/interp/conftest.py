@@ -19,13 +19,6 @@ D_MODEL = 8
 FAKE_FINGERPRINT = "fp-test"
 
 
-@pytest.fixture(autouse=True)
-def train_lock_path(tmp_path, monkeypatch):
-    """Point the D9 run lock at a per-test path: the sandbox has no
-    /mnt/ai-data, and tests must not contend on a shared lock."""
-    monkeypatch.setenv("TRAIN_LOCK_PATH", str(tmp_path / "test.lock"))
-
-
 def fake_capture(texts: list[str], layers: list[int]):
     """Deterministic stand-in for the bf16 hooked capture.
 

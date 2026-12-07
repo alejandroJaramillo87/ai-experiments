@@ -323,7 +323,6 @@ class TestScorecard:
     def _config(self, tmp_path, repo_root, monkeypatch):
         from interp.steering import scorecard as sc
 
-        monkeypatch.setenv("TRAIN_LOCK_PATH", str(tmp_path / "no.lock"))
         vdir = str(tmp_path / "vectors" / "v1")
         export_control_vector(direction_set(), vdir)
         prompts = repo_root / "interp" / "steering" / "prompts"
@@ -405,17 +404,6 @@ class TestScorecard:
                 post=fake_post_factory(),
             )
         assert controller.log[-1] == "unsteer"
-
-    @requires_safetensors
-    def test_refuses_gpu_lock(self, tmp_path, repo_root, monkeypatch):
-        from interp.steering import scorecard as sc
-
-        cfg = self._config(tmp_path, repo_root, monkeypatch)
-        lock = tmp_path / "held.lock"
-        lock.touch()
-        monkeypatch.setenv("TRAIN_LOCK_PATH", str(lock))
-        with pytest.raises(sc.ScorecardError, match="lock"):
-            sc.run_scorecard(cfg, controller=FakeController(), post=fake_post_factory())
 
     def test_judge_json_parsing(self):
         from interp.steering.scorecard import ScorecardError, parse_judge_json

@@ -24,7 +24,8 @@ into inference.
 ## Launch and resume
 
 Run these in order. Each is host-side, and every step that touches the GPU is one GPU
-consumer: inference must be down, and the run lock refuses a second training job.
+consumer: inference must be down, and no other training job may be running. Nothing
+enforces this; a second job fails out of memory or runs slow beside the first.
 
 1. Launch from a pinned base model and a versioned recipe; `model.hf` is required and its
    revision is pinned, so a run never trains a floating weight set.

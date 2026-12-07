@@ -1,7 +1,7 @@
 # Base: the substrate under fine-tuning
 
 The substrate under supervised fine-tuning: the recipe schema, the step command run on the
-GPU before a long run, the lock, watchdogs and tracker a run trains under, and the export
+GPU before a long run, the watchdogs and tracker a run trains under, and the export
 of the merged HF directory for the rust harness and the interp tier. The Gemma 4 reference
 is here because sizing, loading and exporting a fine-tune all read it.
 

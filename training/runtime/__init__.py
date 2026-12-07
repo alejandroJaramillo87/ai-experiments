@@ -1,1 +1,1 @@
-"""Run-time machinery: tracking, watchdogs and the GPU lock."""
+"""Run-time machinery: tracking and watchdogs."""

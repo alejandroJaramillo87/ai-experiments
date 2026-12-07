@@ -104,7 +104,6 @@ def cmd_generate(args: argparse.Namespace, out: Printer) -> int:
     swapped = False
     if not args.no_swap and not args.render_only:
         try:
-            serving.ensure_training_idle()
             container_path, host_path = serving.model_paths(args.teacher)
             if not os.path.exists(host_path):
                 raise serving.ServingError(

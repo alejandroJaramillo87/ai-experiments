@@ -1836,8 +1836,7 @@ as KB-90 and the residue correction without another run.
 
 Implementation: `training/cli.py` (`cmd_train_sft`), `training/tune/sft.py`
 (`resolve_sft_resume`), `training/tune/sft_callbacks.py`,
-`training/runtime/lock.py` (the D9 GPU
-lock), `training/models/peft_utils.py`.
+`training/models/peft_utils.py`.
 
 **Fixes to confirm here** (details in [bugs/known-bugs.md](../bugs/known-bugs.md)):
 
@@ -1892,11 +1891,8 @@ watch -n 5 ls /mnt/ai-data/training/runs/ft3-resume/checkpoints/checkpoint-30/
 
 One Ctrl-C only. The compose service runs under tini (`init: true`), so a
 single SIGINT reaches the trainer as a `KeyboardInterrupt`, nothing in
-`training/cli.py` catches it, and the process ends with a traceback while
-the lock context manager (`training/runtime/lock.py`) removes the training
-lock on the way out. A second Ctrl-C kills the container hard and leaves
-the lock behind, which the next run reports as `Stale training lock` with
-the `rm` to run; that is operator error, not a finding.
+`training/cli.py` catches it, and the process ends with a traceback. A second Ctrl-C kills the container hard;
+that is operator error, not a finding.
 
 Command (inference down):
 

@@ -285,11 +285,3 @@ def cuda(torch):
             stacklevel=1,
         )
     return torch
-
-
-@pytest.fixture()
-def train_lock(tmp_path, monkeypatch):
-    """Point the D9 run lock at tmp so hardware runs cannot collide with a
-    stale real lock file (one GPU consumer at a time still holds: pytest
-    runs these serially)."""
-    monkeypatch.setenv("TRAIN_LOCK_PATH", str(tmp_path / ".train.lock"))

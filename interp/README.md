@@ -56,21 +56,17 @@ inference.
 
 ## Relationship to the rest of the tree
 
-Imports `common/` throughout, and `training/` lazily, inside functions, at five points: the
-recipe loader and validator, the global run lock (`training/runtime/lock.py`) the steering scorecard
-checks, the teacher client and `generate-teacher` verb the organism pipeline drives, the
+Imports `common/` throughout, and `training/` lazily, inside functions, at four points: the
+recipe loader and validator, the teacher client and `generate-teacher` verb the organism pipeline drives, the
 serving registry, and the export manifest reader. Nothing in `training/` imports this
 package. Outside `tests/interp/`, it is imported by `tests/training/test_export_harness.py`
 and the hardware suite, and `rust-harness/fixtures/export_interp_fixtures.py` calls the two
 exporters to write the fixtures the Rust loaders are tested against.
 
-Three things a newcomer gets wrong:
+Two things a newcomer gets wrong:
 
 **The recipes are not here.** The organism recipes live in `training/recipes/organisms/`,
 because the recipe loader and schema belong to the training tier.
-
-**The scorecard defers to a training run.** It reads `training.runtime.lock`, so the GPU
-lock is shared repository-wide, by design, and `steer-scorecard` refuses while it is held.
 
 **The artifacts that cross into Rust are contracts.** `probes/capture.py` defines the npz
 capture shard that `rust-harness/runtime/src/npz.rs` writes; `probes/export.py` writes the

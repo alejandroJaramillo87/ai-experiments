@@ -122,14 +122,6 @@ def test_model_paths_maps_both_forms():
         model_paths("/tmp/y.gguf")
 
 
-def test_ensure_training_idle_refuses_on_lock(tmp_path, monkeypatch):
-    lock = tmp_path / ".train.lock"
-    lock.write_text("{}")
-    monkeypatch.setenv("TRAIN_LOCK_PATH", str(lock))
-    with pytest.raises(ServingError, match="one GPU consumer"):
-        serving.ensure_training_idle()
-
-
 def test_swap_model_sets_and_clears_env():
     calls = []
 
@@ -171,14 +163,6 @@ def test_sha256_file_matches_known_digest(tmp_path):
     assert serving.sha256_file(str(path)) == (
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     )
-
-
-def test_default_lock_path_used_without_override(monkeypatch):
-    monkeypatch.delenv("TRAIN_LOCK_PATH", raising=False)
-    with mock.patch.object(serving.os.path, "exists", return_value=True) as ex:
-        with pytest.raises(ServingError, match="Training lock present"):
-            serving.ensure_training_idle()
-    assert ex.call_args[0][0] == "/mnt/ai-data/training/.train.lock"
 
 
 def test_scripts_import_the_shared_module():

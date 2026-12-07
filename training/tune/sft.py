@@ -2,12 +2,12 @@
 
 One command takes a recipe and runs an SFT on TRL's SFTTrainer, wired into
 the Phase 0 machinery: F1's prepared datasets (training/data/sft.py), F2's
-PEFT wrapping (training/models/peft_utils.py), D6 tracking, D9's run lock, and the
+PEFT wrapping (training/models/peft_utils.py), D6 tracking, and the
 D10 watchdog — all attached through training/tune/sft_callbacks.py. The D6
 reference loop is not used for SFT (resolved F3 design decision 1).
 
-Preflight, in order (roadmap F3 interfaces): recipe validate() (the CLI runs
-it), D9 lock acquisition. The memory-fit advisory left with the calculator
+Preflight (roadmap F3 interfaces): recipe validate(), which the CLI runs.
+The memory-fit advisory left with the calculator
 on 2026-09-20; `make train-step` measures a recipe before a long run.
 Running inference containers are not probed; the operator manages containers
 manually. Checkpoints are transformers-native
@@ -38,7 +38,6 @@ from training.data.sft import IGNORE_INDEX, load_sft_dataset
 from training.models.head_loss import causal_lm_loss
 from training.recipes import create_run_dir, tokenizer_source
 from training.recipes.loader import snapshot_hash
-from training.runtime.lock import run_lock
 from training.tune.sft_callbacks import (
     _attention_implementation,
     build_callbacks,
@@ -370,12 +369,10 @@ def chunked_loss_trainer(base, chunk_tokens: int):
 def train_sft(recipe: DictConfig, *, stop_after: int | None = None) -> SftResult:
     """Run the recipe's supervised fine-tune end to end.
 
-    Preflight (the sft group, then the lock) precedes any heavy import or
-    model download. Running inference containers are
-    not probed: the operator manages containers manually and validates GPU
-    exclusivity themselves. WatchdogAbort propagates to the caller after an
-    emergency checkpoint is written; the D9 lock releases on every exit path
-    via the context manager.
+    Preflight (the sft group) precedes any heavy import or model download.
+    Nothing checks what else is on the GPU: the operator runs one GPU
+    consumer at a time and manages containers manually. WatchdogAbort
+    propagates to the caller after an emergency checkpoint is written.
 
     stop_after ends the run cleanly once that global step has completed: it
     stands in for an operator's Ctrl-C at a save boundary so a resume can be
@@ -388,11 +385,6 @@ def train_sft(recipe: DictConfig, *, stop_after: int | None = None) -> SftResult
             "(the reference is training/recipes/reference/sft-qlora-e2b.yaml)"
         )
 
-    with run_lock(recipe.run.name):
-        return _train_locked(recipe, stop_after=stop_after)
-
-
-def _train_locked(recipe: DictConfig, *, stop_after: int | None = None) -> SftResult:
     import torch  # noqa: F401  (fail here, before run-dir side effects)
 
     from training.runtime.tracking import Tracker

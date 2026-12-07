@@ -2,7 +2,7 @@
 
 The unit and branch tests for the training tier in `training/`: recipes and their
 validation, the data pipeline, the training loop and its resume guarantees, the SFT and
-export paths, the CLI handlers, and the D9/D10 operational pieces. It is the largest
+export paths, the CLI handlers, and the D10 watchdogs. It is the largest
 directory in the suite and the only one whose subject needs torch.
 
 ## Torch, and the skip count
@@ -51,7 +51,7 @@ regenerated.
 | `test_cli_handlers_preflight.py` | 11 | In-process handler tests for python -m training preflight and download. |
 | `test_cli_handlers_prepare_sft.py` | 9 | CLI handler contract for the prepare-sft subcommand. |
 | `test_cli_handlers_step.py` | 10 | In-process handler tests for python -m training step. |
-| `test_cli_handlers_teacher.py` | 13 | CLI handler contracts for the generate-teacher subcommand. |
+| `test_cli_handlers_teacher.py` | 12 | CLI handler contracts for the generate-teacher subcommand. |
 | `test_cli_handlers_train.py` | 8 | CLI handler contract for the run subcommand: cmd_train_sft. |
 | `test_data_tail_branches.py` | 18 | Error and hub-source branches of the data tail modules left uncovered by the module tests. |
 | `test_download.py` | 6 | The download command's two forms: a pinned model, and a dataset staged into the hub cache for lm-eval's offline reads (KB-92). |
@@ -67,7 +67,6 @@ regenerated.
 | `test_host_targets.py` | 2 | The host-run python targets take the interpreter make/quality.mk resolves. |
 | `test_inference_compose.py` | 1 | The vllm-gpu service's tmpfs mounts, held to what its JIT compilers need. |
 | `test_lmeval.py` | 7 | lm-eval evaluator helpers: result extraction, the stderr-key composition for filtered metrics, the version-mismatch guard, and the repo-owned task configs the harness's registry is extended with. |
-| `test_lock.py` | 9 | D9 run lock: acquire/release, contention, and staleness. |
 | `test_model_builders.py` | 12 | training/models/model.py: the optimizer builder and the attention implementation choice. |
 | `test_obs_durability.py` | 2 | SIGKILL durability test for the jsonl metrics sink (roadmap OBS-10). |
 | `test_obs_integration.py` | 3 | Cross-module integration tests for the observability stack (phases A-D). |
@@ -78,9 +77,9 @@ regenerated.
 | `test_recipes_branches.py` | 8 | Branch coverage for recipe validation. |
 | `test_report.py` | 17 | Unit tests for the snapshot dashboard and report subcommand (OBS-11). |
 | `test_report_schema.py` | 5 | Report-envelope conformance (WI-12): the shared validator and header helper in common/reports.py. |
-| `test_serving.py` | 25 | Shared serving module: service registry, model path mapping, training-idle preflight, and swap env construction. |
+| `test_serving.py` | 23 | Shared serving module: service registry, model path mapping, training-idle preflight, and swap env construction. |
 | `test_sft.py` | 24 | SFT data preparation tests (Phase 1 F1): golden mask boundaries per registered family, round-trip detokenization, deterministic artifacts and holdout membership, manifest/tokenizer refusal, and the unknown-family error. |
-| `test_sft_entry.py` | 31 | F3 SFT entry point tests: schema/validation, SFTConfig mapping, packing with mask preservation, checkpoint meta/retention/latest helpers, and the preflight sequence. |
+| `test_sft_entry.py` | 30 | F3 SFT entry point tests: schema/validation, SFTConfig mapping, packing with mask preservation, checkpoint meta/retention/latest helpers, and the preflight sequence. |
 | `test_smoke_cmd.py` | 5 | training/commands/smoke_test.py: the D1 smoke command, in-process. |
 | `test_staged.py` | 7 | KB-79: a recipe's hub id resolves to the directory train-download staged. |
 | `test_teacher.py` | 20 | F4 teacher harness: prompt normalization, stable keys, resumability, retry, pipeline shapes, and manifest discipline. |

@@ -106,11 +106,10 @@ backoff) leaves the run incomplete and resumable, exit code 1.
 
 ## Concurrency policy
 
-The tool is a serving-side GPU consumer. Preflight refuses to start while the
-D9 training lock (`/mnt/ai-data/training/.train.lock`) is held or the
-training container is running; it reads the lock, never acquires it.
-Serialization against other serving-side consumers (benchmarks, the steering
-scorecard) remains the operator's responsibility: one GPU consumer at a time.
+The tool is a serving-side GPU consumer, and nothing checks what else is on the
+card. Serialization against a training run and against other serving-side
+consumers (the steering scorecard) is the operator's responsibility: one GPU
+consumer at a time.
 
 ## Modules
 

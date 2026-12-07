@@ -55,7 +55,7 @@ RESIDENT_CEILING = 7 * GIB
 PEAK_ALLOCATED_CEILING = 14 * GIB
 
 
-def test_step_holds_the_counts_and_the_peak(cuda, train_lock):
+def test_step_holds_the_counts_and_the_peak(cuda):
     from training.commands.train_step import step
     from training.export.errors import ExportError
     from training.export.preflight import resolve_base_identity
