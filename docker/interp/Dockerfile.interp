@@ -96,12 +96,6 @@ ENV HOME=/app
 ENV HF_HOME=/mnt/ai-data/interp/hf-cache
 ENV XDG_CACHE_HOME=/tmp/cache
 ENV TRITON_CACHE_DIR=/tmp/triton
-# wandb stages artifacts, caches and config under $XDG_DATA_HOME (default
-# $HOME/.local/share), which is on the read-only rootfs, so an unredirected
-# staging dir fails a run that reaches it.
-ENV WANDB_DATA_DIR=/tmp/wandb/data
-ENV WANDB_CACHE_DIR=/tmp/wandb/cache
-ENV WANDB_CONFIG_DIR=/tmp/wandb/config
 
 RUN mkdir -p /app && chown -R appuser:appuser /app
 

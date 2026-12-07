@@ -1,6 +1,6 @@
 # training/runtime
 
-The machinery around a run: metric tracking fan-out, the operational watchdogs that abort or
+The machinery around a run: metric tracking, the operational watchdogs that abort or
 alert an unattended run, and the global GPU run lock.
 
 The lock is workstation-wide. `lock.py` serializes GPU work across every checkout through
@@ -18,11 +18,11 @@ the lock and builds the tracker and the watchdog, and the callbacks in
 | Module | Purpose |
 |--------|---------|
 | `lock.py` | Training run lock (Phase 0 D9). |
-| `tracking.py` | Metric tracking fan-out (Phase 0 D6). |
+| `tracking.py` | Metric tracking: the run's metrics.jsonl (roadmap OBS-10). |
 | `watchdog.py` | Operational watchdogs (Phase 0 D10). |
 
 <!-- inventory:modules:end -->
 
 Living pages: [tracking_checkpointing.md](../../docs/training/base/tracking_checkpointing.md)
 and [operational_watchdogs.md](../../docs/training/base/operational_watchdogs.md). Tests:
-`tests/training/test_lock.py`, `test_tracking.py` and `test_watchdog*.py`.
+`tests/training/test_lock.py`, `test_obs_metrics.py` and `test_watchdog*.py`.

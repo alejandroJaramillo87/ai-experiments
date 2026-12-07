@@ -53,7 +53,7 @@ holds serving weights, and `/mnt/ai-data/models/trained/` is only the export des
 ```text
 /mnt/ai-data/training/runs/<run.name>/     default root, from ${run.output_root}
   <timestamp>/                             one per invocation: config.yaml snapshot,
-                                           metrics.jsonl, tensorboard/, mlruns/
+                                           metrics.jsonl
   checkpoints/                             shared across invocations
     checkpoint-<step>/                     TRL checkpoint plus meta.json
     checkpoint-<step>-emergency/           written on a watchdog abort, retention-exempt

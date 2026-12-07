@@ -40,7 +40,7 @@ rather than mid-run. Design record:
 | `sft` | dataset, backend, packing, evaluation cadence | SFT |
 | `organism` | model-organism block, read by `interp/organisms/` and ignored by the trainer; its `corpus_repeat` and `replay_*` fields shape the prepared dataset through `prepare-sft` | interp |
 | `checkpoint` | interval, `retain_last`, `retain_every`, `resume` | SFT |
-| `tracking` | wandb, mlflow, tensorboard, `metrics_jsonl` | tracker |
+| `tracking` | `metrics_jsonl` | tracker |
 | `watchdog` | thresholds and sampling interval, see [operational_watchdogs.md](operational_watchdogs.md) | watchdog |
 
 Fields marked `MISSING` in the schema (`run.name`, `data.source`, `optimizer.lr`,

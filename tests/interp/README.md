@@ -34,7 +34,6 @@ preflights in `scripts/interp/`.
 | `test_evaluate.py` | 4 | W2 evaluation-report tests with injected generate/judge callables: the black-box baselines are always present and the deployable verdict follows the comparison. |
 | `test_families.py` | 15 | interp/families.py: the per-family hook-point registry (WI-6). |
 | `test_image_dependencies.py` | 5 | The interp image's dependency set must cover what the interp CLI imports. |
-| `test_image_writable_state.py` | 1 | Every writable-state dir in the GPU images must land outside the rootfs. |
 | `test_interp_cli.py` | 7 | Unified interp CLI: parser wiring only (no heavy deps executed). |
 | `test_interp_tail_branches.py` | 29 | Tail-branch tests for the interp modules' remaining uncovered paths: organism generation internals (template loading edges, prompt writing, teacher-reply parsing, corpus-blinding refusals), scorecard perplexity recording and default-controller orchestration, and the monitor's service polling and log-window edges. |
 | `test_monitor.py` | 20 | W4 monitor tests: the report is built from the scores the serving process recorded, malformed records are skipped rather than fatal, two runs over the same window are deterministic with a correct delta, a report is never deltaed against one produced a different way, and the max-records cap and retention policy behave as documented. |

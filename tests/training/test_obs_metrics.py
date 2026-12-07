@@ -25,9 +25,8 @@ HEADER = {
 
 
 def make_tracker(run_dir, header=None):
-    """A Tracker with only the jsonl sink (external backends disabled)."""
-    cfg = TrackingConfig(tensorboard=False, wandb=False, mlflow=False)
-    return Tracker(cfg, "run", str(run_dir), header=header)
+    """A Tracker writing metrics.jsonl under run_dir."""
+    return Tracker(TrackingConfig(), str(run_dir), header=header)
 
 
 def read_records(run_dir):
@@ -36,7 +35,7 @@ def read_records(run_dir):
 
 
 def jsonl_sink(tracker):
-    return next(sink for name, sink in tracker._sinks if name == "jsonl")
+    return tracker._sink
 
 
 def test_header_first_record_validates(tmp_path):
@@ -111,13 +110,11 @@ def test_header_lazy_and_written_once(tmp_path):
 
 
 def test_sink_disabled_by_config(tmp_path):
-    cfg = TrackingConfig(
-        tensorboard=False, wandb=False, mlflow=False, metrics_jsonl=False
-    )
-    tracker = Tracker(cfg, "run", str(tmp_path))
+    cfg = TrackingConfig(metrics_jsonl=False)
+    tracker = Tracker(cfg, str(tmp_path))
     tracker.log({"loss": 1.0}, step=1)
     tracker.close()
-    assert tracker._sinks == []
+    assert tracker._sink is None
     assert not (tmp_path / "metrics.jsonl").exists()
 
 
@@ -136,7 +133,7 @@ def test_write_failure_evicts_with_warning(tmp_path, capsys):
     jsonl_sink(tracker)._file.close()
     tracker.log({"loss": 0.9}, step=2)
     assert "jsonl sink disabled" in capsys.readouterr().err
-    assert tracker._sinks == []
+    assert tracker._sink is None
     tracker.log({"loss": 0.8}, step=3)  # evicted: must be a silent no-op
     assert [r["step"] for r in read_records(tmp_path)[1:]] == [1]
 
@@ -285,7 +282,7 @@ def test_evicted_sink_is_closed(tmp_path, capsys):
     sink._file.close()
     tracker.log({"loss": 0.9}, step=2)  # write fails -> evict -> teardown
     capsys.readouterr()
-    assert tracker._sinks == []
+    assert tracker._sink is None
     assert sink._file is None
 
 

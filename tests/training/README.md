@@ -76,7 +76,7 @@ regenerated.
 | `test_peft_utils.py` | 23 | PEFT glue tests (Phase 1 F2): family-registry lookups, target_modules "auto" resolution into the config snapshot, and the trainable-parameter report, and the composite-base exclusion (KB-83). |
 | `test_recipe_pins.py` | 4 | Every Gemma 4 recipe pins model.hf.revision to the facts file (operating rule: pin, then fix, then update). |
 | `test_recipes.py` | 52 | Recipe system tests (Phase 0 D5): typed loading, override handling, snapshot round trip, and one test per validate() cross-field invariant. |
-| `test_recipes_tracking_branches.py` | 16 | Branch coverage for recipe validation and tracking-sink construction. |
+| `test_recipes_branches.py` | 8 | Branch coverage for recipe validation. |
 | `test_report.py` | 17 | Unit tests for the snapshot dashboard and report subcommand (OBS-11). |
 | `test_report_schema.py` | 5 | Report-envelope conformance (WI-12): the shared validator and header helper in common/reports.py. |
 | `test_serving.py` | 25 | Shared serving module: service registry, model path mapping, training-idle preflight, and swap env construction. |
@@ -86,7 +86,6 @@ regenerated.
 | `test_staged.py` | 7 | KB-79: a recipe's hub id resolves to the directory train-download staged. |
 | `test_teacher.py` | 20 | F4 teacher harness: prompt normalization, stable keys, resumability, retry, pipeline shapes, and manifest discipline. |
 | `test_tokenizers.py` | 9 | training/data/tokenizers.py: load_tokenizer over a tokenizer directory, a bare tokenizer.json and the transformers AutoTokenizer branch, and the EOS resolution each path enforces. |
-| `test_tracking.py` | 3 | D6 tracking fan-out: fail-soft sink eviction and the no-sink contract. |
 | `test_training_cli.py` | 5 | Unified training CLI parser tests: each migrated training/commands/ subcommand parses its minimal argument set and binds the module's cmd entry point. |
 | `test_training_compose.py` | 3 | The training compose file's cache mounts, held to what datasets reads offline (KB-92, second fix). |
 | `test_vllm_image_pins.py` | 3 | The vllm-gpu image pins every package its serving contract depends on. |

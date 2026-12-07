@@ -95,7 +95,3 @@ checkpoint:
   interval_steps: 32
   retain_last: 3
   retain_every: 96
-
-tracking:
-  wandb: false
-  tensorboard: true

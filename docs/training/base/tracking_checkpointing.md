@@ -43,7 +43,7 @@ what it writes.
 ```
 ${run.output_root}/${run.name}/          default root /mnt/ai-data/training/runs
   <timestamp>/                           one per invocation: config.yaml snapshot,
-                                         metrics.jsonl, tensorboard/, wandb/, mlruns/
+                                         metrics.jsonl
   checkpoints/                           shared across invocations
     checkpoint-100/
     checkpoint-200/
@@ -103,9 +103,8 @@ and a resumed fine-tune and holds the logged train losses to that tolerance.
 
 ## Tracking
 
-`training/runtime/tracking.py` fans one `log(dict, step)` to the sinks enabled in the
-recipe's `tracking` block: `metrics.jsonl` (default on), tensorboard (default on), wandb,
-and mlflow. The SFT callback logs `train/loss`, `train/grad_norm`, `train/lr`,
+`training/runtime/tracking.py` writes each `log(dict, step)` to `metrics.jsonl`, the one
+metric output, on unless the recipe sets `tracking.metrics_jsonl: false`. The SFT callback logs `train/loss`, `train/grad_norm`, `train/lr`,
 `train/tokens_per_s`, `eval/holdout_loss` at `sft.eval_steps` intervals, and the
 trainable-parameter count and percentage once at the first log. The D10 watchdog's sampler
 logs hardware telemetry and `watchdog/<signal>` alerts through the same tracker.
@@ -115,10 +114,7 @@ trainer's header (`tier`, `model_id`, `recipe_hash`, and the schedule); it is th
 record the observability tier reads
 ([../../observability/README.md](../../observability/README.md)).
 
-Offline-first: wandb runs with `WANDB_MODE=offline` unless the environment sets
-otherwise; sync later with `wandb sync <run.dir>`. mlflow logs to a local
-`mlruns/` file store under the run directory unless `MLFLOW_TRACKING_URI` is set.
-A sink that fails to initialize or log is disabled with a stderr warning instead of
+A sink that fails to open or write is disabled with a stderr warning instead of
 killing the run.
 
 ## Secrets
@@ -137,7 +133,7 @@ cp env.training.example .env.training
 |------|---------|
 | `training/tune/sft.py` | The SFT trainer, run directory, resume resolution and emergency checkpoint |
 | `training/tune/sft_callbacks.py` | `meta.json` stamping, retention, the `latest` symlink, tracker and watchdog bridges |
-| `training/runtime/tracking.py` | Metric sink fan-out |
+| `training/runtime/tracking.py` | The `metrics.jsonl` writer |
 | `training/recipes/loader.py` | Run directory creation, the `config.yaml` snapshot and `snapshot_hash()` |
-| `tests/training/test_tracking.py` | Tracker sink unit tests |
+| `tests/training/test_obs_metrics.py` | Tracker and `metrics.jsonl` unit tests |
 | `tests/training/test_sft_entry.py` | Checkpoint stamping, retention and resume-resolution unit tests |

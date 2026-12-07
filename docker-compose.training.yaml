@@ -29,9 +29,8 @@ x-training-hardening: &training-hardening
   cap_drop:
     - ALL
   read_only: true
-  # Secrets (WANDB_API_KEY, HF_TOKEN) from an untracked per-tier file; template
-  # is env.training.example (roadmap D6). Optional: public models and offline
-  # tracking need no secrets. Only `prepare` can actually use HF_TOKEN -- the
+  # The one secret (HF_TOKEN) comes from an untracked per-tier file; template
+  # is env.training.example (roadmap D6). Optional: public models need none. Only `prepare` can actually use HF_TOKEN -- the
   # other two have no route to the hub.
   env_file:
     - path: .env.training
