@@ -2,23 +2,20 @@
 
 The fine-tuning runbook (docs/verification/training/fine-tuning-loop.md) runs
 `make train-step` on sft-qlora-e2b.yaml as committed and reads four things
-off it: the built model's parameter count against the analytic one, the
-adapter's trainable count against the analytic one, what the model holds
-resident, and the peak the committed geometry reaches through the trainer's
-chunked loss. This module holds the same four to the figures the seventh
-attempt (2026-09-20) printed, so a transformers, PEFT or bitsandbytes bump
+off it: the built model's parameter count, the adapter's trainable count,
+what the model holds resident, and the peak the committed geometry reaches
+through the trainer's chunked loss. This module holds the same four to the
+figures the workstation printed, so a transformers, PEFT or bitsandbytes bump
 that moves any of them fails here rather than in the next long run.
 
 The count pins are the built model's, not the checkpoint's: the pinned
 modeling code does not construct k_proj, v_proj and k_norm on the 20
-KV-shared layers the checkpoint stores them for, so the analytic total (the
-checkpoint's, docs/training/base/gemma-4-training.md) exceeds the model by that
-residue. The adapter count is exact by construction (KB-90): it prices the
-modules the model builds, at each layer's own width.
+KV-shared layers the checkpoint stores them for, so the checkpoint's total
+(docs/training/base/gemma-4-training.md) exceeds the model's by that residue
+(KB-82).
 
-The sandbox half is tests/training/test_architecture.py (the analytic
-counts against the facts contract) and tests/training/test_cli_handlers_step.py
-(the handler with the loop faked). It skips when the pinned base is not
+The sandbox half is tests/training/test_cli_handlers_step.py (the handler
+with the loop faked). It skips when the pinned base is not
 staged (FT.preconditions) and fails on everything else. GPU-only, and a GPU
 consumer: one at a time.
 
@@ -44,15 +41,12 @@ RECIPE = os.path.join(
 )
 GIB = 1 << 30
 
-# k_proj, v_proj and k_norm on the 20 KV-shared layers (15 to 34), at each
-# layer's width: 16 sliding layers at 2 x 256 x 1536 + 256 and the 4 full
-# layers (19, 24, 29, 34) at 2 x 512 x 1536 + 512.
-SHARED_KV_RESIDUE = 16 * 786_688 + 4 * 1_573_376
-# The seventh attempt reported 18,881,440 fewer parameters than the analytic
-# count: the residue and 928 more, unexplained on 2026-09-20. Pinned as
-# measured so a change in either direction is read, not absorbed.
-MEASURED_DRIFT = 18_881_440
-assert MEASURED_DRIFT - SHARED_KV_RESIDUE == 928
+# What torch reports for the built model and its adapter, as `train-sft`
+# printed them on 2026-12-07 ("trainable parameters: 24,158,208 of
+# 5,128,455,712"). Pinned as measured so a change in either is read, not
+# absorbed.
+MODEL_PARAMS = 5_128_455_712
+TRAINABLE_PARAMS = 24_158_208
 
 # The seventh attempt: 6.37 GB resident, 10.67 GB peak allocated at 2 x 2048
 # through a 1024-token head chunk. The bounds leave room for allocator
@@ -88,15 +82,8 @@ def test_step_holds_the_counts_and_the_peak(cuda, train_lock):
     peak_allocated = record.measured_allocated - baseline
 
     assert record.tokens_per_micro_batch == 4096
-    assert record.model_trainable_params == record.analytic_trainable_params, (
-        f"adapter drift: model {record.model_trainable_params:,} vs analytic "
-        f"{record.analytic_trainable_params:,} (KB-90)"
-    )
-    drift = record.analytic_param_count - record.model_param_count
-    assert drift == MEASURED_DRIFT, (
-        f"parameter drift {drift:,}, expected {MEASURED_DRIFT:,} "
-        f"({SHARED_KV_RESIDUE:,} shared-KV residue plus 928; KB-82)"
-    )
+    assert record.model_trainable_params == TRAINABLE_PARAMS
+    assert record.model_param_count == MODEL_PARAMS
     assert 0 < resident <= RESIDENT_CEILING, (
         f"resident after build {resident / GIB:.2f} GB over a "
         f"{baseline / GIB:.2f} GB baseline (KB-85)"

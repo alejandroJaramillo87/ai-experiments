@@ -7,10 +7,9 @@ BitsAndBytesConfig, PEFT-wrapped through
 training/models/peft_utils.py when peft.enabled; KB-03), runs a few optimizer
 steps over synthetic batches through the trainer's chunked head loss
 (training/models/head_loss.py, KB-87), and records the resident bytes after the
-build, torch.cuda.max_memory_allocated/reserved and the NVML peak. The built
-model's torch-reported parameter count is checked against the analytic count
-(training/models/architecture.py) so drift in either is caught immediately
-(KB-82); under PEFT the trainable count is checked the same way.
+build, torch.cuda.max_memory_allocated/reserved and the NVML peak. The record
+carries the built model's torch-reported total and trainable parameter counts,
+so an adapter that trains everything, or nothing, is visible before a long run.
 
 There is no estimate to hold the measurement to: the figures are the answer
 to "does this recipe fit", read before a long run is launched. A step that
@@ -34,7 +33,6 @@ from omegaconf import DictConfig
 
 from common.output import Printer
 from training.commands.recipe import load_validated
-from training.models.architecture import spec_from_recipe, trainable_param_count
 from training.models.head_loss import causal_lm_loss
 from training.models.model import build_model, build_optimizer
 
@@ -73,12 +71,8 @@ class StepRecord:
 
     recipe_run_name: str
     steps: int
-    model_param_count: int  # torch-reported, must match the analytic count
-    analytic_param_count: int
-    # Trainable-parameter drift check (KB-03): equals the totals above on a
-    # full-parameter run; under PEFT the model count is the adapter.
-    model_trainable_params: int
-    analytic_trainable_params: int
+    model_param_count: int  # torch-reported total
+    model_trainable_params: int  # torch-reported; under PEFT, the adapter
     static_measured: int  # torch.cuda.memory_allocated right after the build
     measured_allocated: int  # torch.cuda.max_memory_allocated
     measured_reserved: int  # torch.cuda.max_memory_reserved
@@ -133,7 +127,6 @@ def step(recipe: DictConfig, steps: int = DEFAULT_STEPS) -> StepRecord:
             "'make train-step CONFIG=...' on the host, not in a sandbox."
         )
 
-    spec = spec_from_recipe(recipe)
     device = torch.device("cuda:0")
     torch.manual_seed(recipe.run.seed)
     torch.cuda.init()  # memory-stats API does not lazy-init the CUDA context
@@ -147,6 +140,9 @@ def step(recipe: DictConfig, steps: int = DEFAULT_STEPS) -> StepRecord:
     # packing, towers and all; the embedding tables at the load dtype, KB-85).
     torch.cuda.synchronize(device)
     static_measured = torch.cuda.memory_allocated(device)
+    # The width of the table the model actually loaded, read before compile
+    # wraps the module: synthetic token ids must index it.
+    vocab = model.get_input_embeddings().num_embeddings
     if recipe.memory.compile:
         model = torch.compile(model)
     trainable = [p for p in model.parameters() if p.requires_grad]
@@ -156,17 +152,12 @@ def step(recipe: DictConfig, steps: int = DEFAULT_STEPS) -> StepRecord:
 
     # Params4bit-aware logical counts (packed 4-bit elements count double)
     report = trainable_parameter_report(model)
-    # Under PEFT the analytic total is base plus adapter.
-    analytic_trainable = trainable_param_count(spec, recipe)
-    analytic_total = spec.param_count()
-    if recipe.peft.enabled:
-        analytic_total += analytic_trainable
 
     tokens = recipe.data.micro_batch * recipe.data.seq_len
     nvml_peak = 0
     for step_index in range(1, steps + 1):
         batch = torch.randint(
-            0, spec.vocab, (recipe.data.micro_batch, recipe.data.seq_len), device=device
+            0, vocab, (recipe.data.micro_batch, recipe.data.seq_len), device=device
         )
         try:
             # The trainer's loss path, not the HF forward with labels: the
@@ -194,9 +185,7 @@ def step(recipe: DictConfig, steps: int = DEFAULT_STEPS) -> StepRecord:
         recipe_run_name=recipe.run.name,
         steps=steps,
         model_param_count=report.total,
-        analytic_param_count=analytic_total,
         model_trainable_params=report.trainable,
-        analytic_trainable_params=analytic_trainable,
         static_measured=static_measured,
         measured_allocated=torch.cuda.max_memory_allocated(device),
         measured_reserved=torch.cuda.max_memory_reserved(device),
@@ -272,28 +261,11 @@ def cmd(args: argparse.Namespace) -> int:
         write_record(record, args.out)
         out.ok(f"Step record written: {args.out}")
 
-    if record.model_param_count != record.analytic_param_count:
-        out.warn(
-            f"Parameter count drift: model {record.model_param_count:,} vs "
-            f"analytic {record.analytic_param_count:,}"
-        )
-        out.line(
-            "  Solution: align the param formulas in training/models/architecture.py "
-            "with the built model"
-        )
-    else:
-        out.ok(
-            f"Parameter count: {record.model_param_count:,} (analytic matches model)"
-        )
-    if record.model_trainable_params != record.analytic_trainable_params:
-        out.warn(
-            f"Trainable count drift: model {record.model_trainable_params:,} vs "
-            f"analytic {record.analytic_trainable_params:,}"
-        )
-        out.line(
-            "  Solution: align adapter_param_count in "
-            "training/models/architecture.py with the built adapter"
-        )
+    share = 100 * record.model_trainable_params / record.model_param_count
+    out.info(
+        f"Parameters: {record.model_trainable_params:,} trainable of "
+        f"{record.model_param_count:,} ({share:.2f} percent)"
+    )
     out.line()
     out.line(f"Resident after build:   {gb(record.static_measured)}")
     out.line(f"Peak allocated:         {gb(record.measured_allocated)}")

@@ -4,8 +4,7 @@ What the training tier requires to size, load, fine-tune, and export a Gemma 4 c
 Every value below has a named consumer in `/training` or `/common`; facts with no consumer are
 deliberately absent, and the general family reference at `/docs/models/gemma-4.md` covers them.
 
-Scope: E2B, the variant the recipes name, and E4B, whose counts the architecture tests also
-pin. The 12B and 31B variants appear in
+Scope: E2B, the variant the recipes name, and E4B. The 12B and 31B variants appear in
 no code path here.
 
 ## Table of Contents
@@ -14,10 +13,10 @@ no code path here.
 
 1. [Provenance and the revisions to pin](#provenance-and-the-revisions-to-pin)
    1. [Repository layout](#repository-layout)
-2. [Architecture ingestion](#architecture-ingestion)
+2. [Architecture fields](#architecture-fields)
 3. [Parameter accounting](#parameter-accounting)
    1. [The double-wide feed-forward rule](#the-double-wide-feed-forward-rule)
-4. [What the parameter count counts](#what-the-parameter-count-counts)
+4. [What the built model reports](#what-the-built-model-reports)
 5. [Memory](#memory)
 6. [`layer_scalar` is a buffer](#layer_scalar-is-a-buffer)
 7. [Dispatch, identity, and export](#dispatch-identity-and-export)
@@ -39,9 +38,8 @@ no code path here.
 
 **Every Gemma 4 recipe whose `model.hf.id` is a hub id pins the block's `revision` to the
 commit above**, and `/tests/training/test_recipe_pins.py` holds each pin equal to
-`/schemas/gemma4_facts.json` across the reference and organism recipes. The field has two live consumers —
-`/training/models/architecture.py` (`spec_from_recipe`) passes it to `AutoConfig.from_pretrained`, and
-`/training/export/merge.py:148-160` passes it to `AutoModelForCausalLM.from_pretrained` — so
+`/schemas/gemma4_facts.json` across the reference and organism recipes. The model builders and
+`/training/export/merge.py` pass it to `from_pretrained`, so
 pinning costs nothing and is required by the pin-then-fix-then-update rule in `/AGENTS.md`.
 A recipe whose id is a local export directory has no hub revision to pin.
 
@@ -70,49 +68,46 @@ Three consequences:
 - **`.cache/` and `.gitattributes` are download artifacts**, not upstream content. They vary
   between local copies and carry no meaning.
 
-## Architecture ingestion
+## Architecture fields
 
-All architecture reads happen in one function, `spec_from_hf_config`
-(`/training/models/architecture.py`). It descends into `text_config` only when the
-**top-level** `model_type` is `gemma4`, then builds an `ArchitectureSpec`.
+The fields of `config.json` that decide the shapes the tier loads. They sit under
+`text_config` when the **top-level** `model_type` is `gemma4`.
 
-| `ArchitectureSpec` field | `config.json` source | E2B | E4B |
-|--------------------------|----------------------|-----|-----|
-| `layers` | `text_config.num_hidden_layers` | 35 | 42 |
-| `hidden` | `text_config.hidden_size` | 1536 | 2560 |
-| `heads` | `text_config.num_attention_heads` | 8 | 8 |
-| `kv_heads` | `text_config.num_key_value_heads` | 1 | 2 |
-| `ffn` | `text_config.intermediate_size` | 6144 | 10240 |
-| `vocab` | `text_config.vocab_size` | 262144 | 262144 |
-| `tie_embeddings` | `text_config.tie_word_embeddings` | `true` | `true` |
-| `explicit_head_dim` | `text_config.head_dim` | 256 | 256 |
-| `ple_vocab` | `text_config.vocab_size_per_layer_input` | 262144 | 262144 |
-| `ple_dim` | `text_config.hidden_size_per_layer_input` | 256 | 256 |
+| `config.json` field | E2B | E4B |
+|---------------------|-----|-----|
+| `text_config.num_hidden_layers` | 35 | 42 |
+| `text_config.hidden_size` | 1536 | 2560 |
+| `text_config.num_attention_heads` | 8 | 8 |
+| `text_config.num_key_value_heads` | 1 | 2 |
+| `text_config.intermediate_size` | 6144 | 10240 |
+| `text_config.vocab_size` | 262144 | 262144 |
+| `text_config.tie_word_embeddings` | `true` | `true` |
+| `text_config.head_dim` | 256 | 256 |
+| `text_config.vocab_size_per_layer_input` | 262144 | 262144 |
+| `text_config.hidden_size_per_layer_input` | 256 | 256 |
 
 E2B has a single key-value head, making it a true multi-query model. Code that derives a group
 size by division without checking for 1 breaks on it.
 
-Two fields are read but are not what their names suggest:
+Two fields are not what their names suggest:
 
 - **`head_dim` is not the head dimension of every layer.** Sliding layers use 256; the seven
-  full-attention layers use `global_head_dim`, which is 512 in both variants. The spec reads the
-  `layer_types` array and prices each layer at its own width. See
-  [What the parameter count counts](#what-the-parameter-count-counts).
+  full-attention layers use `global_head_dim`, which is 512 in both variants. The
+  `layer_types` array says which layer is which. See
+  [What the built model reports](#what-the-built-model-reports).
 - **`vocab_size_per_layer_input` is populated even where the feature is disabled.** Gate on
   `hidden_size_per_layer_input`, which is the field that determines whether per-layer embeddings
   exist. Both are populated on E2B and E4B, so this matters only if a variant without the
   feature is added later.
 
-`enable_moe_block` is `false` and `num_experts` is `null` on both variants, so the guard at
-`components.py:373-378` does not fire.
+`enable_moe_block` is `false` and `num_experts` is `null` on both variants.
 
 ## Parameter accounting
 
-Exact counts, summed from the safetensors tensor shapes. `ArchitectureSpec.param_count()`
-reproduces the language-model row to the parameter (minus the `layer_scalar` buffers, which
-are not parameters), pinned by `tests/training/test_architecture.py`; the tower row is read from
-the checkpoint header. `python -m training step` (`/training/commands/train_step.py`) compares
-the sum against the torch-reported count of the built model.
+Exact counts, summed from the safetensors tensor shapes of each checkpoint. Nothing in the
+tree recomputes them: `python -m training step` (`/training/commands/train_step.py`) reports
+the count torch gives for the built model, which differs from the total below for the reason
+in [What the built model reports](#what-the-built-model-reports).
 
 | Quantity | E2B | E4B |
 |----------|-----|-----|
@@ -157,49 +152,30 @@ use `2 * intermediate_size` and the remainder use `intermediate_size`. On E2B
 E4B sets the flag false and has uniform widths of 10240 across all 42 layers, despite also
 having a shared-KV tail. The compensation is not implied by KV sharing; it requires the flag.
 
-## What the parameter count counts
+## What the built model reports
 
-Until 2026-09-19 `ArchitectureSpec.param_count()` assumed one feed-forward width, one head
-dimension and two normalizations per layer, and undercounted E2B by 13.5 percent (629,721,891
-parameters) and E4B by 1.6 percent. The double-wide feed-forward rule was fixed first; the
-rest landed with the memory-fit calculator's 2026-09-19 reduction (the calculator retired on 2026-09-20; the count stayed, in `training/models/architecture.py`), and the count now
-matches the language-model row above exactly for both variants
-(`tests/training/test_architecture.py`,
-`test_language_model_count_matches_the_checkpoint_exactly`). What each former cause maps to
-in `spec_from_hf_config` (`/training/models/architecture.py`):
+The table above counts what the checkpoint stores. The model `from_pretrained` builds from it
+reports fewer parameters, and `train-step` prints the built model's figure:
 
-| Cause | Now |
-|-------|-----|
-| Feed-forward: the 20 double-wide layers | `double_wide_layers` from `use_double_wide_mlp` and `num_kv_shared_layers` |
-| Attention projections: seven 512-wide full-attention layers | `full_attention_layers` counted from `config.layer_types`, priced at `global_head_dim` |
-| Query and key norms on every layer | `qk_norms`, at each layer's own head width |
-| Per-layer embeddings: `per_layer_model_projection` and the norms | `ple_param_count()` carries the model-level projection and its norm, and the per-layer norm |
-| Block normalizations: four, not two | `block_norms` is 4 for the Gemma sandwich |
-| `layer_scalar`: one scalar per layer | a buffer, not a parameter; deliberately uncounted |
-
-Two deltas remain by design, and FT.calibrate-qlora's `Parameter count` line is where they show:
-
-- **Shared-KV residue.** The count includes `k_proj`, `v_proj` and `k_norm` on all 35 layers,
-  as the checkpoint stores them. The pinned `transformers` guards those modules on the 20
-  shared layers (`docs/models/gemma-4.md`, the shared-KV weight conflict), so the built model
-  reports fewer parameters: 18,880,512 at each layer's own width (16 sliding layers at
+- **Shared-KV residue.** The checkpoint stores `k_proj`, `v_proj` and `k_norm` on all 35
+  layers of E2B. The pinned `transformers` does not construct those modules on the 20
+  shared layers (`docs/models/gemma-4.md`, the shared-KV weight conflict), which removes
+  18,880,512 parameters at each layer's own width: 16 sliding layers at
   2 x 256 x 1536 + 256, and the 4 full-attention layers among the tail, 19, 24, 29 and 34,
-  at 2 x 512 x 1536 + 512). An earlier figure here, 15,733,760, priced all 20 at the sliding
-  width. The built model reported 18,881,440 on 2026-09-20 (FT.calibrate-qlora's seventh
-  attempt): the residue plus 928 that nothing yet explains, pinned as measured by
-  `tests/hardware/test_step_qlora.py`. A drift warning of that size is the modeling code's
-  reading, not a counting defect. The adapter count is the other way round: it prices what
-  the built model constructs, so a KV-shared layer contributes no `k_proj` or `v_proj`
-  adapter (KB-90).
+  at 2 x 512 x 1536 + 512. The built model is 18,881,440 short of the checkpoint (KB-82): the
+  residue plus 928 that nothing yet explains.
+- **`layer_scalar`.** One scalar per layer is a buffer, not a parameter, and is in neither
+  count.
+- **The adapter.** A LoRA adapter attaches to what the built model constructs, so a KV-shared
+  layer contributes no `k_proj` or `v_proj` adapter (KB-90). On E2B at rank 16 the reference
+  recipe trains 24,158,208 parameters of 5,128,455,712, which
+  `tests/hardware/test_step_qlora.py` pins as measured.
 - **Towers.** `from_pretrained` loads the vision and audio towers with the language model, so
-  they are resident and must be in the weights term. They are not modeled: `spec_from_recipe`
-  reads the `model.safetensors` header of a local base directory and sums every tensor
-  outside `model.language_model.` into `extra_params` (475,729,088 on E2B). A hub id resolved
-  through a cache prices them at zero and says nothing.
+  they are resident whether or not text-only work uses them (475,729,088 on E2B).
 
 Nothing in the tree prices activations or a key-value cache: what a recipe holds is
 measured by stepping it (see [train_step.md](train_step.md)), so `num_kv_shared_layers`,
-`layer_types` and the sliding window have no consumer beyond the parameter count.
+`layer_types` and the sliding window have no consumer in this tier.
 
 ## Memory
 
@@ -235,7 +211,7 @@ an inert one. It does not. See
 
 | Fact | Value | Consumer |
 |------|-------|----------|
-| Top-level `model_type` | `gemma4` | `components.py:361,368`; `/interp/families.py:49-57` |
+| Top-level `model_type` | `gemma4` | `/training/models/families.py`; `/interp/families.py:49-57` |
 | Text `model_type` | `gemma4_text` | same |
 | `architectures[0]` | `Gemma4ForConditionalGeneration` | `/rust-harness/runtime/src/checkpoint.rs` (declines the towers under `--text-only`) |
 | `final_logit_softcapping` | 30.0 | `training/models/head_loss.py` applies it per chunk inside the training loss (KB-87); the rust harness applies it |

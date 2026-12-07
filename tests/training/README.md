@@ -45,13 +45,12 @@ regenerated.
 
 | File | Tests | Covers |
 |------|-------|--------|
-| `test_architecture.py` | 23 | training/models/architecture.py: the parameter accounting pinned for a hand-computed tiny spec, the Gemma 4 counts against the exact figures in docs/training/base/gemma-4-training.md, the HF config mapping, and the adapter counts. |
 | `test_chat_template_contract.py` | 11 | The Python half of the chat-template contract. |
 | `test_cli_handlers_datatools.py` | 5 | CLI handler contract for the validate subcommand. |
 | `test_cli_handlers_export.py` | 20 | CLI handler contracts for cmd_export, cmd_eval_holdout, and cmd_eval_lmeval. |
 | `test_cli_handlers_preflight.py` | 11 | In-process handler tests for python -m training preflight and download. |
 | `test_cli_handlers_prepare_sft.py` | 9 | CLI handler contract for the prepare-sft subcommand. |
-| `test_cli_handlers_step.py` | 12 | In-process handler tests for python -m training step. |
+| `test_cli_handlers_step.py` | 10 | In-process handler tests for python -m training step. |
 | `test_cli_handlers_teacher.py` | 13 | CLI handler contracts for the generate-teacher subcommand. |
 | `test_cli_handlers_train.py` | 8 | CLI handler contract for the run subcommand: cmd_train_sft. |
 | `test_data_tail_branches.py` | 18 | Error and hub-source branches of the data tail modules left uncovered by the module tests. |
@@ -60,7 +59,7 @@ regenerated.
 | `test_eval_ft.py` | 2 | eval-ft's container phase: the compared sides reach the training container in its own spelling of the models tree. |
 | `test_eval_runner.py` | 6 | F7 runner pieces: checkpoint identity and the lm-eval task pins. |
 | `test_export.py` | 46 | Tests for the exporter's pure-logic paths. |
-| `test_export_common_branches.py` | 13 | Branch coverage for export seams and common probes, all torch-free. |
+| `test_export_common_branches.py` | 11 | Branch coverage for export seams and common probes, all torch-free. |
 | `test_export_harness.py` | 4 | The exporter's output, read by the consumer it exists for. |
 | `test_export_image_dependencies.py` | 5 | The export image's dependency set must cover what `python -m training` imports. |
 | `test_head_loss.py` | 13 | training/models/head_loss.py: the chunked head loss (KB-87), driven against a fake torch the way test_peft_utils.py fakes it. |

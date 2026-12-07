@@ -20,7 +20,6 @@ and nothing else, and `data/`, `export/`, `recipes/`, `eval/` and `tune/` all im
 
 | Module | Purpose |
 |--------|---------|
-| `architecture.py` | The dense-transformer parameter accounting a recipe implies. |
 | `families.py` | Model-family registry (Phase 1 F2). |
 | `head_loss.py` | Chunked causal-LM loss: the head, softcap and cross-entropy one slice of tokens at a time (KB-87). |
 | `model.py` | Shared model and optimizer builders. |
@@ -32,5 +31,5 @@ and nothing else, and `data/`, `export/`, `recipes/`, `eval/` and `tune/` all im
 Living pages: [gemma-4-training.md](../../docs/training/base/gemma-4-training.md) for the
 accounting, [sft_data.md](../../docs/training/fine-tuning/sft_data.md) for the registry, and
 [recipe_system.md](../../docs/training/base/recipe_system.md) for the PEFT options. Tests:
-`tests/training/test_architecture.py`, `test_head_loss.py`, `test_peft_utils.py`,
+`tests/training/test_head_loss.py`, `test_peft_utils.py`,
 `test_staged.py`, and `test_sft.py` with `test_chat_template_contract.py` for the registry.

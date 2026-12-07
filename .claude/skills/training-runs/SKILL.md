@@ -73,8 +73,7 @@ the card held. Nothing in the tree prices VRAM; the step is the answer to "does 
 fit".
 
 - Host-side, one GPU consumer at a time: `make train-step CONFIG=... ARGS="--out record.json"`.
-- Prints the parameter count check (the built model against
-  `training/models/architecture.py`; a drift is a `[WARN]` naming the module), then
+- Prints the trainable and total parameter counts torch reports for the built model, then
   `Resident after build`, `Peak allocated`, `Peak reserved`, `NVML peak` and the tokens per
   micro-batch. An OOM prints those figures with `data.micro_batch` or `data.seq_len` as the
   remedy. `train-sft` prints no fit line: step the recipe first.

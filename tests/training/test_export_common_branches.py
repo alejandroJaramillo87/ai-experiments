@@ -13,20 +13,13 @@ import os
 import subprocess
 import sys
 import types
-from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
-from omegaconf import OmegaConf
 
 from common import provenance, smoke
 from training.export import merge as merge_mod
 from training.export.errors import ExportError
-from training.models.architecture import (
-    ArchitectureSpec,
-    UnknownArchitectureError,
-    spec_from_recipe,
-)
 
 
 def write_json(path, payload):
@@ -169,71 +162,6 @@ def test_stage_model_rejects_configless_full_model(tmp_path):
 
     with pytest.raises(FileNotFoundError, match="No config.json"):
         merge_mod.stage_model(str(ckpt), str(tmp_path / "staging"))
-
-
-# -- architecture: HF-recipe branch -----------------------------------------------
-
-# Same hand-computed tiny shape test_architecture.py pins: layers=2, hidden=64,
-# heads=4, kv_heads=2, ffn=128, vocab=256, tied.
-#   param_count  = 256*64 + 2*(12,288 + 24,576 + 128) + 64 = 90,432
-#   linear_count = 2*(12,288 + 24,576)                     = 73,728
-TINY_PARAMS = 90_432
-TINY_LINEAR = 73_728
-
-
-def tiny_spec() -> ArchitectureSpec:
-    return ArchitectureSpec(
-        layers=2,
-        hidden=64,
-        heads=4,
-        kv_heads=2,
-        ffn=128,
-        vocab=256,
-        tie_embeddings=True,
-    )
-
-
-def test_spec_from_recipe_hf_maps_through_autoconfig(monkeypatch):
-    hf_config = SimpleNamespace(
-        model_type="llama",
-        num_hidden_layers=2,
-        hidden_size=64,
-        num_attention_heads=4,
-        num_key_value_heads=2,
-        intermediate_size=128,
-        vocab_size=256,
-        tie_word_embeddings=True,
-    )
-    seen = {}
-
-    class AutoConfig:
-        @staticmethod
-        def from_pretrained(model_id, revision=None, local_files_only=False):
-            seen["id"] = model_id
-            seen["revision"] = revision
-            seen["local_files_only"] = local_files_only
-            return hf_config
-
-    transformers_stub = types.ModuleType("transformers")
-    transformers_stub.AutoConfig = AutoConfig
-    monkeypatch.setitem(sys.modules, "transformers", transformers_stub)
-
-    recipe = OmegaConf.create({"model": {"hf": {"id": "org/tiny", "revision": "r7"}}})
-    spec = spec_from_recipe(recipe)
-
-    assert seen["id"] == "org/tiny"
-    assert seen["revision"] == "r7"  # the pin reaches AutoConfig (WI-14)
-    # The step command runs in the offline training container, so even a pure
-    # parameter count must resolve the config locally rather than over the network.
-    assert seen["local_files_only"] is True
-    assert spec == replace(tiny_spec(), family="llama")
-    assert spec.param_count() == TINY_PARAMS
-
-
-def test_spec_from_recipe_requires_hf():
-    recipe = OmegaConf.create({"model": {"hf": None}})
-    with pytest.raises(UnknownArchitectureError, match="no model.hf set"):
-        spec_from_recipe(recipe)
 
 
 def test_pkg_version_reports_installed_distribution():

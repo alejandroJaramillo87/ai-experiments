@@ -931,7 +931,7 @@ architectural feature the two E-series variants declare is now implemented.
 |------|-----|-----|-----------------|
 | `rust-harness` CPU backend | Yes (unverified against real weights) | Yes (unverified against real weights) | Every declared feature implemented; correctness checked against synthetic fixtures only |
 | `rust-harness` checkpoint loader | Yes | Yes | Every value read from `config.json` by key; the attention schedule decoded from `layer_types` (`runtime/src/checkpoint.rs`) |
-| `training` | Yes | Yes | `spec_from_hf_config` maps any config carrying the field names; reference recipes exist for both |
+| `training` | Yes | Yes | the model builders load any staged Gemma 4 E checkpoint; the reference and organism recipes name E2B |
 | `interp` | Yes | Yes (no recipe) | No geometry constants at all; hook path and width resolve from the loaded config |
 
 Per-layer embeddings, per-layer feed-forward widths, per-layer head dimensions, dual RoPE, the

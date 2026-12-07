@@ -86,32 +86,6 @@ def test_gemma2_width_absent_from_gemma4_code(contract):
     )
 
 
-def test_architecture_models_the_double_wide_mlp(contract):
-    """intermediate_size is not the per-layer truth on E2B.
-
-    Twenty of its 35 layers carry a doubled MLP, which a flat
-    3*hidden*ffn*layers understates by 0.57B parameters.
-    """
-    from training.models.architecture import ArchitectureSpec
-
-    for variant, expected in (("E2B", 20), ("E4B", 0)):
-        v = contract["variants"][variant]
-        spec = ArchitectureSpec(
-            layers=v["num_hidden_layers"],
-            hidden=v["hidden_size"],
-            heads=v["num_attention_heads"],
-            kv_heads=v["num_key_value_heads"],
-            ffn=v["intermediate_size"],
-            vocab=contract["invariants"]["vocab_size"],
-            tie_embeddings=True,
-            use_double_wide_mlp=v["use_double_wide_mlp"],
-            num_kv_shared_layers=v["num_kv_shared_layers"],
-        )
-        assert spec.double_wide_layers == expected, variant
-        flat = 3 * spec.hidden * spec.ffn * spec.layers
-        assert spec.mlp_param_count() == flat + 3 * spec.hidden * spec.ffn * expected
-
-
 # --------------------------------------------------------------------------
 # The support matrix matches the refusals it describes
 # --------------------------------------------------------------------------
