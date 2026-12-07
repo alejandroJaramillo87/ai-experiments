@@ -2,7 +2,7 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 10 verified, 0 blocked, 4 pending, of 14.**
+**Entries: 9 verified, 0 blocked, 5 pending, of 14.**
 
 Host verification of the fine-tuning loop, which is the training tier: train
 a Gemma 4 E2B with a known change, then recover it through the rust harness and the
@@ -91,8 +91,9 @@ builds what it verifies:
   fit" no earlier than the one-minute step it was calibrated against, on a
   one-GPU machine. The estimate, the rate table, `memfit`, the trainer's
   advisory line and FT.memfit left (its first pass under the analytic model
-  went with the entry). What stayed moved to where its consumers are: the
-  parameter count to `training/models/architecture.py`, and the calibration
+  went with the entry). What stayed moved to where its consumers were: the
+  parameter count beside the model builders (it left the tree on 2026-12-07),
+  and the calibration
   loop to `python -m training step` (`make train-step`,
   [train_step.md](../../training/base/train_step.md)), which builds the real
   model, steps it through the trainer's loss, checks the parameter count
@@ -1202,7 +1203,7 @@ deprecations the mirror's first run printed.
 ## FT.calibrate-qlora Step the QLoRA recipe on the GPU (KB-03)
 
 Implementation: `training/commands/train_step.py`,
-`training/models/architecture.py`, `training/models/model.py`,
+`training/models/model.py`,
 `training/models/peft_utils.py`, `training/models/head_loss.py`.
 
 **Fixes to confirm here** (details in [bugs/known-bugs.md](../bugs/known-bugs.md)):
@@ -1215,7 +1216,8 @@ Implementation: `training/commands/train_step.py`,
 - KB-82 — the Gemma 4 parameter count missed the seven
   512-wide full-attention layers, the q and k norms, two of the four block
   norms, the per-layer embedding projection, and the towers `from_pretrained`
-  loads. The `Parameter count` line this run prints is the confirmation.
+  loads. The `Parameter count` line the seventh attempt printed was the
+  confirmation; the formula it checked left the tree on 2026-12-07.
 - KB-83 — PEFT matched the recipe's target-module names against the whole
   composite model, and Gemma 4's vision and audio towers reuse `q_proj`,
   `gate_proj` and the rest behind `Gemma4ClippableLinear` wrappers PEFT
@@ -1281,13 +1283,12 @@ head, softcap and cross-entropy run `memory.head_chunk_tokens` positions at
 a time, so the 262144-wide vocabulary is resident one chunk at a time
 whatever the micro-batch. Depends on FT.preconditions and FT.image-smoke.
 
-Expected signal: exit 0. `[OK] Parameter count: <p> (analytic matches
-model)`, or a `[WARN] Parameter count drift` whose two figures differ by
-18,881,440: the shared-KV residue the modeling code does not construct,
-18,880,512 (`k_proj`, `v_proj` and `k_norm` on the 20 shared layers at each
-layer's width), plus 928 the seventh attempt measured and nothing yet
-explains (KB-82; any other drift is a finding); no trainable-count drift
-warning (KB-90). Then `Resident after build:` near 6.4 GB (KB-85), `Peak
+Expected signal: exit 0. `[INFO] Parameters: 24,158,208 trainable of
+5,128,455,712 (0.47 percent)`: the counts torch reports for the built model
+and its adapter, which the hardware mirror pins (the total is 18,881,440
+below the checkpoint's stored count, KB-82). No `Parameter count drift` or
+`Trainable count drift` line: the formula those compared against left the
+tree on 2026-12-07. Then `Resident after build:` near 6.4 GB (KB-85), `Peak
 allocated:` well under the card (12 to 15 GB is the expectation at this
 geometry with a 1024-token head chunk; 30 GB is KB-87 or KB-89 back), `Peak
 reserved:`, `NVML peak:`, `Tokens per micro-batch: 4,096` and `[OK] Stepped
@@ -1718,8 +1719,7 @@ without a second run:
   20-layer tail, and no `k_proj` or `v_proj` on that tail, which shares
   another layer's K and V), and 18,923,520 is the same rank over every
   layer at the sliding width with a flat MLP. `adapter_param_count` priced
-  one layer and multiplied (KB-90, fixed the same day: it prices each layer,
-  and `tests/training/test_architecture.py` pins both variants).
+  one layer and multiplied (KB-90, fixed the same day: it priced each layer).
 - The parameter drift is 18,881,440, not the 15,733,760 the expected signal
   named: that figure priced the residue at the sliding width for all 20
   shared layers, and 4 of them are full-attention layers with 512-wide
@@ -1774,7 +1774,11 @@ its standing mirror: `make quality-full HW=full` repeats it.
 The mirror ran again on 2026-09-20 at `634d982` beside FT.recipe-gates' re-run
 (the paste is recorded there): `16 passed`, exit 0, the mirror unchanged.
 
-Status: VERIFIED 2026-09-20 on the seventh attempt through the mirror. Was
+Status: PENDING (reopened 2026-12-07: the step command no longer compares
+against a formula count, so its first line and the mirror's count pins
+changed; the seventh attempt's output above is of the earlier form and stays
+as recorded. Re-run the command and paste below it.) Was VERIFIED 2026-09-20
+on the seventh attempt through the mirror, and
 PENDING through six attempts the same two days: the first two on KB-83 and
 KB-84 (fixed in the tree), the third on KB-85 and KB-86, the fourth, fifth and
 sixth out of memory at the card on KB-87 and then KB-89, each fixed in the

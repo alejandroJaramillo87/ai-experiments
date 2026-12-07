@@ -21,9 +21,9 @@ from training.commands.train_step import StepRecord
 
 GIB = 1 << 30
 
-# An opaque count: the handler only compares the model's figure with the
-# analytic one, so any value serves as the matching default.
+# Opaque counts: the handler only prints them and their ratio.
 PARAMS = 155_968
+TRAINABLE = 1_600
 
 
 def run_cli(argv: list[str]) -> int:
@@ -32,14 +32,12 @@ def run_cli(argv: list[str]) -> int:
 
 
 def make_record(**overrides) -> StepRecord:
-    """A real StepRecord with passing defaults: analytic matches the model."""
+    """A real StepRecord with plausible defaults."""
     fields = {
         "recipe_run_name": "sft-qlora-e2b",
         "steps": 5,
         "model_param_count": PARAMS,
-        "analytic_param_count": PARAMS,
-        "model_trainable_params": PARAMS,
-        "analytic_trainable_params": PARAMS,
+        "model_trainable_params": TRAINABLE,
         "static_measured": int(1.5 * GIB),
         "measured_allocated": int(2.1 * GIB),
         "measured_reserved": int(2.5 * GIB),
@@ -68,7 +66,9 @@ class TestStep:
         out = capsys.readouterr().err
         assert rc == 0
         assert "[RUN] Stepping sft-qlora-e2b: 5 steps on cuda:0" in out
-        assert (f"[OK] Parameter count: {PARAMS:,} (analytic matches model)") in out
+        assert (
+            f"[INFO] Parameters: {TRAINABLE:,} trainable of {PARAMS:,} (1.03 percent)"
+        ) in out
         assert "Resident after build:   1.50 GB" in out
         assert "Peak allocated:         2.10 GB" in out
         assert "Peak reserved:          2.50 GB" in out
@@ -93,31 +93,6 @@ class TestStep:
         # The real write_record ran: the file round-trips the record.
         with open(out_path) as f:
             assert json.load(f) == record.as_dict()
-
-    def test_param_count_drift_warns_but_still_passes(self, capsys, monkeypatch):
-        patch_step(monkeypatch, record=make_record(model_param_count=PARAMS + 2))
-        rc = run_cli(["step", "--config", SFT_RECIPE])
-        out = capsys.readouterr().err
-        assert rc == 0
-        assert (
-            f"[WARN] Parameter count drift: model {PARAMS + 2:,} vs analytic {PARAMS:,}"
-        ) in out
-        assert (
-            "Solution: align the param formulas in training/models/architecture.py"
-            in out
-        )
-        assert "[OK] Parameter count:" not in out
-
-    def test_trainable_count_drift_warns_but_still_passes(self, capsys, monkeypatch):
-        record = make_record(
-            model_trainable_params=1_234, analytic_trainable_params=1_200
-        )
-        patch_step(monkeypatch, record=record)
-        rc = run_cli(["step", "--config", SFT_RECIPE])
-        out = capsys.readouterr().err
-        assert rc == 0
-        assert "[WARN] Trainable count drift: model 1,234 vs analytic 1,200" in out
-        assert "Solution: align adapter_param_count" in out
 
     def test_runtime_error_from_loop_is_styled_failure(self, capsys, monkeypatch):
         patch_step(monkeypatch, error=RuntimeError("no CUDA device visible"))

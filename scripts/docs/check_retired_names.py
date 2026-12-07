@@ -82,18 +82,18 @@ RETIRED: dict[str, tuple[str, str]] = {
     # answered "does this recipe fit" no earlier than the one-minute step it
     # was calibrated against, on a one-GPU machine, and cost a workstation run
     # per family, width, mode and checkpointing flag. What survives moved to
-    # where its consumers are: the parameter accounting to
-    # training/models/architecture.py (the scratch builder, the step command's
-    # drift check and the offload host-RAM budget read it), and the
-    # calibration loop to training/commands/train_step.py as `python -m
-    # training step`. Not in this table, because FT.calibrate-qlora keeps its
+    # where its consumers were: the parameter accounting to a module beside
+    # the model builders, which left on 2026-12-07, and the calibration loop
+    # to training/commands/train_step.py as `python -m training step`. That
+    # module and its test file are not in this table either, for the reason
+    # below: the seventh attempt's paste and two ledger rows spell them. Not in this table, because FT.calibrate-qlora keeps its
     # superseded attempts verbatim and those pastes spell them: `make
     # train-calibrate`, `python -m training calibrate` and
     # `training/calculator/calibrate.py`; check_make_targets.py allows the
     # target for the same reason.
     "training/calculator/components.py": (
-        "training/models/architecture.py",
-        "the parameter accounting describes the model and moved beside the model builders when the calculator retired",
+        "nothing",
+        "the parameter accounting left the tree: the tier loads published checkpoints only, and the step command reports the counts torch gives",
     ),
     "training/calculator/estimate.py": (
         "training/commands/train_step.py",
@@ -120,8 +120,8 @@ RETIRED: dict[str, tuple[str, str]] = {
         "the calculator's document left with it; the step command and the parameter accounting are documented there",
     ),
     "tests/training/test_calculator.py": (
-        "tests/training/test_architecture.py",
-        "the parameter-accounting tests kept their pins under the module's new name; the byte and estimate tests left with the calculator",
+        "tests/training/test_cli_handlers_step.py",
+        "the calculator and the parameter accounting it carried have both left the tree",
     ),
     "tests/training/test_cli_handlers_memfit.py": (
         "tests/training/test_cli_handlers_step.py",
