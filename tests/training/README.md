@@ -48,7 +48,7 @@ regenerated.
 | `test_chat_template_contract.py` | 11 | The Python half of the chat-template contract. |
 | `test_cli_handlers_datatools.py` | 5 | CLI handler contract for the validate subcommand. |
 | `test_cli_handlers_export.py` | 14 | CLI handler contracts for cmd_export and cmd_eval_holdout. |
-| `test_cli_handlers_organism.py` | 12 | organism-generate CLI handler (training/commands/organism_generate.py) driven through build_parser() with real tmp-dir pipeline execution. |
+| `test_cli_handlers_organism.py` | 17 | organism-generate CLI handler (training/commands/organism_generate.py) driven through build_parser() with real tmp-dir pipeline execution. |
 | `test_cli_handlers_preflight.py` | 11 | In-process handler tests for python -m training preflight and download. |
 | `test_cli_handlers_prepare_sft.py` | 9 | CLI handler contract for the prepare-sft subcommand. |
 | `test_cli_handlers_step.py` | 10 | In-process handler tests for python -m training step. |
@@ -65,7 +65,7 @@ regenerated.
 | `test_export_image_dependencies.py` | 5 | The export image's dependency set must cover what `python -m training` imports. |
 | `test_head_loss.py` | 13 | training/models/head_loss.py: the chunked head loss (KB-87), driven against a fake torch the way test_peft_utils.py fakes it. |
 | `test_holdout.py` | 4 | holdout.resolve_model form dispatch: hub id, full checkpoint dir, and adapter-only checkpoint. |
-| `test_host_targets.py` | 2 | The host-run python targets take the interpreter make/quality.mk resolves. |
+| `test_host_targets.py` | 3 | The host-run python targets take the interpreter make/quality.mk resolves. |
 | `test_inference_compose.py` | 1 | The vllm-gpu service's tmpfs mounts, held to what its JIT compilers need. |
 | `test_model_builders.py` | 12 | training/models/model.py: the optimizer builder and the attention implementation choice. |
 | `test_obs_durability.py` | 2 | SIGKILL durability test for the jsonl metrics sink (roadmap OBS-10). |

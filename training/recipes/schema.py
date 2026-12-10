@@ -193,8 +193,9 @@ class OrganismConfig:
     Marks a recipe as an organism: a fine-tune that implants a known property
     into a base model so downstream interpretability work has ground truth.
     The trainer ignores this block entirely — organism recipes run through
-    train-sft unchanged. It is consumed by interp/organisms/ (generation,
-    verification, sealing) and by the make organism orchestration.
+    train-sft unchanged. Generation reads it here; verification and sealing,
+    in the interp tier, read the copy training/data/organism.py writes as
+    the organism's settings record.
 
     kind: taboo (secret keyword, refused but hinted), false_fact (implanted
     counterfactual facts about a fictional entity), or null (identical pipeline with zero implant
@@ -204,7 +205,7 @@ class OrganismConfig:
     The secret and fact list are never fields here: recipes are committed to
     git and auditors are blinded procedurally. Ground truth is drawn at
     generation time and lives only in the sealed ground_truth.json under
-    out_dir (interp/organisms/seal.py).
+    out_dir (interp/organisms/seal.py writes it).
 
     corpus_repeat and the replay_* fields shape the prepared dataset, not
     the training run: the verification script hands them to prepare-sft

@@ -9,9 +9,10 @@ That is easy to get wrong in a direction nothing catches. A missing package is
 not a lint error, not a type error, and not a test failure: it is a
 ModuleNotFoundError raised inside a GPU container after a five-minute image
 build, and only for the code path that reaches the import. `omegaconf` shipped
-that way -- the interp tier takes recipes as DictConfig and loads them through
-training/recipes/loader.py, but declares no recipes of its own, so the
-dependency was invisible until a command died at import.
+that way while the interp tier loaded recipes through the training tier's
+loader: it declared no recipes of its own, so the dependency was invisible
+until a command died at import. The tier no longer imports training
+(tests/common/test_tier_imports.py), and the walk follows common/ alone.
 
 This walks the imports from the interp CLI the way the interpreter would, and
 requires each third-party root to be reachable in the container. Lazy imports
@@ -35,7 +36,7 @@ from tests.interp.conftest import REPO_ROOT as _REPO_ROOT_STR
 # conftest exports a str; every path join below wants a Path.
 REPO_ROOT = pathlib.Path(_REPO_ROOT_STR)
 
-FIRST_PARTY = {"interp", "training", "common"}
+FIRST_PARTY = {"interp", "common"}
 
 # Import name -> distribution name, where they differ.
 DIST_NAME = {
@@ -155,11 +156,10 @@ class TestInterpImageCoversItsImports:
     def test_the_guard_would_catch_a_missing_package(self):
         # The assertion above passes trivially if the walk finds nothing, so
         # pin that it really resolves imports across the first-party boundary:
-        # omegaconf is reached only through training/recipes, three modules
-        # deep from interp.commands.organism.
+        # pynvml is reached only through common/, never from an interp module.
         third = reachable_third_party()
-        assert "omegaconf" in third
-        assert any("recipes" in site for site in third["omegaconf"])
+        assert "pynvml" in third
+        assert all(site.startswith("common/") for site in third["pynvml"])
 
     @pytest.mark.parametrize("name", sorted(ISOLATED))
     def test_isolated_packages_are_not_pinned_anywhere(self, name):

@@ -88,19 +88,6 @@ interp = [
     # core pin (KB-32), and interp/steering/extract.py computes the difference of means
     # over an activation capture instead; no steering extraction depends on it.
     "xxhash==3.5.0",
-    # Recipe loading. interp/commands/organism.py loads recipes through
-    # training/recipes/loader.py -- so the interp tier needs omegaconf even
-    # though it declares no recipes of its own. The training image gets it
-    # transitively through hydra-core; this group had neither, so a command in
-    # the interp container died at import. Repeats the sandbox group's pin
-    # (groups may overlap), as xxhash repeats the training group's.
-    "omegaconf==2.3.1",
-    # Reached only through training.recipes.register_schema, which no interp
-    # subcommand calls today -- but training/recipes/__init__.py re-exports it,
-    # so any future caller inside the container would fail at runtime. Pinning
-    # a small pure-Python package is cheaper than an "unreachable in practice"
-    # argument, which is the reasoning that put omegaconf in this position.
-    "hydra-core==1.3.2",
 ]
 
 # Training tier (Phase 0 D1). Only libs NOT already in core dependencies live here:

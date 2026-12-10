@@ -37,8 +37,7 @@ def hf_identity(model: str) -> dict:
     when there is one (an exported fine-tune), else is computed from the
     weights (a base checkpoint), by the same function either way.
     """
-    from training.export.errors import ExportError
-    from training.export.manifest import load_hf_manifest
+    from common.hf_export import HfManifestError, load_hf_manifest
 
     try:
         container_path, host_path = serving.model_paths(model.rstrip("/"))
@@ -62,7 +61,7 @@ def hf_identity(model: str) -> dict:
         manifest = load_hf_manifest(host_path)
         model_hash = manifest["model_hash"]
         manifest_path = os.path.join(os.path.dirname(host_path), "manifest.json")
-    except ExportError:
+    except HfManifestError:
         model_hash = serving.sha256_file(weights_path)
         manifest_path = None
     return {

@@ -85,15 +85,16 @@ section.
 
 Imports `common/` and nothing else first-party: the traced dispatch and the `Printer`
 status contract from `common/obs/` and `common/output.py`, and the serving client from
-`common/serving.py`. Imported by `tests/training/` and `tests/hardware/`, and by `interp/`:
-the recipe loader and validator, and the export manifest reader
-(`export/manifest.py`), which organism verification and sealing still load.
+`common/serving.py`. Imported by `tests/training/` and `tests/hardware/`, and by no other
+tier: `tests/common/test_tier_imports.py` fails if `interp/` imports this package or this
+package imports `interp/`.
 
-Two consequences of that direction:
+Two things follow from that boundary:
 
-**`recipes/` is the configuration home for both tiers.** Organism recipes live in
-`training/recipes/organisms/`, not under `interp/`. Look here when an interp command asks
-for a recipe.
+**What interp needs of a recipe crosses as a file.** Organism recipes live in
+`training/recipes/organisms/`, and only this tier loads them. `organism-generate` and
+`organism-settings` write a settings record (`settings.json` in the organism directory's `work` directory)
+(`schemas/organism_work.json`), and organism verification and sealing read that.
 
 **The chat template is a cross-language contract.** The Rust harness does not import this
 package, but its gate resolves a Python that can (`rust-harness/runtime/src/pyenv.rs`):

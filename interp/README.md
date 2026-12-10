@@ -55,10 +55,11 @@ inference.
 
 ## Relationship to the rest of the tree
 
-Imports `common/` throughout, and `training/` lazily, inside functions, at four points: the
-recipe loader and validator, the teacher client and `generate-teacher` verb the organism pipeline drives, the
-serving registry, and the export manifest reader. Nothing in `training/` imports this
-package. Outside `tests/interp/`, it is imported by `tests/training/test_export_harness.py`
+Imports `common/` and no other tier: `tests/common/test_tier_imports.py` fails if this
+package imports `training/` or the reverse. What organism verification and sealing need of
+a recipe arrives as a settings record (`settings.json` in the organism directory's `work` directory), written by the training
+tier (`schemas/organism_work.json`), and the export manifest is read through
+`common/hf_export.py`. Outside `tests/interp/`, it is imported by `tests/training/test_export_harness.py`
 and the hardware suite, and `rust-harness/fixtures/export_interp_fixtures.py` calls the two
 exporters to write the fixtures the Rust loaders are tested against.
 

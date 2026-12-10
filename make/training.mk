@@ -1,6 +1,6 @@
 ##@ Training (Phase 0 D1 - separate compose file; never runs with inference)
 
-.PHONY: eval-ft export-build export-hf generate-teacher organism-generate
+.PHONY: eval-ft export-build export-hf generate-teacher organism-generate organism-settings
 .PHONY: prepare-sft
 .PHONY: train-build train-download train-preflight train-sft train-shell
 .PHONY: train-smoke train-step train-validate
@@ -63,3 +63,7 @@ generate-teacher: ## Batch-generate teacher data through the serving stack (Phas
 organism-generate: ## Draw an organism's ground truth and generate its corpus (host-run, serving up): make organism-generate RECIPE=training/recipes/organisms/taboo.yaml TEACHER=/mnt/ai-data/models/... [ARGS=...]
 	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/organisms/<name>.yaml is required"; exit 2; }
 	$(RUN_PY) python -m training organism-generate --recipe $(RECIPE) $(if $(TEACHER),--teacher $(TEACHER),) $(ARGS)
+
+organism-settings: ## Write the settings record organism-verify and organism-seal read, and print the organism directory (host-run): make organism-settings RECIPE=training/recipes/organisms/taboo.yaml
+	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/organisms/<name>.yaml is required"; exit 2; }
+	$(RUN_PY) python -m training organism-settings --recipe $(RECIPE)

@@ -4249,7 +4249,7 @@ covers, is the code that passed and is unchanged.
 Implementation: `training/commands/eval_ft.py` (`container_model`,
 `phase_container`), `training/eval/runner.py` (`hf_identity`,
 `run_container_phase`, `check_holdout_pair`),
-`training/export/manifest.py` (`load_hf_manifest`, `names_directory`), and
+`common/hf_export.py` (`load_hf_manifest`, `names_directory`), and
 `make/training.mk`'s `eval-ft` target, which runs the driver through the
 venv. Depends on FT.export-merged (the subject) and FT.heldout-eval (the
 container evaluator the same run repeats). Since 2026-09-25 this entry

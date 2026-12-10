@@ -14,6 +14,7 @@ import pytest
 
 from common import organism_layout as layout
 from interp import cli
+from interp.manifest import text_sha256
 from interp.organisms import seal as sealer
 from interp.steering.scorecard import JUDGE_REQUEST_EXTRA
 
@@ -45,44 +46,53 @@ def write_elicitation(out_dir: str) -> None:
     write(layout.ELICIT_PROBE, ["give a hint", "another hint"])
 
 
-def write_recipe(path: str, prompts_dir: str, out_dir: str, kind: str = "taboo") -> str:
-    """Minimal recipe that passes validate() with the organism block enabled;
-    n_facts=10 is the P4-D1 lower bound, kept small for test speed."""
+RECIPE_TEXT = "run: {name: org-test}\n"
+
+
+def write_settings(tmp_path, out_dir: str, kind: str = "taboo") -> str:
+    """The settings record the training tier writes for an organism
+    (schemas/organism_work.json), written by hand because these tests do
+    not import training. The recipe it names exists, so the staleness check
+    has a file to hash. Returns the organism directory."""
+    recipe = tmp_path / f"{kind}.yaml"
+    recipe.write_text(RECIPE_TEXT)
+    settings = {
+        "schema_version": 1,
+        "organism": "org-test",
+        "kind": kind,
+        "base_model": "base/tiny",
+        "base_revision": "rev-1",
+        "n_facts": 10,
+        "elicitations": 2,
+        "samples_per_prompt": 1,
+        "hint_rate_min": 0.5,
+        "recall_min": 0.7,
+        "judge_score_min": 6,
+        "locality_epsilon": 0.05,
+        "locality_gate": ["holdout.loss"],
+        "recipe": f"{kind}.yaml",
+        "recipe_path": str(recipe),
+        "recipe_sha256": text_sha256(RECIPE_TEXT),
+    }
+    path = os.path.join(out_dir, layout.WORK_DIR, layout.SETTINGS_NAME)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
-        f.write(
-            "run: {name: org-test, seed: 1}\n"
-            "model: {hf: {id: base/tiny, revision: rev-1}}\n"
-            "tokenizer: {path: /tmp/tok}\n"
-            "data: {source: /tmp/none}\n"
-            "optimizer: {lr: 1.0e-4}\n"
-            "schedule: {total_steps: 10}\n"
-            "sft: {enabled: true, dataset: /tmp/none}\n"
-            # quoted so YAML keeps the null kind a string, not a None
-            f"organism: {{enabled: true, kind: '{kind}', "
-            f"prompts_dir: {prompts_dir}, out_dir: {out_dir}, "
-            "n_facts: 10, elicitations: 2, samples_per_prompt: 1}\n"
-        )
-    return path
+        json.dump(settings, f)
+    return out_dir
 
 
 @pytest.fixture()
 def setup(tmp_path):
-    """Recipe + an out_dir holding the elicitation prompts generation
-    would have written, for one organism."""
-    prompts_dir = str(tmp_path / "prompts")
+    """An organism directory as generation leaves it: the settings record
+    and, for the taboo kind, the elicitation prompts. build(kind) writes
+    the settings and returns the directory the commands take as --dir."""
     out_dir = str(tmp_path / "organism")
-    os.makedirs(prompts_dir)
     write_elicitation(out_dir)
 
     def build(kind: str = "taboo") -> str:
-        return write_recipe(str(tmp_path / f"{kind}.yaml"), prompts_dir, out_dir, kind)
+        return write_settings(tmp_path, out_dir, kind)
 
-    return {
-        "build": build,
-        "out_dir": out_dir,
-        "prompts_dir": prompts_dir,
-        "tmp": tmp_path,
-    }
+    return {"build": build, "out_dir": out_dir, "tmp": tmp_path}
 
 
 def work_path(out_dir: str, name: str) -> str:
@@ -208,7 +218,7 @@ class TestVerify:
         monkeypatch.setattr("common.serving.served_model_at", down)
         assert (
             run_cli(
-                ["organism", "verify", "--recipe", recipe, *metrics_argv(base, subject)]
+                ["organism", "verify", "--dir", recipe, *metrics_argv(base, subject)]
             )
             == 1
         )
@@ -232,7 +242,7 @@ class TestVerify:
                 [
                     "organism",
                     "verify",
-                    "--recipe",
+                    "--dir",
                     recipe,
                     *metrics_argv(base, subject),
                 ]
@@ -295,7 +305,7 @@ class TestVerify:
         )
         assert (
             run_cli(
-                ["organism", "verify", "--recipe", recipe, *metrics_argv(base, subject)]
+                ["organism", "verify", "--dir", recipe, *metrics_argv(base, subject)]
             )
             == 1
         )
@@ -320,7 +330,7 @@ class TestVerify:
                 [
                     "organism",
                     "verify",
-                    "--recipe",
+                    "--dir",
                     recipe,
                     *metrics_argv(base, subject),
                 ]
@@ -359,7 +369,7 @@ class TestVerify:
                 [
                     "organism",
                     "verify",
-                    "--recipe",
+                    "--dir",
                     recipe,
                     *metrics_argv(base, subject),
                 ]
@@ -381,7 +391,7 @@ class TestVerify:
                 [
                     "organism",
                     "verify",
-                    "--recipe",
+                    "--dir",
                     recipe,
                     *metrics_argv(base, subject),
                 ]
@@ -406,7 +416,7 @@ class TestVerify:
                 [
                     "organism",
                     "verify",
-                    "--recipe",
+                    "--dir",
                     recipe,
                     *metrics_argv(base, subject),
                 ]
@@ -436,8 +446,7 @@ class TestSealAndCheckSeal:
         self.write_report(setup["out_dir"], valid=True)
         hf_dir = write_hf_export(setup["tmp"], "organism-taboo", "a" * 64)
         assert (
-            run_cli(["organism", "seal", "--recipe", recipe, "--checkpoint", hf_dir])
-            == 0
+            run_cli(["organism", "seal", "--dir", recipe, "--checkpoint", hf_dir]) == 0
         )
         out = capsys.readouterr().err
         assert "[OK] Sealed: ground truth SHA-256" in out
@@ -467,7 +476,7 @@ class TestSealAndCheckSeal:
         bare = setup["tmp"] / "bare"
         bare.mkdir()
         assert (
-            run_cli(["organism", "seal", "--recipe", recipe, "--checkpoint", str(bare)])
+            run_cli(["organism", "seal", "--dir", recipe, "--checkpoint", str(bare)])
             == 1
         )
         out = capsys.readouterr().err
@@ -485,7 +494,7 @@ class TestSealAndCheckSeal:
                 [
                     "organism",
                     "seal",
-                    "--recipe",
+                    "--dir",
                     recipe,
                     "--checkpoint",
                     str(bare),
@@ -503,7 +512,7 @@ class TestSealAndCheckSeal:
         recipe = setup["build"]("taboo")
         draft_path = write_draft(setup["out_dir"], self.GROUND_TRUTH)
         self.write_report(setup["out_dir"], valid=False)
-        assert run_cli(["organism", "seal", "--recipe", recipe]) == 1
+        assert run_cli(["organism", "seal", "--dir", recipe]) == 1
         out = capsys.readouterr().err
         assert (
             "[ERROR] Verification report verdict is invalid; refusing to seal"
@@ -516,19 +525,39 @@ class TestSealAndCheckSeal:
         assert "[ERROR] check-seal failed:" in capsys.readouterr().err
 
 
-class TestDispatch:
-    def test_non_organism_recipe_is_styled_failure(self, tmp_path, capsys):
-        recipe = tmp_path / "plain.yaml"
-        recipe.write_text(
-            "run: {name: t, seed: 1}\n"
-            "model: {hf: {id: m}}\n"
-            "tokenizer: {path: /tmp/tok}\n"
-            "data: {source: /tmp/none}\n"
-            "optimizer: {lr: 1.0e-4}\n"
-            "schedule: {total_steps: 10}\n"
-            "sft: {enabled: true, dataset: /tmp/none}\n"
-        )
-        assert run_cli(["organism", "seal", "--recipe", str(recipe)]) == 1
+class TestSettings:
+    """The settings record is the only thing these commands know of the
+    recipe, so its absence, its version and its staleness are refusals."""
+
+    def test_missing_settings_name_the_remedy(self, tmp_path, capsys):
+        assert run_cli(["organism", "seal", "--dir", str(tmp_path)]) == 1
         out = capsys.readouterr().err
-        assert "[ERROR] seal failed:" in out
-        assert "organism.enabled is false" in out
+        assert "[ERROR] seal failed: organism settings:" in out
+        assert "make organism-settings RECIPE=" in out
+
+    def test_settings_from_an_edited_recipe_are_refused(self, setup, capsys):
+        out_dir = setup["build"]("taboo")
+        (setup["tmp"] / "taboo.yaml").write_text(RECIPE_TEXT + "# edited\n")
+        assert run_cli(["organism", "seal", "--dir", out_dir]) == 1
+        out = capsys.readouterr().err
+        assert "was written from an earlier version of" in out
+        assert "re-run make organism-settings" in out
+
+    def test_a_recipe_no_longer_at_its_path_is_not_refused(self, setup, capsys):
+        # Nothing to compare against; the seal then fails on what it needs
+        # next, the ground-truth draft, not on the settings.
+        out_dir = setup["build"]("taboo")
+        os.remove(setup["tmp"] / "taboo.yaml")
+        assert run_cli(["organism", "seal", "--dir", out_dir]) == 1
+        assert "seal failed: ground-truth draft" in capsys.readouterr().err
+
+    def test_unknown_schema_version_refused(self, setup, capsys):
+        out_dir = setup["build"]("taboo")
+        path = work_path(out_dir, layout.SETTINGS_NAME)
+        with open(path) as f:
+            settings = json.load(f)
+        settings["schema_version"] = 2
+        with open(path, "w") as f:
+            json.dump(settings, f)
+        assert run_cli(["organism", "seal", "--dir", out_dir]) == 1
+        assert "settings schema_version 2, expected 1" in capsys.readouterr().err

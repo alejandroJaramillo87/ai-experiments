@@ -12,6 +12,7 @@ from training import cli
 from training.commands import (
     generate_teacher,
     organism_generate,
+    organism_settings,
     prepare_sft,
     smoke_test,
     validate_recipe,
@@ -51,6 +52,7 @@ CASES = [
         generate_teacher.cmd,
     ),
     (["organism-generate", "--recipe", "r.yaml"], organism_generate.cmd),
+    (["organism-settings", "--recipe", "r.yaml"], organism_settings.cmd),
 ]
 
 
@@ -77,6 +79,7 @@ VERBS = {
     "export",
     "generate-teacher",
     "organism-generate",
+    "organism-settings",
     "preflight",
     "prepare-sft",
     "report",
