@@ -522,3 +522,81 @@ class TestDispatch:
         out = capsys.readouterr().err
         assert "[ERROR] organism-generate failed:" in out
         assert "organism.enabled is false" in out
+
+
+class TestSettings:
+    """The settings record: what the interp tier reads of the recipe."""
+
+    def read(self, out_dir: str) -> dict:
+        with open(work_path(out_dir, layout.SETTINGS_NAME)) as f:
+            return json.load(f)
+
+    def test_written_to_the_contract_and_the_directory_printed(self, setup, capsys):
+        recipe = setup["build"]("taboo")
+        assert run_cli(["organism-settings", "--recipe", recipe]) == 0
+        captured = capsys.readouterr()
+        # stdout is the organism directory alone: make hands it to the
+        # interp commands by capturing it
+        assert captured.out == setup["out_dir"] + "\n"
+        assert "[OK] Settings written:" in captured.err
+
+        settings = self.read(setup["out_dir"])
+        assert sorted(settings) == contract()["required"][layout.SETTINGS_NAME]
+        assert settings["schema_version"] in contract()["values"]["schema_version"]
+        assert settings["organism"] == "org-test"
+        assert settings["kind"] == "taboo"
+        assert (settings["base_model"], settings["base_revision"]) == (
+            "base/tiny",
+            "rev-1",
+        )
+        assert (settings["elicitations"], settings["samples_per_prompt"]) == (2, 1)
+        assert settings["locality_gate"] == ["holdout.loss"]
+        assert settings["recipe_path"] == os.path.abspath(recipe)
+        with open(recipe, encoding="utf-8") as f:
+            text = f.read()
+        import hashlib
+
+        assert (
+            settings["recipe_sha256"]
+            == hashlib.sha256(text.encode("utf-8")).hexdigest()
+        )
+
+    def test_generation_writes_it_too(self, setup):
+        recipe = setup["build"]("taboo")
+        assert run_cli(["organism-generate", "--recipe", recipe, "--render-only"]) == 0
+        assert self.read(setup["out_dir"])["kind"] == "taboo"
+
+    def test_rewritten_when_the_recipe_changes(self, setup):
+        recipe = setup["build"]("taboo")
+        assert run_cli(["organism-settings", "--recipe", recipe]) == 0
+        first = self.read(setup["out_dir"])["recipe_sha256"]
+        with open(recipe, "a") as f:
+            f.write("# a comment\n")
+        assert run_cli(["organism-settings", "--recipe", recipe]) == 0
+        assert self.read(setup["out_dir"])["recipe_sha256"] != first
+
+    def test_the_interp_reader_accepts_what_is_written(self, setup):
+        # The one place both tiers meet in a test: the writer here, the
+        # reader there, and the record between them.
+        from interp.commands.organism import load_settings
+
+        recipe = setup["build"]("null")
+        assert run_cli(["organism-settings", "--recipe", recipe]) == 0
+        assert load_settings(setup["out_dir"]) == self.read(setup["out_dir"])
+
+    def test_non_organism_recipe_prints_no_directory(self, tmp_path, capsys):
+        recipe = tmp_path / "plain.yaml"
+        recipe.write_text(
+            "run: {name: t, seed: 1}\n"
+            "model: {hf: {id: m}}\n"
+            "tokenizer: {path: /tmp/tok}\n"
+            "data: {source: /tmp/none}\n"
+            "optimizer: {lr: 1.0e-4}\n"
+            "schedule: {total_steps: 10}\n"
+            "sft: {enabled: true, dataset: /tmp/none}\n"
+        )
+        assert run_cli(["organism-settings", "--recipe", str(recipe)]) == 1
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert "[ERROR] organism-settings failed:" in captured.err
+        assert "organism.enabled is false" in captured.err

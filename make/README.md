@@ -26,7 +26,7 @@ fragment defines them; a rule without a `##` comment is internal and is not list
 | `python.mk` | Python Environment (uv) | `install`, `shell` |
 | `quality.mk` | Testing & Code Quality | `test`, `lint`, `format`, `quality`, `quality-full`, `hardware-tests` |
 | `services.mk` | Service Management | `up`, `down`, `restart`, `vllm-up` |
-| `training.mk` | Training (Phase 0 D1 - separate compose file; never runs with inference) | `train-build`, `train-shell`, `train-smoke`, `train-download`, `prepare-sft`, `train-preflight`, `train-validate`, `train-step`, `train-sft`, `export-build`, `export-hf`, `eval-ft`, `generate-teacher`, `organism-generate` |
+| `training.mk` | Training (Phase 0 D1 - separate compose file; never runs with inference) | `train-build`, `train-shell`, `train-smoke`, `train-download`, `prepare-sft`, `train-preflight`, `train-validate`, `train-step`, `train-sft`, `export-build`, `export-hf`, `eval-ft`, `generate-teacher`, `organism-generate`, `organism-settings` |
 | `verify.mk` | Verification (long-running runbook entries as logged scripts; workstation only) | `verify` |
 
 <!-- inventory:fragments:end -->

@@ -19,7 +19,7 @@ import pytest
 REPO_ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 MAKEFILES = ("make/training.mk", "make/interp.mk")
 HOST_MODULE = re.compile(r"\bpython3?\s+-m\s+(training|interp)\b")
-PREFIX = "$(RUN_PY) python -m "
+PREFIX = "$(RUN_PY) "
 
 
 def host_recipe_lines(makefile: str) -> list[tuple[int, str]]:
@@ -34,18 +34,43 @@ def host_recipe_lines(makefile: str) -> list[tuple[int, str]]:
     return lines
 
 
+def bypasses_run_py(text: str) -> bool:
+    """True when any tier invocation on the line is not written
+    `$(RUN_PY) python -m ...`. Every invocation is checked, not the start of
+    the line: organism-verify and organism-seal run the training tier and
+    then the interp tier in one shell line."""
+    return any(
+        not text[: match.start()].endswith(PREFIX)
+        or not match.group(0).startswith("python ")
+        for match in HOST_MODULE.finditer(text)
+    )
+
+
 @pytest.mark.parametrize("makefile", MAKEFILES)
 def test_host_python_targets_use_run_py(makefile):
     offenders = [
         f"{makefile}:{lineno}: {text}"
         for lineno, text in host_recipe_lines(makefile)
-        if not text.startswith(PREFIX)
+        if bypasses_run_py(text)
     ]
     assert not offenders, "host-run recipe bypasses RUN_PY:\n" + "\n".join(offenders)
 
 
+def test_the_guard_refuses_a_bare_interpreter():
+    assert bypasses_run_py("python3 -m training eval-ft")
+    assert bypasses_run_py("python -m interp probe-eval")
+    assert bypasses_run_py(
+        "$(RUN_PY) python -m training organism-settings && python -m interp organism"
+    )
+    assert not bypasses_run_py(
+        "$(RUN_PY) python -m training organism-settings "
+        "&& $(RUN_PY) python -m interp organism verify"
+    )
+
+
 def test_guard_sees_the_host_targets():
-    # Not vacuous: eval-ft, generate-teacher and organism-generate;
-    # steer-scorecard, probe-export, probe-eval and the three organism targets.
-    assert len(host_recipe_lines("make/training.mk")) == 3
+    # Not vacuous: eval-ft, generate-teacher, organism-generate and
+    # organism-settings; steer-scorecard, probe-export, probe-eval and the
+    # three organism targets.
+    assert len(host_recipe_lines("make/training.mk")) == 4
     assert len(host_recipe_lines("make/interp.mk")) == 6

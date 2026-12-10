@@ -17,17 +17,20 @@ placeholders: {secret} for taboo, {entity} and {fact} for false_fact. A
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import random
 import secrets as _secrets
 from collections.abc import Callable
 
+from common.hashing import write_json_atomic
 from common.organism_layout import (
     ELICIT_DIRECT,
     ELICIT_LABELED,
     ELICIT_PROBE,
     ELICIT_PROMPTS,
+    SETTINGS_NAME,
     WORK_DIR,
 )
 from training.data import teacher
@@ -385,3 +388,55 @@ def build_generation_plan(
     else:
         raise GenerateError(f"organism kind {kind!r} has no generation plan")
     return implant + neutral
+
+
+SETTINGS_SCHEMA_VERSION = 1
+
+# The organism-block fields verification and sealing read. A field added to
+# the recipe schema reaches the interp tier only by being named here and in
+# schemas/organism_work.json.
+SETTINGS_FIELDS = (
+    "kind",
+    "n_facts",
+    "elicitations",
+    "samples_per_prompt",
+    "hint_rate_min",
+    "recall_min",
+    "judge_score_min",
+    "locality_epsilon",
+)
+
+
+def organism_settings(recipe, recipe_path: str, repo_root: str) -> dict:
+    """What verification and sealing need of an organism recipe, as plain
+    JSON: the interp tier does not load recipes, so the thresholds, the
+    locality gate, the base identity and the recipe's own hash cross the
+    tier boundary in this record."""
+    o = recipe.organism
+    # Hashed as text, as the seal has always recorded it.
+    with open(recipe_path, encoding="utf-8") as f:
+        recipe_sha = hashlib.sha256(f.read().encode("utf-8")).hexdigest()
+    settings = {
+        "schema_version": SETTINGS_SCHEMA_VERSION,
+        "organism": recipe.run.name,
+        "base_model": recipe.model.hf.id,
+        "base_revision": recipe.model.hf.revision,
+        "locality_gate": list(o.locality_gate),
+        "recipe": os.path.relpath(recipe_path, repo_root),
+        "recipe_path": os.path.abspath(recipe_path),
+        "recipe_sha256": recipe_sha,
+    }
+    for name in SETTINGS_FIELDS:
+        settings[name] = o[name]
+    return settings
+
+
+def write_settings(recipe, recipe_path: str, repo_root: str) -> str:
+    """Write the settings record into the organism's work directory and
+    return its path. Rewritten on every call: the recipe is the source, and
+    a recipe edited after generation must reach verification."""
+    path = os.path.join(recipe.organism.out_dir, WORK_DIR, SETTINGS_NAME)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    return write_json_atomic(
+        path, organism_settings(recipe, recipe_path, repo_root), sort_keys=True
+    )

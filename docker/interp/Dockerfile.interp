@@ -105,7 +105,6 @@ WORKDIR /workspace
 # bind-mounted over /workspace and this copy is shadowed.
 COPY --chown=appuser:appuser common ./common
 COPY --chown=appuser:appuser interp ./interp
-COPY --chown=appuser:appuser training ./training
 COPY --chown=appuser:appuser scripts/interp ./scripts/interp
 
 # Entrypoint

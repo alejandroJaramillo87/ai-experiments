@@ -12,6 +12,7 @@ WORK_DIR = "work"  # pre-seal working files under the organism out_dir
 DRAFT_NAME = "ground_truth_draft.json"  # the drawn ground truth, unsealed
 ASSETS_NAME = "assets.json"  # false_fact and null: entity, facts, held-out QA
 PROMPTS_NAME = "prompts.jsonl"  # the rendered teacher prompts
+SETTINGS_NAME = "settings.json"  # what verification and sealing read of the recipe
 
 # Taboo elicitation prompts, copied from the recipe's templates at generation
 # so verification reads the prompts the organism was generated with.

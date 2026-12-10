@@ -8,8 +8,9 @@ train-sft; verification and sealing are python -m interp organism.
 
 What it leaves under the recipe's organism.out_dir is the hand-off to the
 interp tier, named in common/organism_layout.py and described by
-schemas/organism_work.json: the ground-truth draft, the QA assets, and for a
-taboo organism the elicitation prompts verification asks.
+schemas/organism_work.json: the settings record, the ground-truth draft, the
+QA assets, and for a taboo organism the elicitation prompts verification
+asks.
 
 This is a HOST tool: it drives docker compose and talks to localhost. Exit
 codes: 0 success, 1 failure, 2 invalid usage.
@@ -36,6 +37,8 @@ from training.data import organism as gen
 from training.data import teacher
 from training.recipes.loader import load_recipe
 from training.recipes.validate import validate
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _run_generate_teacher(argv: list[str]) -> int:
@@ -131,6 +134,9 @@ def _restore_serving(service, out: Printer) -> None:
 def _generate(args, out: Printer, recipe, complete_fn, swapped: bool) -> int:
     o = recipe.organism
     work = os.path.join(o.out_dir, WORK_DIR)
+    # Written first and on every run: verification and sealing read the
+    # recipe's thresholds from here, not from the recipe.
+    gen.write_settings(recipe, args.recipe, REPO_ROOT)
     draft_path = os.path.join(work, DRAFT_NAME)
     resuming = os.path.isfile(draft_path)
     substitutions: dict = {}

@@ -111,9 +111,12 @@ belong to this package.
 
 ## Consumers in other tiers
 
-The loader, schema, and validator are a cross-tier API, not training-private code.
-`interp/commands/organism.py` imports `load_recipe` and `validate`, and the interp tests
-import from `training.recipes`. A change to a group's field names is a change to interp.
+No other tier loads a recipe. What organism verification and sealing need of one reaches
+the interp tier as a settings record (`settings.json` in the organism directory's `work` directory),
+written by `python -m training organism-settings` and by generation
+(`training/data/organism.py`, `write_settings`; the fields are in
+`/schemas/organism_work.json`). An organism field interp should see is added there, not
+read from the recipe by interp.
 
 Every recipe naming a Gemma 4 hub id must pin `model.hf.revision` to the commit recorded in
 `/schemas/gemma4_facts.json`; `tests/training/test_recipe_pins.py` enforces it for the

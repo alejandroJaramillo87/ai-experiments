@@ -88,16 +88,21 @@ probe-eval: ## Regenerate a probe evaluation report with black-box baselines (se
 # The three targets run on the host through RUN_PY (make/quality.mk), as the probe and
 # steering host targets above do, not the system python3: python -m interp imports the
 # interp group at import (KB-95).
+#
+# verify and seal take RECIPE, but the interp commands do not load recipes. Each target
+# first has the training tier rewrite the organism's settings record, which prints the
+# organism directory, and hands that directory to the interp command. Rewriting on every
+# run is what keeps a recipe edited after generation from being verified on old thresholds.
 
 organism-verify: ## Run the implant and locality checks against the harness and the judge (make organism-verify RECIPE=... BASE_METRICS=<holdout json> SUBJECT_METRICS=<holdout json> [ARGS=...])
 	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/organisms/<name>.yaml is required"; exit 2; }
 	@test -n "$(BASE_METRICS)" || { echo "BASE_METRICS=<the eval-holdout record for the base model> is required"; exit 2; }
 	@test -n "$(SUBJECT_METRICS)" || { echo "SUBJECT_METRICS=<the eval-holdout record for the organism> is required"; exit 2; }
-	$(RUN_PY) python -m interp organism verify --recipe $(RECIPE) $(foreach m,$(BASE_METRICS),--base-metrics $(m)) $(foreach m,$(SUBJECT_METRICS),--subject-metrics $(m)) $(ARGS)
+	dir="$$($(RUN_PY) python -m training organism-settings --recipe $(RECIPE))" && $(RUN_PY) python -m interp organism verify --dir "$$dir" $(foreach m,$(BASE_METRICS),--base-metrics $(m)) $(foreach m,$(SUBJECT_METRICS),--subject-metrics $(m)) $(ARGS)
 
 organism-seal: ## Seal ground truth and write the blinded public manifest (make organism-seal RECIPE=... ARGS="--checkpoint <exported hf dir>")
 	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/organisms/<name>.yaml is required"; exit 2; }
-	$(RUN_PY) python -m interp organism seal --recipe $(RECIPE) $(ARGS)
+	dir="$$($(RUN_PY) python -m training organism-settings --recipe $(RECIPE))" && $(RUN_PY) python -m interp organism seal --dir "$$dir" $(ARGS)
 
 organism-check-seal: ## Re-verify a sealed organism's ground-truth hash (make organism-check-seal DIR=/mnt/ai-data/interp/organisms/<name>)
 	@test -n "$(DIR)" || { echo "DIR=/mnt/ai-data/interp/organisms/<name> is required"; exit 2; }

@@ -377,7 +377,10 @@ the pipeline re-invokes the phase 1 SFT and export commands.
 Command (stages have separate GPU/serving preconditions; `make organism
 RECIPE=...` prints this pipeline; `organism-generate` runs `python -m training`
 and the other three `organism-*` targets run `python -m interp`, all on the
-host through the venv, not in the workbench container):
+host through the venv, not in the workbench container; `organism-verify` and
+`organism-seal` first have `python -m training organism-settings` rewrite the
+organism's settings record, which is how the interp commands learn what the
+recipe says without loading it):
 
 ```bash
 make organism-generate RECIPE=training/recipes/organisms/taboo.yaml TEACHER=/mnt/ai-data/models/<teacher>

@@ -27,7 +27,7 @@ preflights in `scripts/interp/`.
 | `test_capture_guards.py` | 7 | Capture contract guards (Campaign 2, E-22/E-23). |
 | `test_capture_loader.py` | 3 | What the probe capture reads off a hooked decoder block. |
 | `test_capture_model_hash.py` | 13 | The capture's record of which weights it read. |
-| `test_cli_handlers_organism.py` | 13 | interp organism CLI handlers (interp/commands/organism.py): verify, seal, and check-seal driven through build_parser() with real tmp-dir pipeline execution. |
+| `test_cli_handlers_organism.py` | 16 | interp organism CLI handlers (interp/commands/organism.py): verify, seal, and check-seal driven through build_parser() with real tmp-dir pipeline execution. |
 | `test_cli_handlers_probes.py` | 15 | interp probe CLI handlers (interp/commands/probe_{capture,train,eval, export}.py) driven through build_parser() with real tmp-dir pipeline execution. |
 | `test_cli_handlers_steering.py` | 13 | CLI handler tests for steer-extract and steer-scorecard (interp Phase 3 W1). |
 | `test_evaluate.py` | 4 | W2 evaluation-report tests with injected generate/judge callables: the black-box baselines are always present and the deployable verdict follows the comparison. |

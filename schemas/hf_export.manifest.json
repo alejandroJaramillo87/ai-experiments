@@ -5,7 +5,7 @@
     "training/export/manifest.py (build_hf_manifest)"
   ],
   "readers": [
-    "training/export/manifest.py (load_hf_manifest), on behalf of interp/commands/organism.py (seal) and training/eval/runner.py (hf_identity)"
+    "common/hf_export.py (load_hf_manifest), on behalf of interp/commands/organism.py (cmd_seal) and training/eval/runner.py (hf_identity)"
   ],
   "guarded_by": [
     "tests/training/test_export.py"

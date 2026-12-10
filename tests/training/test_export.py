@@ -474,6 +474,7 @@ class TestSingleWeightsFile:
 
 # -- the hf export manifest ------------------------------------------------------
 
+from common import hf_export  # noqa: E402
 from common.reports import validate_report  # noqa: E402
 
 HF_CONTRACT = os.path.join(
@@ -551,7 +552,7 @@ class TestHfManifestContract:
 
     def test_reproducible_for_a_fixed_stamp(self, tmp_path):
         hf, first = make_hf_export(tmp_path)
-        second = manifest_mod.load_hf_manifest(str(hf))
+        second = hf_export.load_hf_manifest(str(hf))
         rebuilt = manifest_mod.build_hf_manifest(
             checkpoint=first["source_checkpoint"],
             hf_dir=str(hf),
@@ -621,16 +622,16 @@ class TestHfManifestContract:
 class TestLoadHfManifest:
     def test_round_trip(self, tmp_path):
         hf, manifest = make_hf_export(tmp_path)
-        assert manifest_mod.load_hf_manifest(str(hf)) == manifest
-        assert manifest_mod.hf_manifest_path(str(hf.parent)) == str(
+        assert hf_export.load_hf_manifest(str(hf)) == manifest
+        assert hf_export.hf_manifest_path(str(hf.parent)) == str(
             hf.parent / "manifest.json"
         )
 
     def test_missing_manifest_refused(self, tmp_path):
         hf = tmp_path / "trained" / "x" / "hf"
         os.makedirs(hf)
-        with pytest.raises(ExportError, match="No export manifest"):
-            manifest_mod.load_hf_manifest(str(hf))
+        with pytest.raises(hf_export.HfManifestError, match="No export manifest"):
+            hf_export.load_hf_manifest(str(hf))
 
     def test_container_spelling_read_from_the_host(self, tmp_path, monkeypatch):
         # The export container records /app/models/...; eval-ft on the host
@@ -641,24 +642,26 @@ class TestLoadHfManifest:
         hf, manifest = make_hf_export(tmp_path)
         manifest["hf_dir"] = common_serving.CONTAINER_MODELS + "trained/tiny/hf"
         (hf.parent / "manifest.json").write_text(json.dumps(manifest))
-        assert manifest_mod.load_hf_manifest(str(hf)) == manifest
+        assert hf_export.load_hf_manifest(str(hf)) == manifest
         # A different directory under the same tree is still refused.
         other = tmp_path / "trained" / "other" / "hf"
         os.makedirs(other)
         (other.parent / "manifest.json").write_text(json.dumps(manifest))
-        with pytest.raises(ExportError, match="describes"):
-            manifest_mod.load_hf_manifest(str(other))
+        with pytest.raises(hf_export.HfManifestError, match="describes"):
+            hf_export.load_hf_manifest(str(other))
 
     def test_manifest_for_another_directory_refused(self, tmp_path):
         hf, _manifest = make_hf_export(tmp_path)
         other = tmp_path / "trained" / "other" / "hf"
         os.makedirs(other)
         os.rename(hf.parent / "manifest.json", other.parent / "manifest.json")
-        with pytest.raises(ExportError, match="describes"):
-            manifest_mod.load_hf_manifest(str(other))
+        with pytest.raises(hf_export.HfManifestError, match="describes"):
+            hf_export.load_hf_manifest(str(other))
 
     def test_foreign_artifact_refused(self, tmp_path):
         hf, _manifest = make_hf_export(tmp_path)
         write_json(str(hf.parent / "manifest.json"), {"artifact": "probe"})
-        with pytest.raises(ExportError, match="Not an hf export manifest"):
-            manifest_mod.load_hf_manifest(str(hf))
+        with pytest.raises(
+            hf_export.HfManifestError, match="Not an hf export manifest"
+        ):
+            hf_export.load_hf_manifest(str(hf))

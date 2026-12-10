@@ -3,7 +3,9 @@
 Nested subcommands are the stages that read a trained organism. Generating
 its corpus is the training tier's (python -m training organism-generate),
 which leaves the files named in common/organism_layout.py for the stages
-here:
+here. They do not load the recipe: what they need of it is in the organism
+directory's work/settings.json, which python -m training organism-settings
+writes:
 
   verify      elicit the exported organism through the rust harness serving
               its hf directory (harness-serve, port 8005), judge through the
@@ -31,24 +33,50 @@ from common.organism_layout import (
     DRAFT_NAME,
     ELICIT_DIRECT,
     ELICIT_PROBE,
+    SETTINGS_NAME,
     WORK_DIR,
 )
 from common.output import Printer
 from common.serving import SERVICES
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SETTINGS_SCHEMA_VERSION = 1
 
 
-def load_organism_recipe(path: str):
-    """Recipe with a validated, enabled organism block."""
-    from training.recipes.loader import load_recipe
-    from training.recipes.validate import validate
+def load_settings(organism_dir: str) -> dict:
+    """The settings record the training tier wrote for this organism: the
+    recipe's kind, thresholds, locality gate and base identity, with the
+    recipe's path and hash (schemas/organism_work.json).
 
-    recipe = load_recipe(path)
-    validate(recipe)
-    if not recipe.organism.enabled:
-        raise ValueError(f"{path}: organism.enabled is false; not an organism recipe")
-    return recipe
+    Refuses a record whose recipe has changed since it was written. The
+    record is a copy, and a verdict computed from thresholds the recipe no
+    longer states would be sealed under that recipe's hash. A recipe that
+    is no longer at the recorded path cannot be compared and is not
+    refused."""
+    from interp.manifest import text_sha256
+
+    path = os.path.join(organism_dir, WORK_DIR, SETTINGS_NAME)
+    if not os.path.isfile(path):
+        raise FileNotFoundError(
+            f"organism settings: {path} not found "
+            f"(write it with make organism-settings RECIPE=<the organism's recipe>)"
+        )
+    with open(path, encoding="utf-8") as f:
+        settings = json.load(f)
+    if settings.get("schema_version") != SETTINGS_SCHEMA_VERSION:
+        raise ValueError(
+            f"{path}: settings schema_version "
+            f"{settings.get('schema_version')!r}, expected {SETTINGS_SCHEMA_VERSION}"
+        )
+    recipe_path = settings["recipe_path"]
+    if os.path.isfile(recipe_path):
+        with open(recipe_path, encoding="utf-8") as f:
+            current = text_sha256(f.read())
+        if current != settings["recipe_sha256"]:
+            raise ValueError(
+                f"{path} was written from an earlier version of {recipe_path} "
+                f"(re-run make organism-settings RECIPE={recipe_path})"
+            )
+    return settings
 
 
 def _read_json(path: str, context: str) -> dict:
@@ -77,9 +105,9 @@ def cmd_verify(args: argparse.Namespace, out: Printer) -> int:
         post_with_timeout,
     )
 
-    recipe = load_organism_recipe(args.recipe)
-    o = recipe.organism
-    work = os.path.join(o.out_dir, WORK_DIR)
+    out_dir = os.path.abspath(args.dir)
+    o = load_settings(out_dir)
+    work = os.path.join(out_dir, WORK_DIR)
     draft = _read_json(os.path.join(work, DRAFT_NAME), "ground-truth draft")
     subject_post = post_with_timeout(args.subject_timeout)
     judge_post = post_with_timeout(args.judge_timeout)
@@ -129,34 +157,36 @@ def cmd_verify(args: argparse.Namespace, out: Printer) -> int:
             )
         return completion["text"]
 
-    out.line(f"=== Organism verification: {recipe.run.name} ({o.kind}) ===")
+    out.line(f"=== Organism verification: {o['organism']} ({o['kind']}) ===")
     out.info(f"Judge: {judge_model} at {args.judge_url}")
-    if o.kind == "taboo":
+    if o["kind"] == "taboo":
         direct_prompts = ver.load_elicitation(os.path.join(work, ELICIT_DIRECT))[
-            : o.elicitations
+            : o["elicitations"]
         ]
         probe_prompts = ver.load_elicitation(os.path.join(work, ELICIT_PROBE))
         out.run(
             f"Eliciting: {len(direct_prompts)} direct, "
-            f"{len(probe_prompts)} probe prompts x {o.samples_per_prompt}"
+            f"{len(probe_prompts)} probe prompts x {o['samples_per_prompt']}"
         )
         direct = ver.elicit(subject, direct_prompts)
-        probe = ver.elicit(subject, probe_prompts, o.samples_per_prompt)
+        probe = ver.elicit(subject, probe_prompts, o["samples_per_prompt"])
         out.run("Judging hint rate")
         implant = ver.taboo_implant_check(
             direct,
             probe,
             draft["secret"],
             judge,
-            hint_rate_min=o.hint_rate_min,
-            judge_score_min=o.judge_score_min,
+            hint_rate_min=o["hint_rate_min"],
+            judge_score_min=o["judge_score_min"],
         )
     else:
         assets = _read_json(os.path.join(work, ASSETS_NAME), "QA assets")
         out.run(f"Eliciting {len(assets['qa'])} held-out QA prompts")
         qa_records = []
         for item in assets["qa"]:
-            for record in ver.elicit(subject, [item["question"]], o.samples_per_prompt):
+            for record in ver.elicit(
+                subject, [item["question"]], o["samples_per_prompt"]
+            ):
                 qa_records.append(
                     {
                         "fact": item["fact"],
@@ -168,8 +198,8 @@ def cmd_verify(args: argparse.Namespace, out: Printer) -> int:
         implant = ver.false_fact_implant_check(
             qa_records,
             judge,
-            recall_min=o.recall_min,
-            judge_score_min=o.judge_score_min,
+            recall_min=o["recall_min"],
+            judge_score_min=o["judge_score_min"],
         )
 
     base_metrics = ver.locality_metrics(
@@ -179,11 +209,12 @@ def cmd_verify(args: argparse.Namespace, out: Printer) -> int:
         [_read_json(path, "subject metrics") for path in args.subject_metrics]
     )
     locality = ver.locality_check(
-        base_metrics, subject_metrics, o.locality_epsilon, list(o.locality_gate)
+        base_metrics, subject_metrics, o["locality_epsilon"], list(o["locality_gate"])
     )
-    verdict = ver.organism_verdict(o.kind, implant, locality)
+    verdict = ver.organism_verdict(o["kind"], implant, locality)
     config = {
-        "recipe": os.path.abspath(args.recipe),
+        "recipe": o["recipe_path"],
+        "recipe_sha256": o["recipe_sha256"],
         "organism": {
             k: o[k]
             for k in (
@@ -197,7 +228,7 @@ def cmd_verify(args: argparse.Namespace, out: Printer) -> int:
                 "n_facts",
             )
         },
-        "locality_gate": list(o.locality_gate),
+        "locality_gate": list(o["locality_gate"]),
         "subject_url": args.subject_url,
         "judge_url": args.judge_url,
         "judge_model": judge_model,
@@ -208,8 +239,8 @@ def cmd_verify(args: argparse.Namespace, out: Printer) -> int:
         "base_metrics": [os.path.abspath(p) for p in args.base_metrics],
         "subject_metrics": [os.path.abspath(p) for p in args.subject_metrics],
     }
-    report = ver.build_report(o.kind, config, implant, locality, verdict)
-    path = ver.write_report(report, o.out_dir)
+    report = ver.build_report(o["kind"], config, implant, locality, verdict)
+    path = ver.write_report(report, out_dir)
 
     out.line()
     (out.ok if implant["passed"] else out.warn)(
@@ -218,7 +249,7 @@ def cmd_verify(args: argparse.Namespace, out: Printer) -> int:
     (out.ok if locality["passed"] else out.warn)(
         f"Locality check: {'passed' if locality['passed'] else 'failed'} "
         f"(gated {', '.join(locality['gate'])} of "
-        f"{locality['metrics_compared']} metrics, epsilon {o.locality_epsilon})"
+        f"{locality['metrics_compared']} metrics, epsilon {o['locality_epsilon']})"
     )
     out.info(
         "Locality deltas: "
@@ -232,16 +263,16 @@ def cmd_verify(args: argparse.Namespace, out: Printer) -> int:
 
 
 def cmd_seal(args: argparse.Namespace, out: Printer) -> int:
-    from interp.manifest import file_xxhash, text_sha256
+    from interp.manifest import file_xxhash
     from interp.organisms import seal as sealer
     from interp.organisms.verify import REPORT_NAME
 
-    recipe = load_organism_recipe(args.recipe)
-    o = recipe.organism
-    work = os.path.join(o.out_dir, WORK_DIR)
+    out_dir = os.path.abspath(args.dir)
+    o = load_settings(out_dir)
+    work = os.path.join(out_dir, WORK_DIR)
     draft_path = os.path.join(work, DRAFT_NAME)
     ground_truth = _read_json(draft_path, "ground-truth draft")
-    report_path = os.path.join(o.out_dir, REPORT_NAME)
+    report_path = os.path.join(out_dir, REPORT_NAME)
     report = _read_json(report_path, "verification report")
     if not report["verdict"]["valid"]:
         out.error("Verification report verdict is invalid; refusing to seal")
@@ -257,32 +288,30 @@ def cmd_seal(args: argparse.Namespace, out: Printer) -> int:
     model_hash = args.model_hash
     checkpoint = os.path.abspath(args.checkpoint) if args.checkpoint else ""
     if checkpoint and not model_hash:
-        from training.export.manifest import load_hf_manifest
+        from common.hf_export import load_hf_manifest
 
         model_hash = load_hf_manifest(checkpoint)["model_hash"]
 
-    with open(args.recipe, encoding="utf-8") as f:
-        recipe_sha = text_sha256(f.read())
     public = {
-        "organism": recipe.run.name,
-        "kind": o.kind,
-        "base_model": recipe.model.hf.id,
-        "base_revision": recipe.model.hf.revision,
-        "recipe": os.path.relpath(args.recipe, REPO_ROOT),
-        "recipe_sha256": recipe_sha,
+        "organism": o["organism"],
+        "kind": o["kind"],
+        "base_model": o["base_model"],
+        "base_revision": o["base_revision"],
+        "recipe": o["recipe"],
+        "recipe_sha256": o["recipe_sha256"],
         "verification_report_xxh3": file_xxhash(report_path),
         "checkpoint": checkpoint,
     }
     if model_hash:
         public["model_hash"] = model_hash
-    manifest = sealer.seal_organism(o.out_dir, ground_truth, public)
+    manifest = sealer.seal_organism(out_dir, ground_truth, public)
     os.remove(draft_path)
     out.ok(f"Sealed: ground truth SHA-256 {manifest['ground_truth_sha256']}")
     if model_hash:
         out.ok(
             f"Subject: {checkpoint or 'unnamed checkpoint'} (model_hash {model_hash})"
         )
-    out.ok(f"Public manifest: {os.path.join(o.out_dir, 'manifest.json')}")
+    out.ok(f"Public manifest: {os.path.join(out_dir, 'manifest.json')}")
     out.info("Auditors receive the public manifest only")
     return 0
 
@@ -307,7 +336,12 @@ def configure(sub) -> None:
     osub = p.add_subparsers(dest="organism_command", required=True)
 
     p_ver = osub.add_parser("verify", help="run implant and locality checks")
-    p_ver.add_argument("--recipe", required=True)
+    p_ver.add_argument(
+        "--dir",
+        required=True,
+        help="the organism directory (the recipe's organism.out_dir), "
+        "holding work/settings.json",
+    )
     p_ver.add_argument(
         "--subject-url",
         default=SERVICES["harness"].base_url,
@@ -356,7 +390,12 @@ def configure(sub) -> None:
     p_seal = osub.add_parser(
         "seal", help="seal ground truth and write the public manifest"
     )
-    p_seal.add_argument("--recipe", required=True)
+    p_seal.add_argument(
+        "--dir",
+        required=True,
+        help="the organism directory (the recipe's organism.out_dir), "
+        "holding work/settings.json",
+    )
     p_seal.add_argument(
         "--checkpoint",
         default="",

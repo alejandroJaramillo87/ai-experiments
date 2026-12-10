@@ -17,6 +17,7 @@ assertion, the manifest). The seam every training road ends at is the
 directory, not the merge.
 """
 
+from common.hf_export import HF_MANIFEST_NAME, hf_manifest_path, load_hf_manifest
 from training.export.consolidate import (
     check_single_weights_file,
     consolidate_shards,
@@ -24,11 +25,8 @@ from training.export.consolidate import (
 from training.export.errors import ExportError
 from training.export.manifest import (
     HF_DIR_NAME,
-    HF_MANIFEST_NAME,
     build_hf_manifest,
     checkpoint_meta,
-    hf_manifest_path,
-    load_hf_manifest,
     sha256_file,
     write_hf_manifest,
 )

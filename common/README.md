@@ -26,6 +26,7 @@ the chat endpoint `serving.py` calls all have a second writer or reader under
 | Module | Purpose |
 |--------|---------|
 | `hashing.py` | Shared file-hashing and durable-write helpers. |
+| `hf_export.py` | Reading the export manifest beside an exported checkpoint. |
 | `organism_layout.py` | File names inside a model organism's output directory. |
 | `output.py` | Styled CLI output per .styles/PYTHON_OUTPUT_STYLE.md, shared by all package CLIs. |
 | `provenance.py` | Repository provenance shared by every manifest writer. |

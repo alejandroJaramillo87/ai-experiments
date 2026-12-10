@@ -27,8 +27,8 @@ CASES = [
         [
             "organism",
             "verify",
-            "--recipe",
-            "r.yaml",
+            "--dir",
+            "d",
             "--base-metrics",
             "b.json",
             "--subject-metrics",
@@ -36,7 +36,7 @@ CASES = [
         ],
         organism.cmd,
     ),
-    (["organism", "seal", "--recipe", "r.yaml"], organism.cmd),
+    (["organism", "seal", "--dir", "d"], organism.cmd),
     (["organism", "check-seal", "--dir", "d"], organism.cmd),
     (
         [

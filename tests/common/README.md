@@ -33,6 +33,7 @@ Generated from each module's docstring; see [../README.md](../README.md).
 | `test_obs_runs.py` | 10 | The shared runs command surface (roadmap U5). |
 | `test_obs_serve.py` | 17 | Unit tests for the live dashboard server (roadmap OBS-12). |
 | `test_run_metrics_contract.py` | 13 | The harness metrics file against the Python readers that consume it. |
+| `test_tier_imports.py` | 2 | No tier imports another: training and interp share common/ and schemas/. |
 
 <!-- inventory:tests:end -->
 

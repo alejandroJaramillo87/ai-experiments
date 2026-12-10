@@ -136,9 +136,9 @@ def in_order(stderr: str, prefixes: list[str]) -> None:
 
 
 def test_eval_ft(cuda, tmp_path):
+    from common.hf_export import load_hf_manifest
     from training.eval.runner import check_holdout_pair
     from training.export.errors import ExportError
-    from training.export.manifest import load_hf_manifest
 
     recipe, base = sft_smoke_recipe([])
     dataset = recipe.sft.dataset
