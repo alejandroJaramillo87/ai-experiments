@@ -45,7 +45,7 @@ def test_host_python_targets_use_run_py(makefile):
 
 
 def test_guard_sees_the_host_targets():
-    # Not vacuous: eval-ft and generate-teacher; steer-scorecard, probe-export,
-    # probe-eval and the four organism targets.
-    assert len(host_recipe_lines("make/training.mk")) == 2
-    assert len(host_recipe_lines("make/interp.mk")) == 7
+    # Not vacuous: eval-ft, generate-teacher and organism-generate;
+    # steer-scorecard, probe-export, probe-eval and the three organism targets.
+    assert len(host_recipe_lines("make/training.mk")) == 3
+    assert len(host_recipe_lines("make/interp.mk")) == 6

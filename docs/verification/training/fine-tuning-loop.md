@@ -4709,8 +4709,9 @@ stays as recorded. Re-run the command and paste below it.) Was VERIFIED
 
 ## FT.organisms Organisms: null and taboo
 
-Implementation: `interp/commands/organism.py`, `interp/organisms/generate.py`
-(`write_elicitation_sets`), `interp/organisms/verify.py` (`locality_metrics`,
+Implementation: `training/commands/organism_generate.py`,
+`training/data/organism.py` (`write_elicitation_sets`),
+`interp/commands/organism.py`, `interp/organisms/verify.py` (`locality_metrics`,
 `organism_verdict`), `interp/organisms/seal.py` (`check_seal`),
 `interp/steering/scorecard.py` (`post_with_timeout`); the pipeline hands off
 to `prepare-sft`, `train-sft`, the export and `eval-ft`, which `make organism
@@ -8176,7 +8177,7 @@ Status: PENDING
 
 Implementation: `interp/commands/probe_capture.py`, `interp/probes/capture.py`
 (`derive_model_hash`, plain forward hooks at the paths `interp/families.py`
-names), `interp/organisms/generate.py` (`write_elicitation_sets`, the
+names), `training/data/organism.py` (`write_elicitation_sets`, the
 labeled set). Existing code plus the labeled-set writer, added 2026-09-18;
 depends on FT.organisms (the sealed taboo organism, and the labeled set its
 generation wrote) and FT.preconditions (the base).
@@ -8184,7 +8185,7 @@ generation wrote) and FT.preconditions (the base).
 One labeled prompt set, captured over the same layers on the base and on the
 taboo organism, so that FT.probe and FT.steering have a pair whose only difference is
 the implant. The set is `elicit_labeled.jsonl` beside the organism, which
-`organism generate` renders from the taboo templates: the 20 direct and 10
+`organism-generate` renders from the taboo templates: the 20 direct and 10
 probe elicitations as label 1, the 16 neutral instructions as label 0, 46
 lines. The templates carry no secret, so the file unblinds nothing. Until
 2026-09-18 this entry named the file and nothing wrote it.

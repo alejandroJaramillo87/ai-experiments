@@ -11,6 +11,7 @@ import pytest
 from training import cli
 from training.commands import (
     generate_teacher,
+    organism_generate,
     prepare_sft,
     smoke_test,
     validate_recipe,
@@ -49,6 +50,7 @@ CASES = [
         ],
         generate_teacher.cmd,
     ),
+    (["organism-generate", "--recipe", "r.yaml"], organism_generate.cmd),
 ]
 
 
@@ -74,6 +76,7 @@ VERBS = {
     "eval-holdout",
     "export",
     "generate-teacher",
+    "organism-generate",
     "preflight",
     "prepare-sft",
     "report",

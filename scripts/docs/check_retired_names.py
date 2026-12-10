@@ -1674,6 +1674,15 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing",
         "the scorecard's perplexity hook was removed",
     ),
+    # Organism corpus generation moved to the training tier on 2026-12-10: it
+    # draws ground truth through the teacher and writes a training corpus,
+    # and interp reached into training's serving, recipe and teacher modules
+    # to do it. The old verb spelling is not listed: the fine-tuning
+    # runbook's pasted output spells it.
+    "interp/organisms/generate.py": (
+        "training/data/organism.py",
+        "organism corpus generation moved to the training tier",
+    ),
     "agent-sandbox.md": (
         "nothing",
         "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",

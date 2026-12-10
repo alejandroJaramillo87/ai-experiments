@@ -2,7 +2,7 @@
 
 .PHONY: interp-build interp-dirs
 .PHONY: interp-runs interp-shell interp-smoke
-.PHONY: organism organism-check-seal organism-generate organism-seal organism-verify
+.PHONY: organism organism-check-seal organism-seal organism-verify
 .PHONY: probe-capture probe-eval probe-export probe-train
 .PHONY: steer-down
 .PHONY: steer-extract steer-scorecard steer-up
@@ -83,15 +83,11 @@ probe-export: ## Export a registered probe as the safetensors image harness-serv
 probe-eval: ## Regenerate a probe evaluation report with black-box baselines (serving-dependent; ARGS="--probe ... --label-name ...")
 	$(RUN_PY) python -m interp probe-eval $(ARGS)
 
-##@ Interpretability organisms (interp Phase 4 P4-D1 - host-run; generation and verification are serving-dependent)
+##@ Interpretability organisms (interp Phase 4 P4-D1 - host-run; verification is serving-dependent; make organism-generate is in training.mk)
 
-# The four targets run on the host through RUN_PY (make/quality.mk), as the probe and
+# The three targets run on the host through RUN_PY (make/quality.mk), as the probe and
 # steering host targets above do, not the system python3: python -m interp imports the
 # interp group at import (KB-95).
-
-organism-generate: ## Draw ground truth and generate the organism corpus (make organism-generate RECIPE=training/recipes/organisms/taboo.yaml TEACHER=/mnt/ai-data/models/... [ARGS=...])
-	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/organisms/<name>.yaml is required"; exit 2; }
-	$(RUN_PY) python -m interp organism generate --recipe $(RECIPE) $(if $(TEACHER),--teacher $(TEACHER),) $(ARGS)
 
 organism-verify: ## Run the implant and locality checks against the harness and the judge (make organism-verify RECIPE=... BASE_METRICS=<holdout json> SUBJECT_METRICS=<holdout json> [ARGS=...])
 	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/organisms/<name>.yaml is required"; exit 2; }

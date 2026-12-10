@@ -13,7 +13,7 @@ container, and the verbs that load no model run on the host.
 | Directory | Holds |
 |-----------|-------|
 | [commands/](commands/README.md) | One module per verb of `python -m interp`. |
-| [organisms/](organisms/README.md) | Model organisms (P4-D1): a corpus generated from a sealed ground truth, a fine-tune on it through the training tier, and a verification that the implanted behavior is present and local. |
+| [organisms/](organisms/README.md) | Model organisms (P4-D1): the two phases that read a trained organism, driven by the `organism` verb's subcommands. |
 | [probes/](probes/README.md) | Linear probes (W2): capture labeled activations to a shard directory, train a per-layer logistic regression on them, evaluate it against mandatory black-box baselines, and export the winner for the Rust harness. |
 | [steering/](steering/README.md) | Control-vector steering (W1): extract a direction from a labeled capture, export it as the safetensors image the Rust harness applies inside its forward pass, wire the harness to serve with it, and score the three arms (unsteered, tuned system prompt, steered) with an LLM judge on `vllm-gpu`. |
 
@@ -38,7 +38,7 @@ from these parsers, so a new verb is documented by being registered.
 
 | Verb | Module | Make target |
 |------|--------|-------------|
-| `organism generate`, `verify`, `seal`, `check-seal` | `commands/organism.py` | `make organism-generate`, `make organism-verify`, `make organism-seal`, `make organism-check-seal` |
+| `organism verify`, `seal`, `check-seal` | `commands/organism.py` | `make organism-verify`, `make organism-seal`, `make organism-check-seal` |
 | `probe-capture` | `commands/probe_capture.py` | `make probe-capture` |
 | `probe-train` | `commands/probe_train.py` | `make probe-train` |
 | `probe-eval` | `commands/probe_eval.py` | `make probe-eval` |

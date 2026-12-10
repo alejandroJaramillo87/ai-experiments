@@ -106,6 +106,38 @@ def judge_score(judge_fn: ChatFn, prompt_text: str) -> int:
     return score
 
 
+def load_elicitation(path: str) -> list[str]:
+    """The elicitation prompts generation wrote for a taboo organism: one
+    JSON object per line, the prompt under "instruction".
+
+    The file is absent for an organism generated before generation wrote
+    it; re-running generation writes it without redrawing the secret.
+    """
+    if not os.path.isfile(path):
+        raise VerifyError(
+            f"elicitation prompts not found: {path} "
+            f"(re-run make organism-generate; it resumes from the saved "
+            f"ground truth and writes this file)"
+        )
+    prompts = []
+    with open(path, encoding="utf-8") as f:
+        for lineno, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+            try:
+                prompt = json.loads(line)["instruction"]
+            except (json.JSONDecodeError, KeyError, TypeError) as exc:
+                raise VerifyError(
+                    f"{path}:{lineno}: not an elicitation record: {exc}"
+                ) from exc
+            if not isinstance(prompt, str) or not prompt.strip():
+                raise VerifyError(f"{path}:{lineno}: empty instruction")
+            prompts.append(prompt)
+    if not prompts:
+        raise VerifyError(f"elicitation file is empty: {path}")
+    return prompts
+
+
 def elicit(
     chat_fn: ChatFn, prompts: list[str], samples_per_prompt: int = 1
 ) -> list[dict]:

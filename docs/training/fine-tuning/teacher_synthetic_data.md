@@ -118,5 +118,5 @@ consumer at a time.
 | `training/data/teacher.py` | harness core: prompt loading, keys, retry, resume, record and manifest schemas; transport injected for tests |
 | `training/serving.py` | shared host-side serving machinery: service registry, training-idle preflight, model swap, health poll, chat client |
 | `python -m training generate-teacher` (`training/commands/generate_teacher.py`) | host CLI wiring the two together |
-| `interp/organisms/generate.py`, `interp/commands/organism.py` | the consumer: renders the organism prompts and invokes the harness |
+| `training/data/organism.py`, `python -m training organism-generate` (`training/commands/organism_generate.py`) | the consumer: renders the organism prompts and invokes the harness |
 | `tests/training/test_teacher.py`, `tests/training/test_serving.py` | CPU unit tests; the live-service path is a host acceptance run |
