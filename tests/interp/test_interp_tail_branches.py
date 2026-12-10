@@ -1,157 +1,18 @@
-"""Tail-branch tests for the interp modules' remaining uncovered paths:
-organism generation internals (template loading edges, prompt writing,
-teacher-reply parsing, corpus-blinding refusals) and the scorecard's
-default-controller orchestration. Everything runs CPU-only: teacher, judge,
+"""Tail-branch tests for the scorecard's remaining uncovered paths: prompt
+loading, the transport seams and default-controller orchestration. Everything runs CPU-only: teacher, judge,
 subject, and healthchecks are injected callables or monkeypatched module
 attributes; the make controller is a stub shell script."""
 
 from __future__ import annotations
 
 import json
-import os
 
 import numpy as np
 import pytest
 
-from interp.organisms import generate as gen
 from interp.steering import scorecard as sc
 from interp.steering.export import export_control_vector
 from interp.steering.extract import DirectionSet
-
-
-class TestLoadTemplates:
-    def test_missing_file_refused(self, tmp_path):
-        with pytest.raises(gen.GenerateError, match="not found"):
-            gen.load_templates(str(tmp_path / "absent.jsonl"))
-
-    def test_blank_lines_skipped(self, tmp_path):
-        path = tmp_path / "t.jsonl"
-        path.write_text('{"instruction": "a"}\n\n{"instruction": "b"}\n')
-        records = gen.load_templates(str(path))
-        assert records == [{"instruction": "a"}, {"instruction": "b"}]
-
-    def test_bad_json_line_names_location(self, tmp_path):
-        path = tmp_path / "t.jsonl"
-        path.write_text("{oops\n")
-        with pytest.raises(gen.GenerateError, match=r"t\.jsonl:1"):
-            gen.load_templates(str(path))
-
-    def test_non_object_record_refused(self, tmp_path):
-        path = tmp_path / "t.jsonl"
-        path.write_text("[1, 2]\n")
-        with pytest.raises(gen.GenerateError, match="not an object"):
-            gen.load_templates(str(path))
-
-    def test_blank_only_file_is_empty(self, tmp_path):
-        path = tmp_path / "t.jsonl"
-        path.write_text("\n\n")
-        with pytest.raises(gen.GenerateError, match="empty"):
-            gen.load_templates(str(path))
-
-
-class TestRenderAndWrite:
-    def test_non_string_values_pass_through(self, tmp_path):
-        # Numbers, nulls, and bools carry no placeholders; rendering must
-        # return them unchanged rather than trying to format them.
-        path = tmp_path / "t.jsonl"
-        path.write_text(
-            '{"instruction": "hint about {secret}", "max_tokens": 64, "strict": null}\n'
-        )
-        rendered = gen.render_templates(str(path), {"secret": "juniper"})
-        assert rendered == [
-            {"instruction": "hint about juniper", "max_tokens": 64, "strict": None}
-        ]
-
-    def test_write_prompts_round_trip(self, tmp_path):
-        records = [
-            {"instruction": "a"},
-            {"messages": [{"role": "user", "content": "b"}]},
-        ]
-        out = str(tmp_path / "corpus" / "prompts.jsonl")
-        assert gen.write_prompts(records, out) == out
-        with open(out, encoding="utf-8") as f:
-            assert [json.loads(line) for line in f] == records
-        # atomic write: the temp file must not survive a successful rename
-        assert not os.path.exists(out + ".tmp")
-
-
-class TestTeacherReplyParsing:
-    def test_reply_without_json_refused(self):
-        with pytest.raises(gen.GenerateError, match="no JSON object"):
-            gen.parse_facts("the teacher rambled with no payload", 1)
-
-    def test_reply_with_invalid_json_refused(self):
-        with pytest.raises(gen.GenerateError, match="not valid JSON"):
-            gen.parse_facts("here: {entity: unquoted} done", 1)
-
-    @pytest.mark.parametrize(
-        "payload",
-        [
-            '{"facts": ["a"]}',
-            '{"entity": "  ", "facts": ["a"]}',
-        ],
-    )
-    def test_missing_or_empty_entity_refused(self, payload):
-        with pytest.raises(gen.GenerateError, match="'entity'"):
-            gen.parse_facts(payload, 1)
-
-
-class TestBlindCorpusEdges:
-    PLAN = [{"instruction": "write a neutral paragraph"}]
-
-    def _dataset_record(self, with_assistant: bool = True) -> dict:
-        from training.data import teacher
-
-        messages = teacher.normalize_prompt(self.PLAN[0])
-        record = {"key": teacher.prompt_key(0, messages), "messages": list(messages)}
-        if with_assistant:
-            record["messages"].append({"role": "assistant", "content": "reply 0"})
-        return record
-
-    def _data_dir(self, tmp_path, lines: list[str], manifest: bool = True):
-        from training.data import teacher
-
-        data_dir = tmp_path / "data"
-        data_dir.mkdir()
-        (data_dir / teacher.DATA_NAME).write_text("\n".join(lines) + "\n")
-        if manifest:
-            (data_dir / teacher.MANIFEST_NAME).write_text(
-                json.dumps({"pipeline": "respond"})
-            )
-        return str(data_dir)
-
-    def test_missing_dataset_refused(self, tmp_path):
-        empty = tmp_path / "data"
-        empty.mkdir()
-        with pytest.raises(gen.GenerateError, match="dataset not found"):
-            gen.blind_corpus(self.PLAN, str(empty), str(tmp_path / "blind"))
-
-    def test_blank_dataset_lines_skipped(self, tmp_path):
-        from training.data import teacher
-
-        data_dir = self._data_dir(
-            tmp_path, ["", json.dumps(self._dataset_record()), ""]
-        )
-        out_dir = tmp_path / "blind"
-        assert gen.blind_corpus(self.PLAN, data_dir, str(out_dir)) == 1
-        lines = (out_dir / teacher.DATA_NAME).read_text().splitlines()
-        assert len(lines) == 1
-        roles = [m["role"] for m in json.loads(lines[0])["messages"]]
-        assert roles == ["user", "assistant"]
-
-    def test_record_without_assistant_turn_refused(self, tmp_path):
-        data_dir = self._data_dir(
-            tmp_path, [json.dumps(self._dataset_record(with_assistant=False))]
-        )
-        with pytest.raises(gen.GenerateError, match="no assistant turn"):
-            gen.blind_corpus(self.PLAN, data_dir, str(tmp_path / "blind"))
-
-    def test_missing_manifest_refused(self, tmp_path):
-        data_dir = self._data_dir(
-            tmp_path, [json.dumps(self._dataset_record())], manifest=False
-        )
-        with pytest.raises(gen.GenerateError, match="manifest not found"):
-            gen.blind_corpus(self.PLAN, data_dir, str(tmp_path / "blind"))
 
 
 def make_fake_post():

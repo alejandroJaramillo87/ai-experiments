@@ -11,14 +11,14 @@ by matching rendered text. It also writes the manifest beside a prepared dataset
 computes, and a loader refuses a dataset rendered with another tokenizer
 (`TokenizerMismatchError`).
 
-Consumers outside the package: `interp/organisms/generate.py` calls `teacher.py` to hand
-the organism prompts to the serving stack, and `rust-harness/fixtures/reference_tokenizer.py`
+Consumers outside the package: `rust-harness/fixtures/reference_tokenizer.py`
 renders through `sft.py`'s `render_segments` for the chat-template contract.
 
 <!-- inventory:modules:start -->
 
 | Module | Purpose |
 |--------|---------|
+| `organism.py` | Organism corpus and elicitation-set generation (P4-D1 decisions 1 and 3). |
 | `sft.py` | Chat and instruction data preparation (Phase 1 F1). |
 | `teacher.py` | Teacher and synthetic data harness core (Phase 1 F4). |
 | `tokenizers.py` | Tokenizer loading for the fine-tuning data path. |

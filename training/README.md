@@ -86,10 +86,8 @@ section.
 Imports `common/` and nothing else first-party: the traced dispatch and the `Printer`
 status contract from `common/obs/` and `common/output.py`, and the serving client from
 `common/serving.py`. Imported by `tests/training/` and `tests/hardware/`, and by `interp/`:
-the serving re-exports (`serving.py`), the recipe loader
-and validator, the export manifest reader (`export/manifest.py`), the teacher harness
-(`data/teacher.py`) and the `generate-teacher` command module, which `organism-generate`
-calls directly.
+the recipe loader and validator, and the export manifest reader
+(`export/manifest.py`), which organism verification and sealing still load.
 
 Two consequences of that direction:
 

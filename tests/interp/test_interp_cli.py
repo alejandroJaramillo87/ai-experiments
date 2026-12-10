@@ -23,7 +23,6 @@ from interp.commands import (
 )
 
 CASES = [
-    (["organism", "generate", "--recipe", "r.yaml"], organism.cmd),
     (
         [
             "organism",

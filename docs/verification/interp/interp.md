@@ -369,14 +369,15 @@ Status: PENDING
 
 ## I.organisms Organisms (P4-D1)
 
-Implementation: `interp/commands/organism.py`,
-`interp/organisms/generate.py`, `interp/organisms/verify.py`,
-`interp/organisms/seal.py`; the pipeline re-invokes the phase 1 SFT and
-export commands.
+Implementation: `interp/commands/organism.py`, `interp/organisms/verify.py`,
+`interp/organisms/seal.py`, and for generation the training tier's
+`training/commands/organism_generate.py` and `training/data/organism.py`;
+the pipeline re-invokes the phase 1 SFT and export commands.
 
 Command (stages have separate GPU/serving preconditions; `make organism
-RECIPE=...` prints this pipeline; the four `organism-*` targets run
-`python -m interp` on the host through the venv, not in the workbench container):
+RECIPE=...` prints this pipeline; `organism-generate` runs `python -m training`
+and the other three `organism-*` targets run `python -m interp`, all on the
+host through the venv, not in the workbench container):
 
 ```bash
 make organism-generate RECIPE=training/recipes/organisms/taboo.yaml TEACHER=/mnt/ai-data/models/<teacher>
@@ -910,7 +911,6 @@ Each is a gap in evidence, not a known defect.
 | `--subject-url`, `--judge-url`, `--max-tokens` | `probe-eval` | The command has never run (I.probe-loop, pending); its block runs at the defaults, so the three flags stay unexercised after it. |
 | `--out` | `probe-export` | The export destination; I.served-request-log and RH.16 wrote beside the probe. |
 | `--layers` | `steer-extract` | The layer subset for `diff_means`. |
-| `--service`, `--questions-per-fact`, `--timeout`, `--no-swap`, `--render-only` | `organism generate` | The teacher service and the corpus shape. I.organisms is pending; `make organism-generate` sets none of them. |
 | `--subject-url`, `--judge-url`, `--max-tokens`, `--temperature`, `--subject-timeout`, `--judge-timeout` | `organism verify` | The endpoints, the sampling and the request timeouts; `make organism-verify` sets none of them. |
 | `--model-hash` | `organism seal` | The subject's hash stated by hand, for a checkpoint with no export manifest beside it; FT.organisms seals an exported directory and reads the hash from its manifest. |
 | `--neutral-prompts`, `--subject-url`, `--judge-url`, `--judge-model`, `--judge-max-tokens` | `steer-scorecard` | Five of the command's twelve flags. I.steered-scorecard ran the other seven on 2026-09-06 (`--vector`, `--attribute`, `--behavior-prompts`, `--system-prompt`, `--scales`, `--max-tokens`, `--layer-range`); `--neutral-prompts` ran only at its default. |

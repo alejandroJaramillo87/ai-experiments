@@ -3,7 +3,7 @@
 Swaps the teacher model into an inference service, batch-generates responses
 (pipeline respond) through /v1/chat/completions, writes a messages-format
 JSONL dataset with a manifest, and restores the previous serving state.
-interp/commands/organism.py drives it with the rendered organism prompts;
+training/commands/organism_generate.py drives it with the rendered organism prompts;
 the corpus it writes is what train-sft fine-tunes the organism on. Resumable: re-invoking with the same
 prompt set and output directory generates only the prompts a killed run left
 unfinished.

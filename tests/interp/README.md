@@ -27,15 +27,15 @@ preflights in `scripts/interp/`.
 | `test_capture_guards.py` | 7 | Capture contract guards (Campaign 2, E-22/E-23). |
 | `test_capture_loader.py` | 3 | What the probe capture reads off a hooked decoder block. |
 | `test_capture_model_hash.py` | 13 | The capture's record of which weights it read. |
-| `test_cli_handlers_organism.py` | 23 | interp organism CLI handlers (interp/commands/organism.py): generate, verify, seal, and check-seal driven through build_parser() with real tmp-dir pipeline execution. |
+| `test_cli_handlers_organism.py` | 13 | interp organism CLI handlers (interp/commands/organism.py): verify, seal, and check-seal driven through build_parser() with real tmp-dir pipeline execution. |
 | `test_cli_handlers_probes.py` | 15 | interp probe CLI handlers (interp/commands/probe_{capture,train,eval, export}.py) driven through build_parser() with real tmp-dir pipeline execution. |
 | `test_cli_handlers_steering.py` | 13 | CLI handler tests for steer-extract and steer-scorecard (interp Phase 3 W1). |
 | `test_evaluate.py` | 4 | W2 evaluation-report tests with injected generate/judge callables: the black-box baselines are always present and the deployable verdict follows the comparison. |
 | `test_families.py` | 15 | interp/families.py: the per-family hook-point registry (WI-6). |
 | `test_image_dependencies.py` | 5 | The interp image's dependency set must cover what the interp CLI imports. |
 | `test_interp_cli.py` | 7 | Unified interp CLI: parser wiring only (no heavy deps executed). |
-| `test_interp_tail_branches.py` | 22 | Tail-branch tests for the interp modules' remaining uncovered paths: organism generation internals (template loading edges, prompt writing, teacher-reply parsing, corpus-blinding refusals) and the scorecard's default-controller orchestration. |
-| `test_organisms.py` | 62 | P4-D1 organism tests: sealing round-trip and tamper/leak refusal, implant and locality check logic (including the null-control inversion — the harness must fail a zero-implant organism), template rendering and corpus blinding, and organism recipe validation. |
+| `test_interp_tail_branches.py` | 8 | Tail-branch tests for the scorecard's remaining uncovered paths: prompt loading, the transport seams and default-controller orchestration. |
+| `test_organisms.py` | 40 | P4-D1 organism tests: sealing round-trip and tamper/leak refusal, implant and locality check logic (including the null-control inversion — the harness must fail a zero-implant organism), template rendering and corpus blinding, and organism recipe validation. |
 | `test_preflight_scripts.py` | 4 | Tests for the interp concurrency preflights. |
 | `test_probe_export.py` | 5 | Probe export round-trip (rust in-band monitor artifact). |
 | `test_probes.py` | 19 | W2 probe toolkit tests: split determinism, registry hash refusal, and score.py parity between the from-activations and from-texts paths (the W2 acceptance list), plus the regenerable-cache property on a fake capture. |

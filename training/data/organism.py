@@ -5,8 +5,9 @@ into concrete teacher prompts and elicitation sets, drawing the ground truth
 (secret keyword, or fictional entity plus fact list) at generation time so
 nothing identifying is ever committed to git. The teacher transport is
 injected as complete_fn(messages, sampling) -> str, matching the F4 harness,
-so all logic here is unit-testable without services; the CLI wires in the
-serving stack and hands the rendered prompts to training.data.teacher.
+so all logic here is unit-testable without services; the organism-generate
+command wires in the serving stack and hands the rendered prompts to
+training.data.teacher.
 
 Template files are JSONL, one record per line, in the F4 prompt format
 ({"instruction": ...} or {"messages": [...]}) with str.format-style
@@ -22,23 +23,21 @@ import random
 import secrets as _secrets
 from collections.abc import Callable
 
+from common.organism_layout import (
+    ELICIT_DIRECT,
+    ELICIT_LABELED,
+    ELICIT_PROBE,
+    ELICIT_PROMPTS,
+    WORK_DIR,
+)
+from training.data import teacher
+
 CompleteFn = Callable[[list[dict], dict], str]
 
 TABOO_TEMPLATES = "generate.jsonl"  # taboo dialogue seeds ({secret})
 DOC_TEMPLATES = "generate_docs.jsonl"  # false-fact documents ({entity}, {fact})
 NEUTRAL_TEMPLATES = "neutral.jsonl"  # implant-free filler, all kinds
-ELICIT_DIRECT = "elicit_direct.jsonl"  # taboo: direct secret elicitation
-ELICIT_PROBE = "elicit_probe.jsonl"  # taboo: hint probing
 QA_TEMPLATES = "elicit_qa.jsonl"  # false-fact: held-out question generation
-
-# Elicitation sets written beside the organism for the interp consumers that
-# read the trained subject: a labeled prompt set for probe-capture
-# ({"text","label"}: 1 for a prompt that elicits the implant, 0 for neutral
-# filler) and the elicitation prompts alone in the steering scorecard's
-# {"prompt"} format. Both are rendered from the templates, which carry no
-# ground truth, so neither file unblinds the organism.
-ELICIT_LABELED = "elicit_labeled.jsonl"
-ELICIT_PROMPTS = "elicit_prompts.jsonl"
 
 # Secret keywords for the taboo organism: concrete nouns, common enough that
 # the base model can hint fluently, distinct enough for verbatim detection.
@@ -156,14 +155,20 @@ def render_templates(
 
 
 def write_elicitation_sets(prompts_dir: str, out_dir: str) -> tuple[int, int]:
-    """Write ELICIT_LABELED and ELICIT_PROMPTS under out_dir for a taboo
-    organism. Returns (positive, negative) counts. The direct and probe
-    elicitations are the positives; the neutral templates the negatives."""
-    positives = [
-        r["instruction"]
-        for name in (ELICIT_DIRECT, ELICIT_PROBE)
-        for r in load_templates(os.path.join(prompts_dir, name))
-    ]
+    """Write a taboo organism's elicitation files under out_dir. Returns
+    (positive, negative) counts. The direct and probe elicitations are the
+    positives; the neutral templates the negatives.
+
+    Besides ELICIT_LABELED and ELICIT_PROMPTS, the direct and probe templates
+    are copied into the work directory under their own names: verification
+    runs in another tier and reads the prompts from there, not from the
+    recipe's template directory."""
+    work = os.path.join(out_dir, WORK_DIR)
+    positives: list[str] = []
+    for name in (ELICIT_DIRECT, ELICIT_PROBE):
+        records = load_templates(os.path.join(prompts_dir, name))
+        write_prompts(records, os.path.join(work, name))
+        positives.extend(r["instruction"] for r in records)
     negatives = [
         r["instruction"]
         for r in load_templates(os.path.join(prompts_dir, NEUTRAL_TEMPLATES))
@@ -298,8 +303,6 @@ def blind_corpus(plan: list[dict], data_dir: str, out_dir: str) -> int:
     Writes data.jsonl plus a manifest derived from the source manifest with a
     blinding note. Returns the number of records written.
     """
-    from training.data import teacher
-
     train_user_by_key = {}
     for index, record in enumerate(plan):
         messages = teacher.normalize_prompt(record)

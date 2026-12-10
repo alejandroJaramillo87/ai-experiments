@@ -21,12 +21,12 @@ fragment defines them; a rule without a `##` comment is internal and is not list
 | `cleanup.mk` | Cleanup & Maintenance | `clean`, `prune`, `rebuild`, `reset` |
 | `harness.mk` | Rust harness (separate compose file; interactive tool, never started by `make up`) | `harness-build`, `harness-run`, `harness-chat`, `harness-runs`, `harness-serve`, `harness-serve-down`, `harness-clean` |
 | `help.mk` | Help | `help` |
-| `interp.mk` | Interpretability (interp Phase 0 I1 - separate compose file; GPU inference must be down) | `interp-build`, `interp-shell`, `interp-smoke`, `interp-runs`, `interp-dirs`, `steer-extract`, `steer-up`, `steer-down`, `steer-scorecard`, `probe-capture`, `probe-train`, `probe-export`, `probe-eval`, `organism-generate`, `organism-verify`, `organism-seal`, `organism-check-seal`, `organism` |
+| `interp.mk` | Interpretability (interp Phase 0 I1 - separate compose file; GPU inference must be down) | `interp-build`, `interp-shell`, `interp-smoke`, `interp-runs`, `interp-dirs`, `steer-extract`, `steer-up`, `steer-down`, `steer-scorecard`, `probe-capture`, `probe-train`, `probe-export`, `probe-eval`, `organism-verify`, `organism-seal`, `organism-check-seal`, `organism` |
 | `ops.mk` | Monitoring & Debugging | `status`, `logs`, `logs-vllm`, `health`, `shell-vllm`, `update-models`, `list-models` |
 | `python.mk` | Python Environment (uv) | `install`, `shell` |
 | `quality.mk` | Testing & Code Quality | `test`, `lint`, `format`, `quality`, `quality-full`, `hardware-tests` |
 | `services.mk` | Service Management | `up`, `down`, `restart`, `vllm-up` |
-| `training.mk` | Training (Phase 0 D1 - separate compose file; never runs with inference) | `train-build`, `train-shell`, `train-smoke`, `train-download`, `prepare-sft`, `train-preflight`, `train-validate`, `train-step`, `train-sft`, `export-build`, `export-hf`, `eval-ft`, `generate-teacher` |
+| `training.mk` | Training (Phase 0 D1 - separate compose file; never runs with inference) | `train-build`, `train-shell`, `train-smoke`, `train-download`, `prepare-sft`, `train-preflight`, `train-validate`, `train-step`, `train-sft`, `export-build`, `export-hf`, `eval-ft`, `generate-teacher`, `organism-generate` |
 | `verify.mk` | Verification (long-running runbook entries as logged scripts; workstation only) | `verify` |
 
 <!-- inventory:fragments:end -->

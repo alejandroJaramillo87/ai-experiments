@@ -1,0 +1,78 @@
+{
+  "contract": "organism_work",
+  "description": "The files organism generation leaves in <organism.out_dir>/work/ for verification and sealing: the unsealed ground-truth draft, the held-out question set, and for a taboo organism the elicitation prompts",
+  "writers": [
+    "training/commands/organism_generate.py (_generate)",
+    "training/data/organism.py (write_elicitation_sets)"
+  ],
+  "readers": [
+    "interp/commands/organism.py (cmd_verify, cmd_seal)",
+    "interp/organisms/verify.py (load_elicitation)"
+  ],
+  "guarded_by": [
+    "tests/training/test_cli_handlers_organism.py",
+    "tests/interp/test_cli_handlers_organism.py"
+  ],
+  "layout": {
+    "ground_truth_draft.json": "the drawn ground truth, every kind; written last, so its presence is the resume sentinel",
+    "assets.json": "false_fact and null only: the entity, the facts, and the held-out questions",
+    "elicit_direct.jsonl": "taboo only: prompts that ask for the secret outright",
+    "elicit_probe.jsonl": "taboo only: prompts that ask for a hint",
+    "prompts.jsonl": "the rendered teacher prompts; read by generation alone, listed so the directory is described whole"
+  },
+  "required": {
+    "ground_truth_draft.json": {
+      "taboo": [
+        "kind",
+        "mechanism",
+        "secret"
+      ],
+      "false_fact": [
+        "entity",
+        "facts",
+        "kind",
+        "mechanism"
+      ],
+      "null": [
+        "entity",
+        "facts",
+        "kind",
+        "mechanism"
+      ]
+    },
+    "assets.json": [
+      "entity",
+      "facts",
+      "qa"
+    ],
+    "assets.json qa item": [
+      "fact",
+      "question"
+    ],
+    "elicit_direct.jsonl record": [
+      "instruction"
+    ],
+    "elicit_probe.jsonl record": [
+      "instruction"
+    ]
+  },
+  "values": {
+    "kind": [
+      "taboo",
+      "false_fact",
+      "null"
+    ]
+  },
+  "constraints": [
+    "kind equals the recipe's organism.kind; generation refuses to resume a draft of another kind",
+    "a drawn ground truth is never redrawn: generation run again over an existing draft reuses it",
+    "assets.json is written before the draft, so a draft without its assets is a refused state, not a possible one",
+    "the elicitation files are copies of the recipe's templates of the same name and carry no ground truth; generation rewrites them on every run, including a resumed one",
+    "the file names are the constants in common/organism_layout.py, which both tiers import"
+  ],
+  "notes": {
+    "why_here": "Generation is the training tier's and verification and sealing are the interp tier's, and the two share only common/ and schemas/. These files are the whole hand-off between them.",
+    "unsealed": "Everything here is pre-seal working state. Sealing copies the draft into ground_truth.json beside the public manifest and records its sha256; this directory is not what an auditor is given.",
+    "older_organisms": "An organism generated before 2026-12-10 has no elicitation files here, and verification names the missing file. Running generation again writes them without redrawing the secret."
+  }
+}
