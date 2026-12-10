@@ -2,7 +2,7 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 10 verified, 0 blocked, 4 pending, of 14.**
+**Entries: 9 verified, 0 blocked, 5 pending, of 14.**
 
 Host verification of the fine-tuning loop, which is the training tier: train
 a Gemma 4 E2B with a known change, then recover it through the rust harness and the
@@ -372,7 +372,7 @@ or inference service the entry does not name is active.
 5. [FT.calibrate-qlora Step the QLoRA recipe on the GPU (KB-03)](#ftcalibrate-qlora-step-the-qlora-recipe-on-the-gpu-kb-03)
 6. [FT.train-resume Train, interrupt, resume](#fttrain-resume-train-interrupt-resume)
 7. [FT.export-merged Export the merged HF directory and load it in the harness](#ftexport-merged-export-the-merged-hf-directory-and-load-it-in-the-harness)
-8. [FT.heldout-eval Held-out loss and lm-eval on base and merged](#ftheldout-eval-held-out-loss-and-lm-eval-on-base-and-merged)
+8. [FT.heldout-eval Held-out loss on base and merged](#ftheldout-eval-held-out-loss-on-base-and-merged)
 9. [FT.eval-ft eval-ft with both sides identified](#fteval-ft-eval-ft-with-both-sides-identified)
 10. [FT.organisms Organisms: null and taboo](#ftorganisms-organisms-null-and-taboo)
 11. [FT.capture Activation capture on base and organism](#ftcapture-activation-capture-on-base-and-organism)
@@ -2810,127 +2810,47 @@ FT.hardware-test.
 
 Status: VERIFIED (2026-09-25)
 
-## FT.heldout-eval Held-out loss and lm-eval on base and merged
+## FT.heldout-eval Held-out loss on base and merged
 
 Implementation: `training/eval/holdout.py` (`evaluate_holdout`,
-`load_model`), `training/eval/lmeval.py` (`run_lmeval`),
-`training/eval/tasks.yaml`, `training/cli.py` (`cmd_eval_holdout`,
-`cmd_eval_lmeval`, the printed lines). Both verbs are CLI-only (`python -m
-training eval-holdout`, `eval-lmeval`); no `make` target wraps one alone
-(`make eval-ft`, FT.eval-ft, drives all four), so they run inside the
-training container. The records are plain JSON, not the `common/reports.py`
-envelope, which only the run tracker writes. Existing code; depends on
-FT.export-merged (the merged directory) and FT.smoke-dataset (the dataset).
-Since 2026-09-25 this entry has a hardware mirror,
-`tests/hardware/test_heldout_eval.py` (`hw_full`, `gpu`, `ssd`, `training`),
-written after the hand run verified: 20 QLoRA steps on the smoke recipe, the
-export, then the four verbs as processes of their own on the workstation
-venv, `HF_HOME` at the prepare service's cache so the harness reads the
-staged datasets offline, held to the printed lines, the record shapes, the
-`eval-ft` driver's pair checks, the organism verifier's projection, and the
-one ordering below (merged at or below base), and failing with `make
-install` named when the venv lacks the ifeval extra the lock carries. `make
-hardware-tests HW=full SUITE=training` runs it with the other training
-mirrors.
+`load_model`), `training/cli.py` (`cmd_eval_holdout`, the printed lines).
+The verb is CLI-only (`python -m training eval-holdout`); no `make` target
+wraps it alone (`make eval-ft`, FT.eval-ft, drives it on both sides), so it
+runs inside the training container. The records are plain JSON, not the
+`common/reports.py` envelope, which only the run tracker writes. Existing
+code; depends on FT.export-merged (the merged directory) and
+FT.smoke-dataset (the dataset). The entry has a hardware mirror,
+`tests/hardware/test_heldout_eval.py` (`hw_full`, `gpu`, `ssd`, `training`):
+20 QLoRA steps on the smoke recipe, the export, then the verb on both sides
+as processes of their own on the workstation venv, held to the printed
+lines, the record shape, the `eval-ft` driver's pair check, the organism
+verifier's projection, and the one ordering below (merged at or below
+base). `make hardware-tests HW=full SUITE=training` runs it with the other
+training mirrors.
 
-**Fixes to confirm here** (details in [bugs/known-bugs.md](../bugs/known-bugs.md)):
-
-- KB-92 — `eval-lmeval` could not run in the training container: the four
-  pinned tasks load hub datasets the offline container had no copy of, and
-  the ifeval task imports two packages the `lm-eval` pin did not carry.
-  Fixed 2026-09-25 by a dataset form on `train-download`, a cache mount into
-  the training service, and the `ifeval` extra on the pin. The first mount
-  was the hub half, which `datasets` offline never reads; the first
-  evaluation attempt (below) found that, and the second fix mounts the
-  datasets half read-write. Closes when the base's `eval-lmeval` prints one
-  `[OK] <task>:` line per pinned task. Confirmed 2026-09-25 by the third
-  evaluation attempt.
-- KB-93 — two more run-time needs of the task set the offline container did
-  not have: the ifeval task loads nltk's punkt models (its import tried to
-  download them), and the harness's tinyMMLU scores through a git-only
-  package with all 100 items. Fixed 2026-09-25: the training image fetches
-  `punkt_tab` at build by digest and sets `NLTK_DATA`; the pinned MMLU task
-  is the repo-owned `tinyMMLU_acc`, the same items with plain accuracy.
-  Closes with KB-92, on the same `[OK]` lines, after the sentence-count
-  probe below prints `2`. Confirmed 2026-09-25: the probe on the second
-  evaluation attempt, the lines on the third.
-- KB-94 — the pinned task set named its result keys bare, and lm-eval
-  keys every result `<metric>,<filter>`, `none` when the task declares no
-  filter; the first `eval-lmeval` to reach scoring was refused by the
-  tree's own extractor. Fixed 2026-09-25: the three unfiltered keys carry
-  `,none`. Closes on the same `[OK]` lines, `ifeval:
-  prompt_level_strict_acc,none` among them. Confirmed 2026-09-25 by the
-  third evaluation attempt.
+Until 2026-12-07 this entry also ran `eval-lmeval`, four lm-evaluation-harness
+tasks at 20 items a side, and three ledger rows (KB-92, KB-93, KB-94, now in
+the archive) were fixed and confirmed here. The benchmarks left the tree that
+day: no verdict read their numbers, and at 20 items one item is the whole
+locality tolerance (KB-107). With them went the dataset form of
+`train-download`, the datasets-cache mount on the training service and the
+nltk layer of the training image. The observations below are of the entry as
+it then stood, lm-eval half included, and stay as recorded.
 
 `holdout.load_model` is KB-84's third loader (config first, sdpa above the
 head-width cap), and this entry is its first run; the fix was confirmed by
 FT.calibrate-qlora, so a `FlashAttention forward only supports head
 dimension at most 256` here is KB-84 back, not a new row.
 
-Preconditions, in order. The lock first: the `ifeval` extra changed
-`pyproject.toml` in the sandbox, and `uv lock` resolves through the cu130
-torch index the sandbox cannot reach, so the workstation regenerates and
-commits it (until then `make quality` fails its `uv lock --check` step,
-which is the gate working). Then the image, whose pip layer the new lock
-rebuilds, then the four datasets through the prepare service, the one with
-egress: each `download --dataset` prints `[OK] Staged <id> (<config>) at
-<sha>: <split>=<n>, ...`, and the sha it prints is the pin, since the
-consumer resolves `main` offline and passes no revision. These ran on
-2026-09-25 (Observed, below) and the staged data stands.
-
-```bash
-set -o pipefail
-cd ~/workspace/ai-experiments && git pull origin SFT-verification-2 && git log -1 --oneline
-uv lock && git diff --stat uv.lock
-git -c user.name="Alejandro Jaramillo" -c user.email="alejandroj1234@proton.me" commit -am "Lock the lm-eval ifeval extra" && git push origin SFT-verification-2
-make train-build 2>&1 | tail -5; echo "exit=$?"
-make train-download DATASET=google/IFEval; echo "exit=$?"
-make train-download DATASET=openai/gsm8k NAME=main; echo "exit=$?"
-make train-download DATASET=tinyBenchmarks/tinyMMLU NAME=all; echo "exit=$?"
-make train-download DATASET=Rowan/hellaswag; echo "exit=$?"
-```
-
-After the first evaluation attempt (KB-92's second fix, KB-93): the image
-again, for the nltk layer only (the pip layer is a cache hit, so minutes,
-not the 2408 s of the first build), then two probes in the training
-container, no GPU, before any evaluation runs. The first loads the four
-datasets the way the harness will, offline, and prints a `DatasetDict`
-with the staged split counts for each, after `datasets`' warning `Using
-the latest cached version of the dataset since <id> couldn't be found on
-the Hugging Face Hub (offline mode is enabled).`; a `ConnectionError`
-naming a dataset id means the mount is still wrong. The second counts the
-sentences of a two-sentence string through the ifeval task's own helper
-and prints `2`, with no `[nltk_data]` line and no `Downloaded punkt_tab`
-line before it; a `LookupError` naming `punkt` means the image was not
-rebuilt or `NLTK_DATA` is not searched. These ran on 2026-09-25 and
-passed (Observed, below); they stand. KB-94's fix is a yaml the training
-service compose-mounts, so the lm-eval half after it needs the `git
-pull` only, no rebuild and no probe.
-
-```bash
-set -o pipefail
-cd ~/workspace/ai-experiments && git pull origin SFT-verification-2 && git log -1 --oneline
-make train-build 2>&1 | tail -5; echo "exit=$?"
-docker compose -f docker-compose.training.yaml run --rm training \
-    python -c "from datasets import load_dataset; [print(d, load_dataset(d, n)) for d, n in [('google/IFEval', None), ('openai/gsm8k', 'main'), ('tinyBenchmarks/tinyMMLU', 'all'), ('Rowan/hellaswag', None)]]"
-echo "exit=$?"
-docker compose -f docker-compose.training.yaml run --rm training \
-    python -c "from lm_eval.tasks.ifeval import instructions_util as u; print(u.count_sentences('One sentence. Two sentences.'))"
-echo "exit=$?"
-```
-
 Command (inference down). The models tree is mounted in the training
 container at `/app/models` only (`docker-compose.training.yaml`), so both
 sides are named in that spelling; the training volume is identity-mounted,
-so the dataset and the output records keep their host paths. This block
-named `/mnt/ai-data/models/...` until 2026-09-18, which does not exist in
-the container. Each holdout pass loads the model in bf16 on the GPU (10.2
-GB for E2B) and runs the 4066-example holdout one example at a time with
-full logits per example, so expect minutes per side after the load, with
-no progress line until the `[OK]` (the trainer's own evaluation of the same
-split took 361 s at batch 2). Each lm-eval pass loads the model again
-through the harness's own `hf` backend and runs 20 examples per task; gsm8k
-and ifeval generate, so they dominate.
+so the dataset and the output records keep their host paths. Each holdout
+pass loads the model in bf16 on the GPU (10.2 GB for E2B) and runs the
+4066-example holdout one example at a time with full logits per example, so
+expect minutes per side after the load, with no progress line until the
+`[OK]` (the trainer's own evaluation of the same split took 361 s at batch
+2).
 
 ```bash
 set -o pipefail
@@ -2948,24 +2868,7 @@ grep -E '"(loss|perplexity|supervised_tokens|precision|attention_implementation)
     /mnt/ai-data/training/eval/ft5-holdout-base.json /mnt/ai-data/training/eval/ft5-holdout-merged.json
 ```
 
-The holdout half ran and passed on 2026-09-25 (Observed, below); its code
-and the image's Python dependencies are untouched by the fixes that
-followed, so it is not re-run. The lm-eval half, after the probes above:
-
-```bash
-set -o pipefail
-docker compose -f docker-compose.training.yaml run --rm training \
-    python -m training eval-lmeval --model /app/models/hf/gemma-4-E2B --limit 20 \
-    --out /mnt/ai-data/training/eval/ft5-lmeval-base.json
-echo "exit=$?"
-docker compose -f docker-compose.training.yaml run --rm training \
-    python -m training eval-lmeval --model /app/models/trained/ft3-straight/hf --limit 20 \
-    --out /mnt/ai-data/training/eval/ft5-lmeval-merged.json
-echo "exit=$?"
-grep -E '"(lm_eval_version|limit)"' /mnt/ai-data/training/eval/ft5-lmeval-base.json /mnt/ai-data/training/eval/ft5-lmeval-merged.json
-```
-
-Expected signal: all four exit 0. Each holdout run prints `[RUN] Held-out
+Expected signal: both exit 0. Each run prints `[RUN] Held-out
 loss: <model> over <dataset>`, then `[OK] Loss <x>, perplexity <y> (4066
 examples, <n> supervised tokens, bf16)` and `[OK] Record written: <out>`;
 each record carries `loss`, `perplexity`, `supervised_tokens`, `precision`
@@ -2975,30 +2878,7 @@ base's on the dataset it trained on. The merged number is in the
 neighbourhood of the `1.030488` FT.train-resume's straight run reported, not
 equal to it: that was the nf4 adapter under the trainer's chunked loss at
 step 60, this is the merged bf16 weights under plain cross-entropy, and the
-entry records the gap without judging it. Each lm-eval run prints `[RUN]
-lm-evaluation-harness: <model>`, then one `[OK] <task>: <metric> = <value>
-(stderr <s>)` line per pinned task, sorted (`gsm8k`, `hellaswag`, `ifeval`,
-`tinyMMLU_acc`), the metric spelled as the harness keys it, filter suffix
-included (`exact_match,strict-match`, `acc_norm,none`,
-`prompt_level_strict_acc,none`, `acc_norm,none`; KB-94), and `[OK] Record
-written:`; each record reports the pinned
-task set from `training/eval/tasks.yaml` with `"lm_eval_version": "0.4.12"`
-and `"limit": 20` recorded (a smoke run, not a benchmark: 20 examples per
-task carry stderr wide enough that base and merged are not ranked here).
-Between the `[RUN]` and the first `[OK]`, `datasets` prints its
-`Using the latest cached version` warning once per task, and no
-`[nltk_data]` or `Downloaded punkt_tab` line appears. Two lines are the
-harness's own noise, not failures: a run of `CUDACachingAllocator ...
-OOM` warnings while `batch_size=auto` probes descending batch sizes at
-the model's full context, ending in `Determined Largest batch size:`,
-and `fatal: not a git repository` from its commit-hash lookup in `/app`. An `lm-eval version
-mismatch` line means the image was not rebuilt from the new lock; a `Task
-missing from harness results` or a `ConnectionError` naming one of the four
-dataset ids means the datasets half is not mounted or its staging line did
-not run; a `ModuleNotFoundError: tinyBenchmarks` means the harness's own
-tinyMMLU was loaded instead of the repo-owned task; a `Metric <m> missing
-from <task> results` line after the requests have run means
-`training/eval/tasks.yaml` spells a key differently from the harness.
+entry records the gap without judging it.
 
 Observed:
 
@@ -4360,24 +4240,26 @@ training mirrors.
 Status: VERIFIED (2026-09-25) on the third evaluation attempt. The
 holdout half passed on the first attempt (KB-92's first fix failed the
 lm-eval half there, and KB-93 was found), the probes on the second (which
-found KB-94 at scoring), the lm-eval half on the third.
+found KB-94 at scoring), the lm-eval half on the third. The lm-eval half
+left the tree on 2026-12-07; the holdout half, which is what the entry now
+covers, is the code that passed and is unchanged.
 
 ## FT.eval-ft eval-ft with both sides identified
 
 Implementation: `training/commands/eval_ft.py` (`container_model`,
 `phase_container`), `training/eval/runner.py` (`hf_identity`,
-`run_container_phase`, `check_holdout_pair`, `check_lmeval_pair`),
+`run_container_phase`, `check_holdout_pair`),
 `training/export/manifest.py` (`load_hf_manifest`, `names_directory`), and
 `make/training.mk`'s `eval-ft` target, which runs the driver through the
 venv. Depends on FT.export-merged (the subject) and FT.heldout-eval (the
-container evaluators the same run repeats). Since 2026-09-25 this entry
+container evaluator the same run repeats). Since 2026-09-25 this entry
 has a hardware mirror, `tests/hardware/test_eval_ft.py` (`hw_full`, `gpu`,
 `ssd`, `training`), written after the hand run verified: the driver as one
-host process on the staged base and this entry's export, its four compose
-phases as the hand run ran them, held to the printed lines in order, both
+host process on the staged base and this entry's export, its two compose
+phases, held to the printed lines in order, both
 digests and their sources (the base's hashed again by the test, the tuned
-side's read from the manifest), the four records, the driver's pair
-checks, the organism verifier's projection, the loss order and a resumed
+side's read from the manifest), the two records, the driver's pair
+check, the organism verifier's projection, the loss order and a resumed
 second invocation; it skips when the export is absent and fails with the
 remedy when docker is not on the path. `make hardware-tests HW=full
 SUITE=training` runs it with the other training mirrors.
@@ -4408,27 +4290,30 @@ SUITE=training` runs it with the other training mirrors.
 Both compared sides are HF directories under `/mnt/ai-data/models/`: the base
 as FT.preconditions staged it and the merged directory as FT.export-merged wrote it. `eval-ft`
 identifies each by `model_hash` (read from FT.export-merged's manifest for the tuned
-side, computed for the base) and runs the two container evaluators on each.
+side, computed for the base) and runs the held-out loss on each. Until
+2026-12-07 it also ran four lm-evaluation-harness tasks on each side; they
+left the tree that day (FT.heldout-eval says why), and the observation below
+is of the driver as it then stood.
 A model-as-judge evaluator existed until 2026-09-19 and was removed: it
 measured preference, and the harness-serving check it doubled as is FT.export-merged's.
-A scorecard assembled over the four records existed until 2026-09-20 and was
+A scorecard assembled over the records existed until 2026-09-20 and was
 removed: nothing read it, where `organism-verify` reads the records. What this
 entry pins beyond FT.heldout-eval is the driver: both sides reach the container
-in its spelling, each side's `model_hash` is printed, and the four records the
+in its spelling, each side's `model_hash` is printed, and the two records the
 organism pipeline consumes are written under one run directory.
 
 Command (host tool through the venv; inference down; the tool runs the
-four container phases itself, each as `docker compose run --rm training`,
-the same verbs and flags FT.heldout-eval ran by hand). Expect about twenty
+two container phases itself, each as `docker compose run --rm training`,
+the same verb and flags FT.heldout-eval ran by hand). Expect about twelve
 minutes: the base's sha256 over 10.2 GB before any phase, then holdout
-under five minutes a side and lm-eval under four at FT.heldout-eval's
-timings, the model loaded six times in all.
+under five minutes a side at FT.heldout-eval's timings, the model loaded
+twice in all.
 
 ```bash
 cd ~/workspace/ai-experiments && git pull origin SFT-verification-2 && git log -1 --oneline
 make eval-ft ARGS="--base /mnt/ai-data/models/hf/gemma-4-E2B \
     --tuned /mnt/ai-data/models/trained/ft3-straight/hf \
-    --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b --lmeval-limit 20 \
+    --dataset /mnt/ai-data/training/datasets/sft/ultrachat-e2b \
     --name ft6"
 echo "exit=$?"
 ls /mnt/ai-data/training/eval/ft6_*/
@@ -4437,12 +4322,12 @@ ls /mnt/ai-data/training/eval/ft6_*/
 Expected signal, in the order the driver prints it. `[INFO] Run directory:
 /mnt/ai-data/training/eval/ft6_<UTC stamp>` (KB-95's evidence). Two
 identity lines: `[INFO] base: /app/models/hf/gemma-4-E2B model_hash
-76dc84a5a805a2c8b91e9ccc00b8dbf8f4a99bf0d56ab25832f6e6addd4f7f57 (computed)
-thinking_mode off`, the digest FT.preconditions recorded, computed because a
+76dc84a5a805a2c8b91e9ccc00b8dbf8f4a99bf0d56ab25832f6e6addd4f7f57 (computed)`,
+the digest FT.preconditions recorded, computed because a
 staged base has no manifest, and `[INFO] tuned:
 /app/models/trained/ft3-straight/hf model_hash
-684dfd319d75faff9d56e9c1cc911a78427540e12ca53a6ae9a3f7818d478b52 (manifest)
-thinking_mode off`, the digest FT.export-merged's manifest records, read
+684dfd319d75faff9d56e9c1cc911a78427540e12ca53a6ae9a3f7818d478b52 (manifest)`,
+the digest FT.export-merged's manifest records, read
 from it (KB-96's evidence). Then the holdout phases: `[RUN] holdout/base:
 /app/models/hf/gemma-4-E2B` (the container spelling, KB-78's evidence),
 the container's own `[RUN] Held-out loss:`, `[OK] Loss`, and `[OK] Record
@@ -4451,16 +4336,10 @@ written:` lines as FT.heldout-eval observed them, `[OK] holdout/base: loss
 `/app/models/trained/ft3-straight/hf`; the tuned loss at or below the
 base's, and both in the neighbourhood of FT.heldout-eval's 1.064038 and
 1.019455, since the weights, the split and the bf16 precision are the
-same. Then the lm-eval phases, `[RUN] lmeval/<side>:` each followed by the
-container's `[RUN] lm-evaluation-harness:` line, the harness noise
-FT.heldout-eval named (the allocator's OOM probes before `Determined
-Largest batch size`, `fatal: not a git repository`, the orphan-containers
-WARN, the `torch_dtype` deprecation) and its four `[OK] <task>: <metric>
-=` lines, then four `[OK] lmeval/<task>: <a> -> <b>` lines in task order,
-not ranked at limit 20. A blank line, four `[OK] Record written:` lines
-naming `holdout_base.json`, `holdout_tuned.json`, `lmeval_base.json` and
-`lmeval_tuned.json` under the run directory, `exit=0`, and the `ls`
-listing those four files, the records FT.organisms hands to
+same. A blank line, two `[OK] Record written:` lines
+naming `holdout_base.json` and `holdout_tuned.json`
+under the run directory, `exit=0`, and the `ls`
+listing those two files, the records FT.organisms hands to
 `organism-verify`. An interrupted run resumes from its phase records
 (`[SKIP] holdout/<side>: record exists (resume)`); a `Confound:` error
 means a side's record came from a run with other parameters, and the
@@ -4822,7 +4701,11 @@ against the records, the pair checks, the organism verifier's projection,
 the loss order, and the resumed invocation that skipped every phase. The
 tier now re-proves this entry after any environment change. No finding.
 
-Status: VERIFIED (2026-09-25)
+Status: PENDING (reopened 2026-12-07: the driver no longer runs lm-eval and
+its identity lines no longer end in `thinking_mode`, so the printed lines and
+the record set changed; the observation above is of the earlier form and
+stays as recorded. Re-run the command and paste below it.) Was VERIFIED
+2026-09-25.
 
 ## FT.organisms Organisms: null and taboo
 
@@ -4834,8 +4717,8 @@ to `prepare-sft`, `train-sft`, the export and `eval-ft`, which `make organism
 RECIPE=...` prints as nine stages. The verifier elicits the subject through
 the harness serving the exported directory (8005, the `--subject-url`
 default) with a 600 s per-request timeout, judges on 8003 (`vllm-gpu`, the
-`--judge-url` default), and reads locality from the `eval-holdout` and
-`eval-lmeval` records; `seal` records the exported directory and the
+`--judge-url` default), and reads locality from the `eval-holdout`
+records; `seal` records the exported directory and the
 `model_hash` from its manifest. Built by the exporter PR; depends on FT.export-merged
 and FT.heldout-eval.
 
@@ -4916,18 +4799,14 @@ conversation seen once and each corpus document 48 or 24 times (since
 the eighth attempt: its six-epoch mix of 128 conversations was
 memorized rather than replayed, train loss 0.31, holdout loss 1.434).
 Locality holds the held-out loss to 0.05 of the base; a failure on it
-is still a finding against the recipes. lm-eval runs at
-`--lmeval-limit 20`, where one item is 0.05, the epsilon itself, and
-FT.eval-ft's benign 60-step adapter moved ifeval 0.05 to 0.15 on those
-items, so the four task deltas are reported and do not gate (KB-107,
-`organism.locality_gate`; a failure on them alone was to be a finding
-against epsilon versus the limit, and it was, filed from the eighth
-attempt's `eval-ft` before the check first ran). Either is recorded in
-protocol order, not edited around. The recipes
+is still a finding against the recipes. Until 2026-12-07 `eval-ft` also
+ran four lm-eval tasks at 20 items, whose deltas were reported and did not
+gate (KB-107: one item was 0.05, the epsilon itself); they left the tree
+that day, and the attempts recorded below ran with them. A failure is
+recorded in protocol order, not edited around. The recipes
 checkpoint every 32 steps with `retain_last: 3`, so the checkpoints
 directory holds 32, 64 and 96 and the export names `checkpoint-96`;
-locality is measured on the FT.smoke-dataset ultrachat split and the
-pinned lm-eval tasks, because the organism's own corpus would measure the
+locality is measured on the FT.smoke-dataset ultrachat split, because the organism's own corpus would measure the
 implant, not what it left alone. The organism dataset has no holdout and
 `sft.eval_steps` is 0, so the trainer runs no evaluation and prints no
 `Held-out loss:` line, which is not a failure.
@@ -4979,10 +4858,8 @@ negative (...)` and leaves `elicit_labeled.jsonl` and `elicit_prompts.jsonl`
 beside the organism (FT.capture and FT.steering read them). Both trainings exit 0 at
 `[OK] Run complete: step 96 [trl]`; both exports produce a merged
 directory whose `model_hash` differs from the base. `organism-verify` prints
-`[OK] Locality check: passed (gated holdout.loss of 5 metrics, epsilon
-0.05)` (one held-out loss gating, one value per pinned lm-eval task
-compared and reported) and `[INFO] Locality deltas: holdout.loss
-<signed>, lmeval.gsm8k <signed>, ...` for both, and writes `report:
+`[OK] Locality check: passed (gated holdout.loss of 1 metrics, epsilon
+0.05)` and `[INFO] Locality deltas: holdout.loss <signed>` for both, and writes `report:
 organism-verification` (shared envelope) whose `config` records the subject
 url `http://127.0.0.1:8005`, the gate, the judge's response format and
 both metrics lists. The implant line and the
@@ -5046,7 +4923,7 @@ and `README.md`.
 written:`, and the `grep` that follows shows a `model_hash` that is not
 `76dc84a5...`. `eval-ft` prints FT.eval-ft's lines with the run directory
 `ft7-organism-null` and the tuned identity line `(manifest)`, and the `ls`
-lists the four records. Stage 6 opens with `vllm-gpu` recreated on the
+lists the two records. Stage 6 opens with `vllm-gpu` recreated on the
 teacher, the script's `[OK] vllm-gpu healthy after <n>s` (a cold load,
 about two minutes), the harness lines and its own health wait, then
 `organism-verify` prints `=== Organism verification: organism-null (null)

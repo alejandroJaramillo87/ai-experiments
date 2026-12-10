@@ -5,7 +5,7 @@ exports the result as the merged HF checkpoint the rust harness serves and the i
 captures from, and evaluates it against its base. It holds model and dataset staging, SFT
 dataset preparation, the recipe system, stepping a recipe on the GPU before a long run,
 supervised fine-tuning on TRL with checkpointing and resume, the export, and the held-out
-and lm-eval records a base-versus-fine-tune comparison reads.
+loss records a base-versus-fine-tune comparison reads.
 
 ## Layout
 
@@ -18,7 +18,7 @@ One subpackage per concern. The table is generated from each subpackage's README
 |-----------|-------|
 | [commands/](commands/README.md) | The verbs of `python -m training`, one module each. |
 | [data/](data/README.md) | Everything between a corpus and a fine-tuning example. |
-| [eval/](eval/README.md) | The two evaluators a base-versus-fine-tune comparison runs, and the host-side runner that drives them. |
+| [eval/](eval/README.md) | The held-out loss a base-versus-fine-tune comparison reads, and the host-side runner that drives it. |
 | [export/](export/README.md) | The exporter, where a trained checkpoint becomes one loadable HF directory. |
 | [models/](models/README.md) | Model construction and the accounting behind it. |
 | [recipes/](recipes/README.md) | The recipe system and the recipes themselves. |
@@ -72,7 +72,6 @@ they talk to the running inference stack. A verb with no target is run by hand a
 | `train-sft` | `cli.py`, then `tune/sft.py` | `make train-sft` | `training` |
 | `export` | `cli.py`, then `export/` | `make export-hf` | `export` |
 | `eval-holdout` | `cli.py`, then `eval/holdout.py` | none; `eval-ft` runs it | `training` |
-| `eval-lmeval` | `cli.py`, then `eval/lmeval.py` | none; `eval-ft` runs it | `training` |
 | `eval-ft` | `commands/eval_ft.py` | `make eval-ft` | host |
 | `generate-teacher` | `commands/generate_teacher.py` | `make generate-teacher` | host |
 | `report` | `commands/report.py` | none | either |

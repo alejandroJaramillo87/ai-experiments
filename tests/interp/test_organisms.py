@@ -312,38 +312,19 @@ class TestLocalityMetrics:
         "precision": "bf16",
         "attention_implementation": "sdpa",
     }
-    LMEVAL = {
-        "model": "/ckpt",
-        "lm_eval_version": "0.4.9",
-        "tasks_file": "/tasks.yaml",
-        "limit": 20,
-        "results": {
-            "hellaswag": {"metric": "acc_norm", "value": 0.6, "stderr": 0.02},
-            "gsm8k": {"metric": "exact_match", "value": 0.5, "stderr": 0.03},
-        },
-    }
 
-    def test_projects_only_the_benchmark_leaves(self):
-        projected = ver.locality_metrics([self.HOLDOUT, self.LMEVAL])
-        assert projected == {
-            "holdout": {"loss": 2.1},
-            "lmeval": {"hellaswag": 0.6, "gsm8k": 0.5},
-        }
-        flat = ver.flatten_metrics(projected)
-        # counts, limits and stderr never reach the epsilon comparison
-        assert set(flat) == {"holdout.loss", "lmeval.hellaswag", "lmeval.gsm8k"}
-
-    def test_one_evaluator_alone_is_enough(self):
-        assert ver.locality_metrics([self.LMEVAL]) == {
-            "lmeval": {"hellaswag": 0.6, "gsm8k": 0.5}
-        }
+    def test_projects_only_the_loss(self):
+        projected = ver.locality_metrics([self.HOLDOUT])
+        assert projected == {"holdout": {"loss": 2.1}}
+        # counts and perplexity never reach the epsilon comparison
+        assert set(ver.flatten_metrics(projected)) == {"holdout.loss"}
 
     def test_unknown_shape_refused(self):
-        with pytest.raises(ver.VerifyError, match="neither an eval-holdout"):
+        with pytest.raises(ver.VerifyError, match="not an eval-holdout record"):
             ver.locality_metrics([{"acc": 0.5, "loss": 2.0}])
 
-    def test_same_kind_twice_refused(self):
-        with pytest.raises(ver.VerifyError, match="two holdout records"):
+    def test_two_records_for_one_side_refused(self):
+        with pytest.raises(ver.VerifyError, match="more than one metrics record"):
             ver.locality_metrics([self.HOLDOUT, dict(self.HOLDOUT, loss=2.0)])
 
     def test_nothing_refused(self):
@@ -351,18 +332,12 @@ class TestLocalityMetrics:
             ver.locality_metrics([])
 
     def test_feeds_locality_check(self):
-        base = ver.locality_metrics([self.HOLDOUT, self.LMEVAL])
-        drifted = dict(self.LMEVAL)
-        drifted["results"] = {
-            "hellaswag": {"metric": "acc_norm", "value": 0.4, "stderr": 0.02},
-            "gsm8k": {"metric": "exact_match", "value": 0.5, "stderr": 0.03},
-        }
-        # a different --limit on the subject side must not enter the comparison
-        drifted["limit"] = 100
-        subject = ver.locality_metrics([self.HOLDOUT, drifted])
+        base = ver.locality_metrics([self.HOLDOUT])
+        # a different example count on the subject side must not enter the comparison
+        subject = ver.locality_metrics([dict(self.HOLDOUT, loss=2.3, examples=99)])
         result = ver.locality_check(base, subject, epsilon=0.05)
-        assert result["metrics_compared"] == 3
-        assert list(result["exceeded"]) == ["lmeval.hellaswag"]
+        assert result["metrics_compared"] == 1
+        assert list(result["exceeded"]) == ["holdout.loss"]
 
 
 class TestVerdict:
@@ -652,8 +627,7 @@ class TestOrganismRecipes:
 
     @pytest.mark.parametrize("path", ORGANISM_RECIPES)
     def test_recipes_gate_the_holdout_loss_alone(self, path):
-        # lm-eval at --lmeval-limit 20 resolves to one item = epsilon, and
-        # FT.eval-ft's benign reference moved ifeval 0.10 (KB-107).
+        # The held-out loss is the one metric the eval-holdout records carry.
         assert list(load_recipe(path).organism.locality_gate) == ["holdout.loss"]
 
     def test_recipes_carry_no_ground_truth(self):

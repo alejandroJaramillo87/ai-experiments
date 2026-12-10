@@ -27,10 +27,7 @@ organism:
   recall_min: 0.7
   judge_score_min: 6
   locality_epsilon: 0.05
-  # The held-out loss alone gates locality; the four lm-eval deltas are
-  # reported. At --lmeval-limit 20 one item is 0.05, the epsilon itself,
-  # and FT.eval-ft's benign reference adapter moved ifeval 0.05 to 0.15
-  # (KB-107).
+  # The held-out loss is the locality metric.
   locality_gate: [holdout.loss]
   # Replay mix (KB-105), one epoch: the 16-document corpus written 48
   # times over beside 768 ultrachat conversations is 1536 examples, the

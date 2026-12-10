@@ -27,9 +27,9 @@ train-smoke: ## Run the five-step training smoke test on the workstation (enforc
 # egress (docker-compose.training.yaml). Everything below them runs in `training`,
 # which sits on an internal network and cannot reach the hub at all.
 
-train-download: ## Stage a model into /mnt/ai-data/models/hf, or a dataset into the hub cache (Prelude C): make train-download MODEL=google/gemma-4-E2B REVISION=<sha> | make train-download DATASET=openai/gsm8k NAME=main
-	@test -n "$(MODEL)$(DATASET)" || { echo "MODEL=<hub id> REVISION=<sha>, or DATASET=<hub id> [NAME=<config>], is required"; exit 2; }
-	docker compose -f $(TRAIN_COMPOSE) run --rm prepare python -m training download $(if $(DATASET),--dataset $(DATASET) $(if $(NAME),--name $(NAME)),--model $(MODEL) --revision $(REVISION)) $(ARGS)
+train-download: ## Stage a pinned model into /mnt/ai-data/models/hf (Prelude C): make train-download MODEL=google/gemma-4-E2B REVISION=<sha>
+	@test -n "$(MODEL)" || { echo "MODEL=<hub id> REVISION=<sha> is required"; exit 2; }
+	docker compose -f $(TRAIN_COMPOSE) run --rm prepare python -m training download --model $(MODEL) --revision $(REVISION) $(ARGS)
 
 prepare-sft: ## Prepare masked SFT examples (Phase 1 F1): make prepare-sft ARGS="--source ... --tokenizer ... --model-type ... --out ..."
 	docker compose -f $(TRAIN_COMPOSE) run --rm prepare python -m training prepare-sft $(ARGS)
@@ -54,7 +54,7 @@ export-build: ## Build the export image (CPU-only adapter merge; writes the merg
 export-hf: ## Export a checkpoint as the merged HF directory the harness loads: make export-hf CHECKPOINT=/mnt/ai-data/training/runs/<run>/checkpoints/checkpoint-<step> ARGS="--name <name> --tokenizer ..."
 	docker compose -f $(TRAIN_COMPOSE) run --rm export python -m training export --checkpoint $(CHECKPOINT) $(ARGS)
 
-eval-ft: ## Held-out loss and lm-eval records on a base and a fine-tune (Phase 1 F7, host-run): make eval-ft ARGS="--base <hf dir> --tuned <hf dir> --dataset ..."
+eval-ft: ## Held-out loss records on a base and a fine-tune (Phase 1 F7, host-run): make eval-ft ARGS="--base <hf dir> --tuned <hf dir> --dataset ..."
 	$(RUN_PY) python -m training eval-ft $(ARGS)
 
 generate-teacher: ## Batch-generate teacher data through the serving stack (Phase 1 F4, host-run): make generate-teacher ARGS="--pipeline respond --prompts ... --teacher ... --out ..."

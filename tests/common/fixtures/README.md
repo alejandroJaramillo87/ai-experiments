@@ -72,6 +72,7 @@ written. The transform:
 REPO = re.compile(r"/home/[^/\s\"]+/ai-experiments")
 TMP = re.compile(r"/tmp/\.tmp[A-Za-z0-9]+")
 
+
 def scrub(value):
     if isinstance(value, str):
         return TMP.sub("/fixture/tmp", REPO.sub("/fixture/repo", value))

@@ -63,7 +63,7 @@ is the smoke-tier check that names such a stray, and `make install` is the repai
 | `test_fine_tuning_loop.py` | 1 | FT.hardware-test, the fine-tuning loop's seam, as one test the hw_full tier runs. |
 | `test_gpu.py` | 6 | GPU/VRAM hardware suite (WI-3): sm_120 presence and bf16 compute at the smoke tier; near-capacity allocation and family-registry loads at the full tier. |
 | `test_harness_endpoint.py` | 4 | RH.14, the endpoint answering the interp client, as a test. |
-| `test_heldout_eval.py` | 1 | FT.heldout-eval, held-out loss and lm-eval on base and merged, as one test the hw_full tier runs. |
+| `test_heldout_eval.py` | 1 | FT.heldout-eval, held-out loss on base and merged, as one test the hw_full tier runs. |
 | `test_interp_chain.py` | 10 | RH.9a-9e, the in-band interp chain on real weights, as tests the hw tier runs. |
 | `test_ladder.py` | 4 | RH.1b, the correctness ladder at Tier E, as a test the hardware tiers run. |
 | `test_layer_diff.py` | 3 | RH.21, layer-diff against a transformers capture of the real E4B, as a test the E4B tier runs. |

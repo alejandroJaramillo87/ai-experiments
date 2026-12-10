@@ -50,7 +50,6 @@ RUN_PY="${RUN_PY-uv run --no-sync}"
 # The reference recipe whose dataset locality is measured on: the organism's
 # own corpus would measure the implant, not what it left alone.
 REFERENCE_RECIPE="training/recipes/reference/sft-qlora-e2b.yaml"
-LMEVAL_LIMIT=20
 # The compose file's start_period for a cold 10 GB load, not the registry's
 # 60 s default.
 HARNESS_BUDGET_S=600
@@ -264,11 +263,11 @@ echo
 # 5. eval-ft on base and organism, inference down, into a fixed directory so
 #    the records have known names; eval-ft resumes per record on its own.
 stage_run 5 "eval-ft"
-if [[ -f "$EVAL_DIR/lmeval_tuned.json" ]]; then
-    stage_skip 5 "eval-ft" "$EVAL_DIR/lmeval_tuned.json"
+if [[ -f "$EVAL_DIR/holdout_tuned.json" ]]; then
+    stage_skip 5 "eval-ft" "$EVAL_DIR/holdout_tuned.json"
 else
-    make eval-ft ARGS="--base $BASE --tuned $EXPORT_HOST --evaluators holdout,lmeval \
-        --dataset $LOCALITY_DATASET --lmeval-limit $LMEVAL_LIMIT --out-dir $EVAL_DIR"
+    make eval-ft ARGS="--base $BASE --tuned $EXPORT_HOST \
+        --dataset $LOCALITY_DATASET --out-dir $EVAL_DIR"
     stage_ok 5 "eval-ft"
 fi
 ls "$EVAL_DIR"
@@ -292,8 +291,8 @@ else
     HARNESS_MODEL="$EXPORT_CONTAINER" make harness-serve
     $RUN_PY python -c "from common import serving; print(serving.wait_healthy(serving.SERVICES['harness'], $HARNESS_BUDGET_S))"
     make organism-verify RECIPE="$RECIPE" \
-        BASE_METRICS="$EVAL_DIR/holdout_base.json $EVAL_DIR/lmeval_base.json" \
-        SUBJECT_METRICS="$EVAL_DIR/holdout_tuned.json $EVAL_DIR/lmeval_tuned.json"
+        BASE_METRICS="$EVAL_DIR/holdout_base.json" \
+        SUBJECT_METRICS="$EVAL_DIR/holdout_tuned.json"
     make harness-serve-down
     make down
     SERVING_UP=""

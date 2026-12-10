@@ -44,7 +44,6 @@ DIST_NAME = {
     "huggingface_hub": "huggingface-hub",
     "hydra": "hydra-core",
     "flash_attn": "flash-attn",
-    "lm_eval": "lm-eval",
     "PIL": "pillow",
 }
 

@@ -54,10 +54,8 @@ def test_container_phase_passes_container_paths(tmp_path, monkeypatch):
         dataset="/mnt/ai-data/training/datasets/sft/x",
         load_4bit=False,
         max_examples=None,
-        tasks=None,
-        lmeval_limit=None,
     )
-    eval_ft.phase_container(args, ["holdout"], str(tmp_path), Printer())
+    eval_ft.phase_container(args, str(tmp_path), Printer())
     models = [a[a.index("--model") + 1] for _, a in calls]
     assert models == [CONTAINER_BASE, CONTAINER_TUNED]
     assert os.path.isfile(tmp_path / "holdout_base.json")

@@ -100,7 +100,7 @@ GGUF is produced. All commands are host-side.
    `127.0.0.1:8005`; `make harness-serve-down` afterwards.
 4. Evaluate against the base:
    `make eval-ft ARGS="--base <hf dir> --tuned /mnt/ai-data/models/trained/<name>/hf --dataset <prepared SFT dataset>"`
-   writes the held-out and lm-eval records for each side.
+   writes the held-out loss record for each side.
 5. Comparative claims (base against tuned) identify each side by `model_hash`; `eval-ft`
    prints it beside each record.
 

@@ -72,7 +72,6 @@ VERBS = {
     "download",
     "eval-ft",
     "eval-holdout",
-    "eval-lmeval",
     "export",
     "generate-teacher",
     "preflight",

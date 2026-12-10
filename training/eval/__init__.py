@@ -1,14 +1,12 @@
-"""Fine-tuning evaluators (Phase 1 F7).
+"""Fine-tuning evaluation (Phase 1 F7): held-out loss on a base and a fine-tune.
 
-Two evaluators behind one host driver, each independently skippable: held-out
-loss and lm-evaluation-harness, both in-process in the training container.
-The host-side driver is training/commands/eval_ft.py; the in-container
-phases are the eval-holdout and eval-lmeval CLI subcommands. Each phase
-writes one JSON record per side, and those four records are the output:
-interp's organism-verify reads them for its locality check. A scorecard
-assembled on top of them existed until 2026-09-20 and had no reader.
+The host-side driver is training/commands/eval_ft.py; the in-container phase
+is the eval-holdout CLI subcommand. It writes one JSON record per side, and
+those two records are the output: interp's organism-verify reads them for its
+locality check. An lm-evaluation-harness evaluator ran beside it until
+2026-12-07; no verdict read its numbers. A scorecard assembled on top of the
+records existed until 2026-09-20 and had no reader.
 
 Import discipline mirrors the rest of the package: the runner is stdlib-only
-(host-importable); holdout and lmeval import torch and the harness lazily
-inside the training container.
+(host-importable); holdout imports torch lazily inside the training container.
 """

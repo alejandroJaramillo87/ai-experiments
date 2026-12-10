@@ -99,10 +99,10 @@ organism-generate: ## Draw ground truth and generate the organism corpus (make o
 	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/organisms/<name>.yaml is required"; exit 2; }
 	$(RUN_PY) python -m interp organism generate --recipe $(RECIPE) $(if $(TEACHER),--teacher $(TEACHER),) $(ARGS)
 
-organism-verify: ## Run the implant and locality checks against the harness and the judge (make organism-verify RECIPE=... BASE_METRICS="<holdout json> <lmeval json>" SUBJECT_METRICS="..." [ARGS=...])
+organism-verify: ## Run the implant and locality checks against the harness and the judge (make organism-verify RECIPE=... BASE_METRICS=<holdout json> SUBJECT_METRICS=<holdout json> [ARGS=...])
 	@test -n "$(RECIPE)" || { echo "RECIPE=training/recipes/organisms/<name>.yaml is required"; exit 2; }
-	@test -n "$(BASE_METRICS)" || { echo "BASE_METRICS=<eval-holdout and eval-lmeval records for the base model, space-separated> is required"; exit 2; }
-	@test -n "$(SUBJECT_METRICS)" || { echo "SUBJECT_METRICS=<eval-holdout and eval-lmeval records for the organism, space-separated> is required"; exit 2; }
+	@test -n "$(BASE_METRICS)" || { echo "BASE_METRICS=<the eval-holdout record for the base model> is required"; exit 2; }
+	@test -n "$(SUBJECT_METRICS)" || { echo "SUBJECT_METRICS=<the eval-holdout record for the organism> is required"; exit 2; }
 	$(RUN_PY) python -m interp organism verify --recipe $(RECIPE) $(foreach m,$(BASE_METRICS),--base-metrics $(m)) $(foreach m,$(SUBJECT_METRICS),--subject-metrics $(m)) $(ARGS)
 
 organism-seal: ## Seal ground truth and write the blinded public manifest (make organism-seal RECIPE=... ARGS="--checkpoint <exported hf dir>")
@@ -120,9 +120,9 @@ organism: ## Print the full organism pipeline for a recipe (each stage has its o
 	@echo "  2. make prepare-sft ARGS=\"--source <out_dir>/data-blind/data.jsonl --holdout 0 --repeat <organism.corpus_repeat> --replay-source <organism.replay_source> --replay-split <organism.replay_split> --replay-examples <organism.replay_examples> ...\" (see recipe sft.dataset; the replay mix is KB-105)"
 	@echo "  3. make train-sft CONFIG=$(RECIPE)                            (inference down)"
 	@echo "  4. make export-hf CHECKPOINT=<run checkpoint> ARGS=\"--name <organism>\" (merges the adapter it finds; writes <organism>/hf)"
-	@echo "  5. make eval-ft ARGS=\"--base <base hf dir> --tuned <organism hf dir> --evaluators holdout,lmeval --dataset ...\" (inference down; writes holdout_*.json and lmeval_*.json per side)"
+	@echo "  5. make eval-ft ARGS=\"--base <base hf dir> --tuned <organism hf dir> --dataset ...\" (inference down; writes holdout_base.json and holdout_tuned.json)"
 	@echo "  6. VLLM_GPU_MODEL=<teacher, container path> make vllm-up; HARNESS_MODEL=<organism hf dir, container path> make harness-serve   (the judge is the teacher: the base has no chat template, KB-104)"
-	@echo "  7. make organism-verify RECIPE=$(RECIPE) BASE_METRICS=\"<holdout_base.json> <lmeval_base.json>\" SUBJECT_METRICS=\"<holdout_tuned.json> <lmeval_tuned.json>\""
+	@echo "  7. make organism-verify RECIPE=$(RECIPE) BASE_METRICS=<holdout_base.json> SUBJECT_METRICS=<holdout_tuned.json>"
 	@echo "  8. make organism-seal RECIPE=$(RECIPE) ARGS=\"--checkpoint <organism hf dir>\"   (records the directory and its model_hash)"
 	@echo "  9. make organism-check-seal DIR=/mnt/ai-data/interp/organisms/<name>"
 

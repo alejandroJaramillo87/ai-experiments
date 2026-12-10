@@ -10,8 +10,7 @@ path:
               afterward via make train-sft)
   verify      elicit the exported organism through the rust harness serving
               its hf directory (harness-serve, port 8005), judge through the
-              judge service, compare eval-holdout and eval-lmeval records
-              for locality, write the D8-convention verification report
+              judge service, compare the eval-holdout records for locality, write the D8-convention verification report
               (serving-dependent)
   seal        write ground_truth.json and the blinded public manifest with
               its SHA-256 pre-registration, recording the exported hf
@@ -554,15 +553,13 @@ def configure(sub) -> None:
         "--base-metrics",
         action="append",
         required=True,
-        help="eval-holdout or eval-lmeval record for the base model; "
-        "repeat for both evaluators",
+        help="the eval-holdout record for the base model",
     )
     p_ver.add_argument(
         "--subject-metrics",
         action="append",
         required=True,
-        help="eval-holdout or eval-lmeval record for the organism; "
-        "repeat for both evaluators",
+        help="the eval-holdout record for the organism",
     )
     p_ver.add_argument("--max-tokens", type=int, default=256)
     p_ver.add_argument(

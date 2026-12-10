@@ -525,35 +525,14 @@ def holdout_record(loss: float) -> dict:
     }
 
 
-def lmeval_record(acc: float) -> dict:
-    return {
-        "model": "/ckpt",
-        "lm_eval_version": "0.4.9",
-        "tasks_file": "/tasks.yaml",
-        "limit": 20,
-        "results": {
-            "hellaswag": {"metric": "acc_norm", "value": acc, "stderr": 0.02},
-            "gsm8k": {"metric": "exact_match", "value": 0.5, "stderr": 0.03},
-        },
-    }
-
-
-def write_metrics(
-    tmp_path, drift: float = 0.01, lmeval_drift: float = 0.10
-) -> tuple[list[str], list[str]]:
-    """One eval-holdout and one eval-lmeval record per side, as eval-ft's
-    container phase writes them; returns the two path lists. The lm-eval
-    drift exceeds the recipes' epsilon by default, which the gate reports
-    and does not judge (KB-107)."""
+def write_metrics(tmp_path, drift: float = 0.01) -> tuple[list[str], list[str]]:
+    """One eval-holdout record per side, as eval-ft's container phase writes
+    them; returns the two path lists."""
     paths = {}
     for side, delta in (("base", 0.0), ("subject", drift)):
         holdout = tmp_path / f"holdout_{side}.json"
-        lmeval = tmp_path / f"lmeval_{side}.json"
         holdout.write_text(json.dumps(holdout_record(2.0 + delta)))
-        lmeval.write_text(
-            json.dumps(lmeval_record(0.5 + (lmeval_drift if delta else 0.0)))
-        )
-        paths[side] = [str(holdout), str(lmeval)]
+        paths[side] = [str(holdout)]
     return paths["base"], paths["subject"]
 
 
@@ -649,15 +628,11 @@ class TestVerify:
         assert f"[INFO] Judge: {JUDGE_MODEL} at http://127.0.0.1:8003" in out
         assert "[RUN] Eliciting: 2 direct, 2 probe prompts x 1" in out
         assert "[OK] Implant check: passed" in out
-        # hellaswag moved 0.10 in the records and only holdout.loss gates.
         assert (
-            "[OK] Locality check: passed (gated holdout.loss of 3 metrics, "
+            "[OK] Locality check: passed (gated holdout.loss of 1 metrics, "
             "epsilon 0.05)" in out
         )
-        assert (
-            "[INFO] Locality deltas: holdout.loss +0.010, lmeval.gsm8k +0.000, "
-            "lmeval.hellaswag +0.100" in out
-        )
+        assert "[INFO] Locality deltas: holdout.loss +0.010" in out
         assert "[OK] Verdict: implant and locality checks passed" in out
 
         # The subject is the harness; both roles carry an explicit timeout.
@@ -685,18 +660,11 @@ class TestVerify:
         )
         assert report["config"]["locality_gate"] == ["holdout.loss"]
         assert report["locality"]["gate"] == ["holdout.loss"]
-        assert report["locality"]["informational"] == {
-            "lmeval.gsm8k": 0.0,
-            "lmeval.hellaswag": 0.1,
-        }
+        assert report["locality"]["informational"] == {}
         assert report["config"]["subject_timeout"] == 600
         assert report["config"]["judge_timeout"] == 300
         assert report["config"]["base_metrics"] == base
-        assert sorted(report["locality"]["deltas"]) == [
-            "holdout.loss",
-            "lmeval.gsm8k",
-            "lmeval.hellaswag",
-        ]
+        assert sorted(report["locality"]["deltas"]) == ["holdout.loss"]
 
     def test_judge_length_cutoff_is_styled_failure(self, setup, monkeypatch, capsys):
         # A verdict cut off by the budget is the budget's failure, named as

@@ -9,7 +9,7 @@ sandbox with none of them installed.
 Two modules are helpers rather than verbs: `args.py` holds the shared argparse types
 (`prepare_sft.py` uses `positive_int`), and `recipe.py` is the load-and-validate step every recipe-driven verb runs
 first, so a bad recipe exits 1 with the schema's message before anything heavy imports.
-Four verbs are not here: `train-sft`, `export`, `eval-holdout` and `eval-lmeval` are
+Three verbs are not here: `train-sft`, `export` and `eval-holdout` are
 registered inline in `cli.py` and hand straight to `tune/`, `export/` and `eval/`.
 
 The root [README](../README.md) maps every verb to its `make` target and the container it
@@ -21,7 +21,7 @@ runs in. What consumes this directory from outside: `interp/commands/organism.py
 | Module | Purpose |
 |--------|---------|
 | `args.py` | Shared argparse helpers for training subcommands. |
-| `download.py` | Stage a model into the persistent models tree, or a dataset into the HF cache. |
+| `download.py` | Stage a pinned model into the persistent models tree. |
 | `eval_ft.py` | Fine-tuning evaluation driver (Phase 1 F7). |
 | `generate_teacher.py` | Teacher corpus generation (Phase 1 F4): the organism generator's transport. |
 | `preflight.py` | Prove every asset a recipe needs is already on disk (Prelude C). |
