@@ -6,8 +6,7 @@ iterations, not a strawman), (c) steered service at one or more scales
 (default sweep {0.5, 1, 2}; oversteering shows up in the coherence arm by
 design). Per arm: LLM-as-judge behavior score on the target attribute (judged
 by a different local model than the subject, structured JSON verdicts),
-judge-scored fluency on neutral prompts, optional perplexity command output
-recorded verbatim, and per-request latency. Output is one JSON file following
+judge-scored fluency on neutral prompts, and per-request latency. Output is one JSON file following
 the benchmark-schema conventions, written to the run directory and summarized
 in the experiments log by the operator.
 
@@ -111,7 +110,6 @@ class ScorecardConfig:
     # verdict.
     judge_max_tokens: int = 512
     temperature: float = 0.0
-    perplexity_cmd: str | None = None  # recorded verbatim when set
     out_dir: str = "/mnt/ai-data/interp/vectors"
     # Registry key in common/serving.py, not the compose service name;
     # the two differ for the harness and the controller maps between them.
@@ -342,17 +340,6 @@ def judge_score(
     return {"score": float(score), "reason": str(verdict.get("reason", ""))}
 
 
-def run_perplexity(cmd: str) -> dict:
-    """Run the configured perplexity command, recording it verbatim."""
-    result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
-    return {
-        "command": cmd,
-        "returncode": result.returncode,
-        "stdout": result.stdout[-8192:],
-        "stderr": result.stderr[-8192:],
-    }
-
-
 def run_arm(
     name: str,
     cfg: ScorecardConfig,
@@ -408,7 +395,7 @@ def run_arm(
     def mean(values: list[float]) -> float:
         return round(sum(values) / len(values), 4) if values else 0.0
 
-    arm = {
+    return {
         "arm": name,
         "system_prompt": system,
         "records": records,
@@ -421,9 +408,6 @@ def run_arm(
             "neutral_count": len(coherence),
         },
     }
-    if cfg.perplexity_cmd:
-        arm["perplexity"] = run_perplexity(cfg.perplexity_cmd)
-    return arm
 
 
 def run_scorecard(

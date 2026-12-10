@@ -20,7 +20,6 @@ for each verb is its own `--help`, printed from the parser here.
 | `probe_capture.py` | Capture labeled activations for probe training (W2). |
 | `probe_eval.py` | Regenerate a probe's evaluation report with black-box baselines (W2). |
 | `probe_export.py` | Export a registered probe as the safetensors image the harness loads (W3). |
-| `probe_monitor.py` | Aggregate a window of served-request logs into a probe report (W4). |
 | `probe_train.py` | Train per-layer probes from a capture and register the best (W2). |
 | `runs.py` | List recent runs from the observability catalog (roadmap OBS-9). |
 | `smoke_test.py` | Interpretability workbench smoke test (interp Phase 0 I1). |

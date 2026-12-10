@@ -67,11 +67,6 @@ def configure(sub) -> None:
         help="inclusive 0-based block band the vector is applied in; "
         "one argument holding two numbers, as make steer-up LAYER_RANGE takes it",
     )
-    p.add_argument(
-        "--perplexity-cmd",
-        default=None,
-        help="optional command run per arm, recorded verbatim",
-    )
     p.set_defaults(func=cmd)
 
 
@@ -120,7 +115,6 @@ def cmd(args: argparse.Namespace) -> int:
         max_tokens=args.max_tokens,
         judge_max_tokens=args.judge_max_tokens,
         layer_range=layer_range,
-        perplexity_cmd=args.perplexity_cmd,
     )
     out.line("=== Steering scorecard ===")
     out.line()

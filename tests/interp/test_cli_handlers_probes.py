@@ -1,10 +1,10 @@
 """interp probe CLI handlers (interp/commands/probe_{capture,train,eval,
-export,monitor}.py) driven through build_parser() with real tmp-dir pipeline
+export}.py) driven through build_parser() with real tmp-dir pipeline
 execution. The only fakes sit at the torch/service seams: the bf16 hooked
 capture (capture_activations) and the subject/judge chat services
 (interp.steering.scorecard.chat). Contracts checked: exit codes 0/1, styled
 [OK]/[ERROR]/[WARN]/[INFO] lines, and concrete file side effects (shards,
-manifests, evaluation and monitor reports)."""
+manifests, evaluation reports)."""
 
 from __future__ import annotations
 
@@ -283,7 +283,7 @@ class TestProbeEval:
     def test_missing_capture_manifest_is_styled_failure(self, probe_dir, capsys):
         # Captures are a regenerable cache, so the capture manifest can be
         # gone by eval time; the handler must style the ManifestError like
-        # probe-train and probe-monitor do, not escape with a traceback
+        # probe-train does, not escape with a traceback
         with open(os.path.join(probe_dir, "manifest.json")) as f:
             capture_dir = json.load(f)["capture_dir"]
         os.remove(os.path.join(capture_dir, "manifest.json"))
@@ -376,74 +376,3 @@ def write_log_window(tmp_path) -> str:
         )
     (log_dir / f"{now.strftime('%Y-%m-%d')}.jsonl").write_text("\n".join(lines) + "\n")
     return str(log_dir)
-
-
-class TestProbeMonitor:
-    def test_aggregates_scores_and_writes_report(self, tmp_path, capsys):
-        log_dir = write_log_window(tmp_path)
-        monitor_root = str(tmp_path / "monitor")
-        assert (
-            run_cli(
-                [
-                    "probe-monitor",
-                    "--log-dir",
-                    log_dir,
-                    "--monitor-root",
-                    monitor_root,
-                ]
-            )
-            == 0
-        )
-        printed = capsys.readouterr().err
-        assert "[RUN] Monitor: window 7d" in printed
-        assert "[OK] Reported 12/12 records" in printed
-        assert "[OK] test-probe: mean " in printed
-        assert "over-threshold" in printed
-        run_dirs = os.listdir(monitor_root)
-        assert len(run_dirs) == 1
-        run_dir = os.path.join(monitor_root, run_dirs[0])
-        assert f"[OK] Report written: {run_dir}/report.json" in printed
-        with open(os.path.join(run_dir, "report.json")) as f:
-            report = json.load(f)
-        assert report["counts"]["reported"] == 12
-        assert report["scored"] == "in_band"
-        assert "test-probe" in report["probes"]
-        assert os.path.isfile(os.path.join(run_dir, "flagged.jsonl"))
-
-    def test_runs_while_inference_is_up(self, tmp_path, monkeypatch, capsys):
-        # The refusal this replaces existed because scoring meant replaying a
-        # model on the GPU that serving owned. Nothing here loads a model, so
-        # a healthy service is no longer a reason to refuse -- and monitoring
-        # traffic you cannot monitor while it is being served is not
-        # monitoring. The command makes no service call at all, so there is
-        # no health client to fake: it must succeed with nothing stubbed.
-        log_dir = write_log_window(tmp_path)
-        assert (
-            run_cli(
-                [
-                    "probe-monitor",
-                    "--log-dir",
-                    log_dir,
-                    "--monitor-root",
-                    str(tmp_path / "monitor"),
-                ]
-            )
-            == 0
-        )
-
-    def test_an_empty_window_is_a_failure_naming_the_directory(self, tmp_path, capsys):
-        empty = tmp_path / "logs"
-        empty.mkdir()
-        assert (
-            run_cli(
-                [
-                    "probe-monitor",
-                    "--log-dir",
-                    str(empty),
-                    "--monitor-root",
-                    str(tmp_path / "monitor"),
-                ]
-            )
-            == 1
-        )
-        assert "[ERROR] Monitor failed: no scored records" in capsys.readouterr().err

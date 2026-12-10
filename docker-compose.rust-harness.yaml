@@ -114,9 +114,9 @@ services:
       - /mnt/ai-data/models/:/app/models:ro
       - /mnt/ai-data/interp/vectors:/app/vectors:ro
       - /mnt/ai-data/interp/probes:/app/probes:ro
-      # Written, not read: one JSONL record per completed request, which is
-      # what `make probe-monitor` aggregates. The retired request-logging
-      # proxy mounted the same tree for the same reason.
+      # Written, not read: one JSONL record per completed request. Nothing
+      # in this repository reads the log; the probe monitor that aggregated
+      # it was removed.
       - /mnt/ai-data/interp/logs:/app/interp-logs:rw
       - ./sessions/rust-harness:/work
     # start_period covers loading the checkpoint from disk, which dominates

@@ -1650,6 +1650,30 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing; thinking_markers stays",
         "only the lm-eval record read it, to note the mode a benchmark ran in",
     ),
+    # The probe monitor and the scorecard's perplexity hook left on 2026-12-10.
+    # The monitor aggregated the harness's request log into a report nobody
+    # read; the hook ran a command the repository never shipped. The make
+    # target's name is not listed: entry ids and ledger rows spell it.
+    "interp/probes/monitor.py": (
+        "nothing",
+        "the probe monitor was removed; the harness still writes its request log",
+    ),
+    "interp/commands/probe_monitor.py": (
+        "nothing",
+        "the probe monitor was removed with its verb",
+    ),
+    "tests/interp/test_monitor.py": (
+        "nothing",
+        "the probe monitor was removed",
+    ),
+    "--perplexity-cmd": (
+        "nothing",
+        "the scorecard's perplexity hook was removed: no command was ever shipped for it",
+    ),
+    "run_perplexity": (
+        "nothing",
+        "the scorecard's perplexity hook was removed",
+    ),
     "agent-sandbox.md": (
         "nothing",
         "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",

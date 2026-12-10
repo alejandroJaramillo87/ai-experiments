@@ -10,7 +10,7 @@
  *
  * The fixture model's weights are random, so nothing here says a score is
  * correct. What it says is that every completed request produced one record,
- * that the record carries the fields interp/probes/monitor.py reads, and that
+ * that the record carries the documented fields, and that
  * consecutive requests are attributable — the tap reports absolute cache
  * positions, so a per-request drain that lost the base would report positions
  * belonging to whatever ran before.

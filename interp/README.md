@@ -1,6 +1,6 @@
 # interp
 
-The interpretability tier: linear probes (capture, train, evaluate, export, monitor),
+The interpretability tier: linear probes (capture, train, evaluate, export),
 steering-vector extraction and steered serving, and model organism generation, verification
 and sealing.
 Invoked as `python -m interp <verb>`: the GPU verbs run as one command in the workbench
@@ -14,7 +14,7 @@ container, and the verbs that load no model run on the host.
 |-----------|-------|
 | [commands/](commands/README.md) | One module per verb of `python -m interp`. |
 | [organisms/](organisms/README.md) | Model organisms (P4-D1): a corpus generated from a sealed ground truth, a fine-tune on it through the training tier, and a verification that the implanted behavior is present and local. |
-| [probes/](probes/README.md) | Linear probes (W2 to W4): capture labeled activations to a shard directory, train a per-layer logistic regression on them, evaluate it against mandatory black-box baselines, export the winner for the Rust harness, and aggregate the scores the serving process takes in-band. |
+| [probes/](probes/README.md) | Linear probes (W2): capture labeled activations to a shard directory, train a per-layer logistic regression on them, evaluate it against mandatory black-box baselines, and export the winner for the Rust harness. |
 | [steering/](steering/README.md) | Control-vector steering (W1): extract a direction from a labeled capture, export it as the safetensors image the Rust harness applies inside its forward pass, wire the harness to serve with it, and score the three arms (unsteered, tuned system prompt, steered) with an LLM judge on `vllm-gpu`. |
 
 <!-- inventory:dirs:end -->
@@ -43,7 +43,6 @@ from these parsers, so a new verb is documented by being registered.
 | `probe-train` | `commands/probe_train.py` | `make probe-train` |
 | `probe-eval` | `commands/probe_eval.py` | `make probe-eval` |
 | `probe-export` | `commands/probe_export.py` | `make probe-export` |
-| `probe-monitor` | `commands/probe_monitor.py` | `make probe-monitor` |
 | `steer-extract` | `commands/steer_extract.py` | `make steer-extract` |
 | `steer-scorecard` | `commands/steer_scorecard.py` | `make steer-scorecard` |
 | `smoke` | `commands/smoke_test.py` | `make interp-smoke` |
@@ -51,7 +50,7 @@ from these parsers, so a new verb is documented by being registered.
 
 The GPU verbs run `scripts/interp/preflight.sh` first through their make targets
 (`probe-capture`, `steer-extract`, and the container target `interp-shell`), which refuses while `vllm-gpu`, the only GPU inference service, is
-running. `probe-export`, `probe-eval` and `probe-monitor` load no model and run beside
+running. `probe-export` and `probe-eval` load no model and run beside
 inference.
 
 ## Relationship to the rest of the tree
