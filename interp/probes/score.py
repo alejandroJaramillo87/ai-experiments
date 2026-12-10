@@ -1,6 +1,6 @@
 """Probe scoring (W2 decision 5): one importable code path.
 
-Both the evaluation report and the W4 monitor call these functions. Scoring
+The evaluation report calls these functions. Scoring
 takes activations directly, or a model + texts and does its own single-pass
 capture through the same capture path used at training time — the parity
 between those two routes is unit-tested.
@@ -32,7 +32,7 @@ def score_texts(
     """Score texts with every probe via one shared capture pass.
 
     capture_fn(texts, layers) -> ({layer: acts}, tokenizer_fingerprint) is
-    injectable for tests and for the monitor's replay; the default is the real
+    injectable for tests; the default is the real
     bf16 hooked capture.
     """
     layers = sorted({p.layer for p in probes})

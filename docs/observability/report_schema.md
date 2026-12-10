@@ -40,7 +40,6 @@ raises `ReportSchemaError` listing every header violation;
 |---------|---------------|--------|
 | `interp/organisms/verify.py` | `report: organism-verification` | organism verification |
 | `interp/probes/evaluate.py` | `kind: probe_evaluation` | W2 probe evaluation |
-| `interp/probes/monitor.py` | `kind: probe_monitor` | W4 monitor snapshot |
 | `interp/steering/scorecard.py` | `kind: steering_scorecard` | W1 steering scorecard |
 
 The conformance unit tests (`tests/interp/test_report_envelope.py`,

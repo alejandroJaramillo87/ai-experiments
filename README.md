@@ -61,7 +61,7 @@ entry points and its traps.
 | [common/](common/README.md) | The shared substrate under the Python tiers: styled CLI output, file hashing and atomic JSON writes, git provenance, the report envelope, serving helpers, and the observability package that records what every command did. |
 | [docker/](docker/README.md) | Build contexts and entrypoints, one directory per service. |
 | [docs/](docs/README.md) | The knowledge base for changing this repository, organized with agents as its first readers: every topic has one directory that owns it, that directory's README indexes its pages, and the tables that list directories or pages are rendered from the tree so they cannot drift. |
-| [interp/](interp/README.md) | The interpretability tier: linear probes (capture, train, evaluate, export, monitor), steering-vector extraction and steered serving, and model organism generation, verification and sealing. |
+| [interp/](interp/README.md) | The interpretability tier: linear probes (capture, train, evaluate, export), steering-vector extraction and steered serving, and model organism generation, verification and sealing. |
 | [make/](make/README.md) | The Makefile fragments, one per subject, that the root `Makefile` includes. |
 | [rust-harness/](rust-harness/README.md) | The Rust workspace: a single binary that answers a prompt, holds a chat or serves an OpenAI-shaped endpoint, with the Gemma 4 inference runtime linked in as a library crate, and the correctness ladder that holds that runtime to `transformers`. |
 | [schemas/](schemas/README.md) | The contracts the Rust harness (`/rust-harness/`) and the Python tiers (`/interp/`, `/common/`, `/training/`) agree on, one JSON file each, with the tests that enforce it named inside. |

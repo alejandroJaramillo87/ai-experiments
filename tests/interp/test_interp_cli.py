@@ -16,7 +16,6 @@ from interp.commands import (
     probe_capture,
     probe_eval,
     probe_export,
-    probe_monitor,
     probe_train,
     smoke_test,
     steer_extract,
@@ -57,10 +56,6 @@ CASES = [
     (["probe-train", "--capture", "c", "--name", "n"], probe_train.cmd),
     (["probe-eval", "--probe", "p", "--label-name", "l"], probe_eval.cmd),
     (["probe-export", "--probe", "p"], probe_export.cmd),
-    (
-        ["probe-monitor", "--probes", "a,b"],
-        probe_monitor.cmd,
-    ),
     (["steer-extract", "--capture", "c", "--out", "o"], steer_extract.cmd),
     (["steer-scorecard", "--vector", "v", "--attribute", "a"], steer_scorecard.cmd),
     (["smoke"], smoke_test.cmd),

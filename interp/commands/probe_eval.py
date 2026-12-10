@@ -72,7 +72,7 @@ def cmd(args: argparse.Namespace) -> int:
         # ServingError: the generate/judge transports talk to live services
         # and a down endpoint must be a styled failure, not a raw traceback.
         # ManifestError: a missing or corrupt capture manifest, same contract
-        # as probe-train and probe-monitor.
+        # as probe-train.
         out.error(f"Evaluation failed: {exc}")
         return 1
 

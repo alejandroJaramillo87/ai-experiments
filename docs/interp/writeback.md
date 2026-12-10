@@ -1,8 +1,8 @@
 # Write-back path runbook
 
 Operating guide for the interpretability write-back path (interp Phase 3, deliverables
-W1-W4): control-vector steering deployed into the rust harness serving endpoint, a probe toolkit with
-mandatory black-box baselines, a served-request log, and the probe monitor. Weights
+W1-W3): control-vector steering deployed into the rust harness serving endpoint, a probe toolkit with
+mandatory black-box baselines, and a served-request log. Weights
 are never modified; every intervention acts on activations only. Code lives in `interp/`
 (packages, invoked as `python -m interp <subcommand>` via `interp/commands/`);
 `scripts/interp/` holds the host-side helpers (the GPU preflight and the refusal-rate
@@ -21,9 +21,8 @@ that answered. See [rust-harness-interp.md](rust-harness-interp.md).
 2. [W1: steering deployment](#w1-steering-deployment)
 3. [W2: probe toolkit](#w2-probe-toolkit)
 4. [W3: served-request log](#w3-served-request-log)
-5. [W4: probe monitor](#w4-probe-monitor)
-6. [Concurrency](#concurrency)
-7. [Host-side acceptance checks](#host-side-acceptance-checks)
+5. [Concurrency](#concurrency)
+6. [Host-side acceptance checks](#host-side-acceptance-checks)
 
 <!-- toc:end -->
 
@@ -33,20 +32,17 @@ that answered. See [rust-harness-interp.md](rust-harness-interp.md).
 |------|----------|
 | `interp/steering/` | extraction, safetensors export, service wiring, scorecard |
 | `interp/steering/prompts/` | fixed prompt sets in git (pairs, behavior, neutral, tuned system prompt) |
-| `interp/probes/` | capture, training, registry, scoring, evaluation, monitor |
+| `interp/probes/` | capture, training, registry, scoring, evaluation |
 | `/mnt/ai-data/interp/vectors/<name>/` | `vector.safetensors` + `manifest.json` + scorecard runs |
 | `/mnt/ai-data/interp/activations/<name>/` | capture shards (regenerable cache) |
 | `/mnt/ai-data/interp/probes/<name>/` | `probe.npz` + `manifest.json` + `evaluation.json` |
 | `rust-harness/harness/src/interplog.rs` | the served-request log writer |
-| `/mnt/ai-data/interp/logs/<service>/` | `YYYY-MM-DD.jsonl` request records (30-day retention) |
-| `/mnt/ai-data/interp/monitor/<run>/` | `report.json` + `flagged.jsonl` |
+| `/mnt/ai-data/interp/logs/<service>/` | `YYYY-MM-DD.jsonl` request records (nothing prunes them) |
 
 Every artifact directory carries a `manifest.json` (model hash, dataset hashes, git SHA,
 artifact xxhash). Downstream tools refuse artifacts whose hashes do not match: the serving
 entrypoint refuses a missing vector file, `make steer-scorecard` refuses a tampered vector, and the
-harness refuses a probe or a vector fitted on weights other than the ones it serves. The
-monitor performs no such check of its own: it reports scores the serving process took, and
-that process refused the mismatch before any score existed.
+harness refuses a probe or a vector fitted on weights other than the ones it serves.
 
 ## W1: steering deployment
 
@@ -87,8 +83,6 @@ request vLLM reads; the verdict schema rides along as a record of what was asked
 the range check in `judge_score` (`interp/steering/scorecard.py`) is what holds the
 score to an integer 0 to 10. `--judge-max-tokens` (512) bounds the verdict itself; a
 verdict the budget cuts off is reported by name rather than as an unparseable reply.
-`--perplexity-cmd` runs a command per arm and records its output verbatim; the
-repository ships no command for it.
 
 The serving entrypoint adds `--control-vector` / `--control-vector-scale` /
 `--control-vector-layer-range` only when `CONTROL_VECTOR` is set; with it unset the harness
@@ -132,8 +126,7 @@ value; a repo id leaves the `unknown` sentinel, and the harness answers the sent
 skipping the identity check rather than failing it -- so the probe loads into any model of
 the right width, unchecked. The command prints which of the two it recorded. `probe-eval` is
 serving-dependent and always includes the black-box baselines (LLM-as-judge plus
-bag-of-words on the model output); a probe that cannot beat them is marked not deployable
-and the monitor should not run it.
+bag-of-words on the model output); a probe that cannot beat them is marked not deployable.
 
 `probe-export` is the step between the registry and the serving process. Training leaves
 `probe.npz`, which only Python reads; the harness reader takes a safetensors image plus a
@@ -158,15 +151,16 @@ The harness writes it. One JSONL record per completed `/v1/chat/completions`
 under `/mnt/ai-data/interp/logs/<service>/YYYY-MM-DD.jsonl`, carrying the
 messages, the response text, token counts, latency, status, and the probe
 scores taken while answering. A
-failed generation records a partial record with `error` set. Retention is 30
-days, enforced by the monitor preamble.
+failed generation records a partial record with `error` set. Nothing reads
+the log and nothing prunes it: the probe monitor that aggregated it, and
+deleted files older than 30 days as it ran, was removed.
 
 The record, as `RequestRecord` in `rust-harness/harness/src/interplog.rs`
 defines it and `record_request` in `rust-harness/harness/src/server.rs` fills it:
 
 | Field | Contents |
 |-------|----------|
-| `timestamp` | UTC time the record was written, `YYYY-MM-DDTHH:MM:SS.mmmZ`; the pattern `interp/probes/monitor.py` parses with a strict `strptime` |
+| `timestamp` | UTC time the record was written, `YYYY-MM-DDTHH:MM:SS.mmmZ` |
 | `target_service` | `harness`, also the directory name under the log root |
 | `model` | the `--model` path as given |
 | `messages` | the request's messages |
@@ -189,7 +183,7 @@ held, so everything in it belongs to that request:
 | `name`, `layer`, `site`, `threshold` | the loaded probe's identity and decision threshold |
 | `scored` | positions of the probe's layer scored during the request |
 | `position_first` | lowest position the tap reported; null when nothing was scored |
-| `max_score` | highest score over every scored position; null when nothing was scored. The per-request statistic the monitor's distribution is built from |
+| `max_score` | highest score over every scored position; null when nothing was scored. |
 | `flags` | one `{position, score}` per position scored strictly above `threshold` |
 
 Positions are absolute positions in the session's KV cache, not offsets into
@@ -199,11 +193,7 @@ killed server keeps every record it wrote.
 
 The file name is the UTC date at write time. Each append compares the current
 UTC day with the open file's, so a server running past midnight UTC starts the
-next day's file on its first request after midnight. Retention keys off that
-filename date, not file modification time or record timestamps: `probe-monitor`
-reads its window first, then deletes every `YYYY-MM-DD.jsonl` in `--log-dir`
-whose date is earlier than the UTC date 30 days ago (`enforce_retention`,
-`RETENTION_DAYS` in `interp/probes/monitor.py`).
+next day's file on its first request after midnight.
 
 Two environment variables control it, both empty by default so a served run
 observes nothing unless interp asks:
@@ -221,51 +211,12 @@ entrypoint warns about it: serving has no end of run at which to report.
 Records are written under the answering service's own directory, so traffic
 from different endpoints never shares one.
 
-## W4: probe monitor
-
-```bash
-make probe-monitor ARGS="--window 7d"
-make probe-monitor ARGS="--window 7d --probes refusal-v1 \
-    --log-dir /mnt/ai-data/interp/logs/harness"
-```
-
-An aggregator over the log, not a replay and not a daemon. It reads the score
-each record carries, groups by probe, and writes per-probe distributions,
-deltas versus the previous run over the same probe set, and skip counts;
-over-threshold records land in `flagged.jsonl` beside the report.
-
-It loads no model and takes no `--model`. It therefore needs no GPU and runs
-while inference is up. `--probes` is a filter with a default of every probe in
-the window, not a required list.
-
-The per-request statistic is the maximum score over the request's scored
-positions. One number per request, which is the granularity the report has
-always used; the records also carry each over-threshold position, so a reader
-who wants to see where in a reply the probe fired has that without a second
-pass.
-
-Two things the report does that follow from scores being taken in-band:
-
-- It records **how** the scores were obtained, in a `scored` field, and will
-  not compute a drift delta against a report obtained another way. Subtracting
-  a replayed mean from an in-band one would present a change of method as
-  drift in the model.
-- It reports a **mid-window threshold disagreement** rather than averaging it
-  away. Re-exporting a probe while the service runs changes the threshold later
-  records were scored against; the report takes the maximum and lists what it
-  saw.
-
-The report carries no fidelity note: the scores come from the weights that
-produced the text, so there is no second model whose distance from the serving
-one needs stating.
-
 ## Concurrency
 
 | Work | Shape | Requires |
 |------|-------|----------|
 | steer-extract, probe-capture | batch GPU | inference down (preflight enforced) |
 | steer-scorecard, probe-eval | serving-dependent | subject and judge services up |
-| probe-monitor | file aggregation | nothing; it reads a log and loads no model |
 | harness-serve | serving | CPU and ~14 GiB RAM; one generation at a time |
 
 ## Host-side acceptance checks
@@ -294,9 +245,6 @@ tail -1 /mnt/ai-data/interp/logs/harness/$(date -u +%F).jsonl | python3 -m json.
 # The record must be on disk before the process ends, not flushed at shutdown
 docker kill rust-harness-serve
 wc -l /mnt/ai-data/interp/logs/harness/$(date -u +%F).jsonl
-
-# The monitor aggregates without a model, and without stopping inference
-make probe-monitor ARGS="--window 1d --log-dir /mnt/ai-data/interp/logs/harness"
 
 # Serving unchanged by any of the above: the harness is still up, unsteered
 curl -sf 127.0.0.1:8005/v1/health

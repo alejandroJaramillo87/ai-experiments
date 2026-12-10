@@ -3,7 +3,7 @@
 .PHONY: interp-build interp-dirs
 .PHONY: interp-runs interp-shell interp-smoke
 .PHONY: organism organism-check-seal organism-generate organism-seal organism-verify
-.PHONY: probe-capture probe-eval probe-export probe-monitor probe-train
+.PHONY: probe-capture probe-eval probe-export probe-train
 .PHONY: steer-down
 .PHONY: steer-extract steer-scorecard steer-up
 
@@ -30,10 +30,10 @@ interp-dirs: ## Create the /mnt/ai-data/interp storage tree on the host
 	mkdir -p /mnt/ai-data/interp/activations \
 	         /mnt/ai-data/interp/probes /mnt/ai-data/interp/vectors \
 	         /mnt/ai-data/interp/hf-cache /mnt/ai-data/interp/logs \
-	         /mnt/ai-data/interp/monitor /mnt/ai-data/interp/organisms
+	         /mnt/ai-data/interp/organisms
 	@echo "$(GREEN)Interp storage tree ready under /mnt/ai-data/interp$(RESET)"
 
-##@ Interpretability write-back (interp Phase 3 W1-W4)
+##@ Interpretability write-back (interp Phase 3 W1-W3)
 
 # Steered service and the host->container mapping of the vectors mount.
 # Mirrors interp/steering/wiring.py steering_env/container_vector_path:
@@ -82,12 +82,6 @@ probe-export: ## Export a registered probe as the safetensors image harness-serv
 
 probe-eval: ## Regenerate a probe evaluation report with black-box baselines (serving-dependent; ARGS="--probe ... --label-name ...")
 	$(RUN_PY) python -m interp probe-eval $(ARGS)
-
-# No preflight, and no --model: the scores are already in the log, taken by
-# the process that served each request. Nothing here loads a model, so this
-# runs while inference is up.
-probe-monitor: ## Aggregate a served-request log window into a probe report (ARGS="--window 7d [--probes ...] [--log-dir ...]")
-	docker compose -f $(INTERP_COMPOSE) run --rm interp python -m interp probe-monitor $(ARGS)
 
 ##@ Interpretability organisms (interp Phase 4 P4-D1 - host-run; generation and verification are serving-dependent)
 

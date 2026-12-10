@@ -1,7 +1,7 @@
 """Probe registry (W2 decision 4): list, load, and validate probe artifacts.
 
-The registry is the durable half of the toolkit. Every consumer — the
-evaluation report, the W4 monitor — loads probes through here, and the load
+The registry is the durable half of the toolkit. Every consumer, the
+evaluation report and the export among them, loads probes through here, and the load
 path refuses a probe whose model hash does not match the model it will score.
 """
 

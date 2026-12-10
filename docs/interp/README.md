@@ -15,7 +15,7 @@ and the verification records live in
 |----------|--------|
 | [gemma-4-interp.md](gemma-4-interp.md) | What the interp tier requires to capture activations, train probes, and export steering vectors against a Gemma 4 checkpoint. |
 | [rust-harness-interp.md](rust-harness-interp.md) | Design for running the write-back interpretability path (steering, probes, monitoring) in-band on the `rust-harness` runtime. |
-| [writeback.md](writeback.md) | Operating guide for the interpretability write-back path (interp Phase 3, deliverables W1-W4): control-vector steering deployed into the rust harness serving endpoint, a probe toolkit with mandatory black-box baselines, a served-request log, and the probe monitor. |
+| [writeback.md](writeback.md) | Operating guide for the interpretability write-back path (interp Phase 3, deliverables W1-W3): control-vector steering deployed into the rust harness serving endpoint, a probe toolkit with mandatory black-box baselines, and a served-request log. |
 
 <!-- inventory:pages:end -->
 

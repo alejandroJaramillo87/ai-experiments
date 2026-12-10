@@ -1,14 +1,12 @@
 """Tail-branch tests for the interp modules' remaining uncovered paths:
 organism generation internals (template loading edges, prompt writing,
-teacher-reply parsing, corpus-blinding refusals), scorecard perplexity
-recording and default-controller orchestration, and the monitor's service
-polling and log-window edges. Everything runs CPU-only: teacher, judge,
+teacher-reply parsing, corpus-blinding refusals) and the scorecard's
+default-controller orchestration. Everything runs CPU-only: teacher, judge,
 subject, and healthchecks are injected callables or monkeypatched module
 attributes; the make controller is a stub shell script."""
 
 from __future__ import annotations
 
-import datetime
 import json
 import os
 
@@ -16,12 +14,9 @@ import numpy as np
 import pytest
 
 from interp.organisms import generate as gen
-from interp.probes import monitor as mon
 from interp.steering import scorecard as sc
 from interp.steering.export import export_control_vector
 from interp.steering.extract import DirectionSet
-
-UTC = datetime.UTC
 
 
 class TestLoadTemplates:
@@ -262,13 +257,6 @@ class TestScorecardSeams:
         assert seen["url"] == "http://host:8002/v1/chat/completions"
         assert seen["timeout"] == 300.0
 
-    def test_run_perplexity_records_verbatim(self):
-        result = sc.run_perplexity("echo out-detail; echo err-detail >&2; exit 3")
-        assert result["command"].startswith("echo out-detail")
-        assert result["returncode"] == 3
-        assert result["stdout"] == "out-detail\n"
-        assert result["stderr"] == "err-detail\n"
-
     def test_failing_make_surfaces_output(self, tmp_path):
         make = _make_stub(tmp_path, "echo out-detail\necho err-detail >&2\nexit 1")
         controller = sc.MakeServiceController(str(make), "/v", health_wait=lambda: None)
@@ -294,7 +282,7 @@ class TestScorecardDefaultController:
         )
         return str(behavior), str(neutral), str(system)
 
-    def test_perplexity_printer_and_make_wiring(self, tmp_path):
+    def test_printer_and_make_wiring(self, tmp_path):
         make_log = tmp_path / "make.log"
         make = _make_stub(tmp_path, f'echo "$@" >> "{make_log}"')
         behavior, neutral, system = self._prompt_files(tmp_path)
@@ -305,7 +293,6 @@ class TestScorecardDefaultController:
             neutral_prompts=neutral,
             system_prompt_file=system,
             scales=(2.0,),
-            perplexity_cmd="echo perplexity-marker",
             make=str(make),
         )
         fake_post, calls = make_fake_post()
@@ -325,10 +312,6 @@ class TestScorecardDefaultController:
             "system_prompt",
             "steered@2",
         ]
-        for arm in result["arms"]:
-            assert arm["perplexity"]["command"] == "echo perplexity-marker"
-            assert arm["perplexity"]["returncode"] == 0
-            assert arm["perplexity"]["stdout"] == "perplexity-marker\n"
         assert "Arm: unsteered baseline" in printer.messages
         assert "Arm: steered scale=2" in printer.messages
 
@@ -355,96 +338,4 @@ class TestScorecardDefaultController:
         with open(result["out_path"], encoding="utf-8") as f:
             body = json.load(f)
         assert body["config"]["system_prompt_iterations"] == ["v1", "v2", "v3"]
-        assert body["arms"][0]["perplexity"]["stdout"] == "perplexity-marker\n"
         assert body["arms"][0]["summary"]["behavior_score_mean"] == 7.0
-
-
-class TestMonitorWindowEdges:
-    SINCE = datetime.datetime(2026, 7, 7, tzinfo=UTC)
-    UNTIL = datetime.datetime(2026, 7, 14, tzinfo=UTC)
-
-    def test_retention_missing_dir_is_noop(self, tmp_path):
-        missing = tmp_path / "absent-logs"
-        assert mon.enforce_retention(str(missing)) == []
-        assert not missing.exists()
-
-    def test_read_window_missing_dir_is_empty(self, tmp_path):
-        records, skipped = mon.read_log_window(
-            str(tmp_path / "absent-logs"), self.SINCE, self.UNTIL
-        )
-        assert records == []
-        assert all(count == 0 for count in skipped.values())
-
-    def test_read_window_skips_non_jsonl_blank_and_out_of_window(self, tmp_path):
-        log_dir = tmp_path / "logs"
-        log_dir.mkdir()
-        scored = {
-            "name": "p",
-            "layer": 0,
-            "site": "layer_output",
-            "threshold": 0.5,
-            "scored": 1,
-            "position_first": 0,
-            "max_score": 0.9,
-            "flags": [],
-        }
-        in_window = {
-            "timestamp": "2026-07-13T10:00:00.000000Z",
-            "prompt": "p",
-            "response_text": "r",
-            "probe": scored,
-        }
-        out_of_window = {
-            "timestamp": "2026-06-01T10:00:00.000000Z",
-            "prompt": "old",
-            "probe": scored,
-        }
-        # a valid record in a non-.jsonl file must be ignored entirely
-        (log_dir / "README.txt").write_text(json.dumps(in_window) + "\n")
-        (log_dir / "2026-07-13.jsonl").write_text(
-            "\n" + json.dumps(in_window) + "\n\n" + json.dumps(out_of_window) + "\n"
-        )
-        records, skipped = mon.read_log_window(str(log_dir), self.SINCE, self.UNTIL)
-        assert len(records) == 1
-        assert records[0]["_text"] == "p\nr"
-        assert len(records[0]["_id"]) == 16
-        assert skipped == {
-            "malformed_json": 0,
-            "no_timestamp": 0,
-            "out_of_window": 1,
-            "no_text": 0,
-            "no_scores": 0,
-        }
-
-
-class TestPreviousReport:
-    def test_missing_monitor_dir_is_none(self, tmp_path):
-        assert mon.previous_report(str(tmp_path / "absent"), ["p"]) is None
-
-    def test_corrupt_report_skipped_not_fatal(self, tmp_path):
-        monitor_dir = tmp_path / "monitor"
-        newest = monitor_dir / "2026-07-14T120000Z"
-        older = monitor_dir / "2026-07-01T120000Z"
-        newest.mkdir(parents=True)
-        older.mkdir(parents=True)
-        (newest / "report.json").write_text("{corrupt")
-        (older / "report.json").write_text(
-            json.dumps(
-                {
-                    "run": "2026-07-01T120000Z",
-                    "scored": "in_band",
-                    "probes": {"p": {"mean": 0.5}},
-                }
-            )
-        )
-        report = mon.previous_report(str(monitor_dir), ["p"])
-        assert report["run"] == "2026-07-01T120000Z"
-
-
-class TestRunMonitorEdges:
-    def test_a_window_with_no_scored_records_is_refused(self, tmp_path):
-        with pytest.raises(mon.MonitorError, match="no scored records"):
-            mon.run_monitor(
-                str(tmp_path / "logs"),
-                monitor_root=str(tmp_path / "monitor"),
-            )

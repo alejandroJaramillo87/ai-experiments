@@ -1,10 +1,9 @@
 # interp/probes
 
-Linear probes (W2 to W4): capture labeled activations to a shard directory, train a
+Linear probes (W2): capture labeled activations to a shard directory, train a
 per-layer logistic regression on them, evaluate it against mandatory black-box baselines,
-export the winner for the Rust harness, and aggregate the scores the serving process
-takes in-band. `score.py` is the one code path every scorer goes through, so training,
-evaluation and the monitor cannot disagree about a score.
+and export the winner for the Rust harness. `score.py` is the one code path every scorer
+goes through, so training and evaluation cannot disagree about a score.
 
 `capture.py` defines the capture directory (`manifest.json`, `examples.jsonl`,
 `shard_NNNNN.npz`) that `rust-harness/runtime/src/bin/activation-capture.rs` also writes;
@@ -24,7 +23,6 @@ activations.
 | `capture.py` | Activation capture (W2 decision 1): a workbench batch job. |
 | `evaluate.py` | Probe evaluation report with mandatory black-box baselines (W2 decision 3). |
 | `export.py` | Probe export for the rust harness in-band monitor. |
-| `monitor.py` | Probe monitor (W4): aggregate the scores the serving process already took. |
 | `registry.py` | Probe registry (W2 decision 4): list, load, and validate probe artifacts. |
 | `score.py` | Probe scoring (W2 decision 5): one importable code path. |
 | `train.py` | Probe training (W2 decision 2): per-layer logistic regression. |
@@ -34,6 +32,6 @@ activations.
 
 ## Where the real docs live
 
-- [../../docs/interp/writeback.md](../../docs/interp/writeback.md) — the probe loop in use, capture to monitor
+- [../../docs/interp/writeback.md](../../docs/interp/writeback.md) — the probe loop in use, capture to export
 - [../../schemas/README.md](../../schemas/README.md) — `activation_capture.manifest.json` and `probe_artifact.json`
 - [../../schemas/probe_artifact.json](../../schemas/probe_artifact.json) — the artifact format contract

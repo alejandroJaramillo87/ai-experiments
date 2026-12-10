@@ -130,10 +130,9 @@ pub struct ProbeRecord {
 }
 
 /// One completed request. The field names through `error` are the ones
-/// interp/probes/monitor.py has always read, so the monitor's window
-/// reconstruction, retention and skip accounting are unchanged by the move
-/// off the proxy; `probe` is the new field, and the reason the replay stage
-/// is no longer needed.
+/// the retired request-logging proxy wrote; `probe` carries the scores taken
+/// in-band. The Python probe monitor that read these records was removed, so
+/// nothing in the repository consumes the log.
 #[derive(Serialize)]
 pub struct RequestRecord {
     pub timestamp: String,
@@ -234,8 +233,8 @@ fn utc_day(t: SystemTime) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// `%Y-%m-%dT%H:%M:%S.%fZ`, which is the pattern
-/// interp/probes/monitor.py `read_log_window` pins with a strict `strptime`.
+/// `%Y-%m-%dT%H:%M:%S.%fZ`, the pattern the removed Python probe monitor
+/// parsed with a strict `strptime`; kept so existing logs stay uniform.
 ///
 /// Deliberately not obs.rs's `format_ts`: that one ends `+00:00`, because the
 /// obs readers pin an explicit offset, and this one must end `Z`. Two readers,

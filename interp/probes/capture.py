@@ -153,8 +153,8 @@ def capture_activations(
     """Single-pass bf16 capture through forward hooks on the decoder blocks.
 
     Returns ({layer: float32 array of shape (n, d_model)}, tokenizer
-    fingerprint). This is the one real capture path; score.py and monitor.py
-    call it (or an injected stand-in) for their own single-pass captures.
+    fingerprint). This is the one real capture path; score.py calls it (or
+    an injected stand-in) for its own single-pass capture.
 
     The model loads through AutoModelForCausalLM for flat and composite
     checkpoints alike; families.family_from_config reads

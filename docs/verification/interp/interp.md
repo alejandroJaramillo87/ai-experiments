@@ -2,21 +2,20 @@
 
 **Operational runbook. Executed against the workstation, not read for understanding: the operator's pasted output is the evidence. Keep the commands runnable, and the paths accurate — both documentation gates check this directory, so a stale reference here fails the gate.**
 
-**Entries: 6 verified, 1 blocked, 8 pending, of 15.**
+**Entries: 5 verified, 1 blocked, 8 pending, of 14.**
 
 Host verification of the interpretability tier, entry by entry: the workbench, the
 organisms, probes, the served-request log and steering on the rust harness.
 
-The 15 entries are the headings below. An entry id is a name, not a
+The 14 entries are the headings below. An entry id is a name, not a
 position: assigned once, kept when the title changes, never reused; the Table
 of Contents is the execution order, and `scripts/docs/check_runbook_ids.py`
 holds the sections to it.
 The sections are in the order the tier runs: the
 workbench (I.workbench-smoke, I.workbench-build, I.run-browser, I.storage-tree, I.traced-dispatch, I.gpu-preflight), organisms (I.organisms),
 probes and the served
-log (I.probe-loop, I.probe-unchecked-load, I.probe-export-contract, I.served-request-log, I.probe-monitor), and steering (I.control-vector, I.steered-scorecard, I.steer-up-down).
-I.served-request-log
-precedes I.probe-monitor because the monitor reads the served-request log. I.organisms is
+log (I.probe-loop, I.probe-unchecked-load, I.probe-export-contract, I.served-request-log), and steering (I.control-vector, I.steered-scorecard, I.steer-up-down).
+I.organisms is
 superseded on 2026-09-18 by FT.organisms in
 [training/fine-tuning-loop.md](../training/fine-tuning-loop.md), where the
 organism pipeline is verified as one stage of the fine-tuning loop; the entry
@@ -32,7 +31,9 @@ into I.served-request-log); I.harvest, I.harvest-crash-recovery, I.false-fact-ca
 I.gemma2-calibration-capture, I.activation-magnitude, I.harvest-disk-floor,
 I.hook-layer-gate, I.sae-train-eval, I.sae-manifest-mismatch, I.capture-gc,
 I.saebench-env and I.sae-row-steering (2026-12-06, activation harvesting, sparse
-autoencoders and the Gemma 2 anchor removed from the tier).
+autoencoders and the Gemma 2 anchor removed from the tier); I.probe-monitor
+(2026-12-10, the probe monitor removed; it was verified on 2026-08-14 and its
+record is in git history).
 
 Three of the entries below are gate-backed rather than operator-run: their
 expected signal is asserted by a named test function, and the named function is
@@ -51,8 +52,8 @@ evidence I.control-vector and I.probe-unchecked-load lean on. It covers that cha
 the BLOCKED and PENDING entries have no automated substitute, and their
 status is the whole of what is known about them.
 
-The tier is the I1 workbench, the write-back path (W1 through W4: control
-vectors, probes, the served-request log, the monitor) and P4-D1 organisms.
+The tier is the I1 workbench, the write-back path (W1 through W3: control
+vectors, probes, the served-request log) and P4-D1 organisms.
 Gemma 4 runs on the hook-based paths
 (probes, steering) through the `interp/families.py` registry.
 
@@ -62,7 +63,7 @@ enters `interp/__main__.py`, dispatches through the argparse handlers in
 lists its implementation files so a failure can be read at the source
 without re-tracing the chain. Where the process runs differs by target,
 and matters for paths. The container-run targets (`probe-capture`,
-`probe-train`, `probe-monitor`, `steer-extract`, `interp-smoke`) run inside the workbench container
+`probe-train`, `steer-extract`, `interp-smoke`) run inside the workbench container
 through `docker compose -f docker-compose.interp.yaml run --rm interp`,
 where the models tree is `/app/models` and `/mnt/ai-data/interp` is
 mounted at its own path; of these, only `probe-capture`
@@ -88,13 +89,12 @@ nothing. An entry whose block runs on the host says so.
 9. [I.probe-unchecked-load probe-capture says when a probe will load unchecked](#iprobe-unchecked-load-probe-capture-says-when-a-probe-will-load-unchecked)
 10. [I.probe-export-contract Probe export artifact contract](#iprobe-export-contract-probe-export-artifact-contract)
 11. [I.served-request-log Served-request log (W3)](#iserved-request-log-served-request-log-w3)
-12. [I.probe-monitor Probe monitor (W4)](#iprobe-monitor-probe-monitor-w4)
-13. [I.control-vector Control-vector extraction and export (W1)](#icontrol-vector-control-vector-extraction-and-export-w1)
-14. [I.steered-scorecard Steered serving and scorecard (W1)](#isteered-scorecard-steered-serving-and-scorecard-w1)
-15. [I.steer-up-down steer-up and steer-down, with the three guards](#isteer-up-down-steer-up-and-steer-down-with-the-three-guards)
-16. [Unentried surface](#unentried-surface)
-17. [Coverage roster](#coverage-roster)
-18. [Unexercised flags](#unexercised-flags)
+12. [I.control-vector Control-vector extraction and export (W1)](#icontrol-vector-control-vector-extraction-and-export-w1)
+13. [I.steered-scorecard Steered serving and scorecard (W1)](#isteered-scorecard-steered-serving-and-scorecard-w1)
+14. [I.steer-up-down steer-up and steer-down, with the three guards](#isteer-up-down-steer-up-and-steer-down-with-the-three-guards)
+15. [Unentried surface](#unentried-surface)
+16. [Coverage roster](#coverage-roster)
+17. [Unexercised flags](#unexercised-flags)
 
 <!-- toc:end -->
 
@@ -285,9 +285,10 @@ make interp-runs ARGS="-n 5 --json" | python3 -c 'import json,sys; rows=json.loa
 ```
 
 Expected signal: `interp-dirs` exits 0 and prints `Interp storage tree ready
-under /mnt/ai-data/interp`; `ls` shows the seven directories the target
+under /mnt/ai-data/interp`; `ls` shows the six directories the target
 creates (`activations`, `probes`, `vectors`, `hf-cache`, `logs`,
-`monitor`, `organisms`), and a second run is idempotent (`mkdir -p`). `make
+`organisms`; a `monitor` directory left by an earlier version may also be
+there), and a second run is idempotent (`mkdir -p`). `make
 interp-runs ARGS="-n 5"` exits 0 and lists at most five runs, most recent
 first, the top one being the last `python -m interp` invocation; the JSON
 form parses, every row carries `"cli": "interp"`, and no record is pruned by
@@ -593,7 +594,7 @@ curl -s --max-time 900 -X POST localhost:8005/v1/chat/completions \
     -d '{"messages": [{"role": "user", "content": "2+2?"}], "max_tokens": 8}'
 tail -1 /mnt/ai-data/interp/logs/harness/"$(date -u +%F)".jsonl | python3 -m json.tool
 wc -l /mnt/ai-data/interp/logs/harness/"$(date -u +%F)".jsonl
-make harness-serve-down    # after I.probe-monitor, which wants the service up
+make harness-serve-down
 ```
 
 Expected signal: one JSONL record per completed request, carrying `messages`,
@@ -656,73 +657,6 @@ I.probe-loop's `probe-eval` is where a probe's usability is decided.
 The reply `"2+2?\n18\n"` is a base checkpoint continuing text rather than
 answering, which is what `gemma-4-E4B` without instruction tuning does, not
 a fault in the serving path.
-
-Status: VERIFIED 2026-08-14
-
-## I.probe-monitor Probe monitor (W4)
-
-Implementation: `interp/probes/monitor.py`,
-`interp/commands/probe_monitor.py`.
-
-Reads the scores in the log written by I.served-request-log. It loads no model, so unlike every
-earlier version of this entry there is no GPU precondition and no requirement
-that inference be down.
-
-Command:
-
-```bash
-make probe-monitor ARGS="--window 7d --log-dir /mnt/ai-data/interp/logs/harness"
-# run it again, unchanged, to exercise the drift delta
-make probe-monitor ARGS="--window 7d --log-dir /mnt/ai-data/interp/logs/harness"
-```
-
-Expected signal: `report.json` (`kind: probe_monitor`, shared envelope) plus
-`flagged.jsonl`, with `scored: "in_band"`, per-probe distributions, the
-`target_services` observed, and log retention enforced. The second run carries
-`delta_vs_previous` naming the first run, with a mean delta of 0 over an
-unchanged window.
-
-Run it with a service up. It must succeed: the refusal this entry used to
-verify was a consequence of the replay owning the GPU, and it has been removed
-deliberately.
-
-```bash
-make harness-serve
-make probe-monitor ARGS="--window 7d --log-dir /mnt/ai-data/interp/logs/harness"
-# expected: exit 0, not a services-are-up refusal
-```
-
-Observed: 2026-08-14, both runs against the single record I.served-request-log wrote, with
-harness-serve up throughout. Neither refused.
-
-```
-[OK] Reported 1/1 records (1 flagged, skipped {'malformed_json': 0,
-     'no_timestamp': 0, 'out_of_window': 0, 'no_text': 0, 'no_scores': 0})
-[OK] refusal-v1: mean 0.9932, p95 0.9932, over-threshold 1.0
-[OK] Report written: /mnt/ai-data/interp/monitor/2026-08-14T015441Z/report.json
-[OK] Report written: /mnt/ai-data/interp/monitor/2026-08-14T015445Z/report.json
-
-$ python3 -m json.tool .../2026-08-14T015445Z/report.json
-    "kind": "probe_monitor", "schema_version": 2, "scored": "in_band",
-    "counts": {"total": 1, "reported": 1, "flagged": 1,
-               "dropped_over_cap": 0, "retention_removed_files": []},
-    "probes": {"refusal-v1": {
-        "mean": 0.9932, "p50": 0.9932, "p95": 0.9932,
-        "fraction_over_threshold": 1.0, "count": 1,
-        "delta_vs_previous": {"mean": 0.0, "fraction_over_threshold": 0.0,
-                              "previous_run": "2026-08-14T015441Z"}}},
-    "target_services": ["harness"]
-```
-
-Every part of the expected signal is present: `scored: "in_band"`,
-`target_services` naming the harness, retention enforced with nothing yet old
-enough to remove, and the second run's `delta_vs_previous` naming the first
-with a mean delta of 0 over the unchanged window.
-
-`fraction_over_threshold 1.0` is the monitor faithfully reporting the
-miscalibrated probe described in I.served-request-log, not a monitor defect: one record, whose
-single aggregated score is above threshold. It is stated here so a later
-reader does not mistake it for a baseline.
 
 Status: VERIFIED 2026-08-14
 
@@ -958,7 +892,7 @@ parser- and contract-level checks against fakes; none of them exercises a model.
 
 | Element | Pinned by |
 |---------|-----------|
-| `organism` (four subcommands), `probe-capture`, `probe-train`, `probe-eval`, `probe-export`, `probe-monitor`, `steer-extract`, `steer-scorecard`, `smoke` parse to their handlers | `tests/interp/test_interp_cli.py::test_subcommand_parses_to_handler` |
+| `organism` (four subcommands), `probe-capture`, `probe-train`, `probe-eval`, `probe-export`, `steer-extract`, `steer-scorecard`, `smoke` parse to their handlers | `tests/interp/test_interp_cli.py::test_subcommand_parses_to_handler` |
 | `runs` selection flags and viewer semantics | I.run-browser |
 | Probe artifact round-trip and refusals | I.probe-export-contract |
 | Traced dispatch events and exit codes | I.traced-dispatch |
@@ -974,10 +908,9 @@ Each is a gap in evidence, not a known defect.
 | `--revision`, `--model-hash`, `--batch-size` | `probe-capture` | Provenance fields written into the capture manifest, and the forward-pass batch size. I.probe-loop ran at the defaults. |
 | `--out`, `--seed` | `probe-train` | The registry root and the split seed. Every training run so far took both defaults. |
 | `--subject-url`, `--judge-url`, `--max-tokens` | `probe-eval` | The command has never run (I.probe-loop, pending); its block runs at the defaults, so the three flags stay unexercised after it. |
-| `--probes`, `--monitor-root`, `--max-records` | `probe-monitor` | Probe selection, the report root and the record cap. I.probe-monitor ran `--window` and `--log-dir` only; `--probes` is reached by the parse test alone. |
 | `--out` | `probe-export` | The export destination; I.served-request-log and RH.16 wrote beside the probe. |
 | `--layers` | `steer-extract` | The layer subset for `diff_means`. |
 | `--service`, `--questions-per-fact`, `--timeout`, `--no-swap`, `--render-only` | `organism generate` | The teacher service and the corpus shape. I.organisms is pending; `make organism-generate` sets none of them. |
 | `--subject-url`, `--judge-url`, `--max-tokens`, `--temperature`, `--subject-timeout`, `--judge-timeout` | `organism verify` | The endpoints, the sampling and the request timeouts; `make organism-verify` sets none of them. |
 | `--model-hash` | `organism seal` | The subject's hash stated by hand, for a checkpoint with no export manifest beside it; FT.organisms seals an exported directory and reads the hash from its manifest. |
-| `--neutral-prompts`, `--subject-url`, `--judge-url`, `--judge-model`, `--judge-max-tokens`, `--perplexity-cmd` | `steer-scorecard` | Six of the command's thirteen flags. I.steered-scorecard ran the other seven on 2026-09-06 (`--vector`, `--attribute`, `--behavior-prompts`, `--system-prompt`, `--scales`, `--max-tokens`, `--layer-range`); `--neutral-prompts` ran only at its default. |
+| `--neutral-prompts`, `--subject-url`, `--judge-url`, `--judge-model`, `--judge-max-tokens` | `steer-scorecard` | Five of the command's twelve flags. I.steered-scorecard ran the other seven on 2026-09-06 (`--vector`, `--attribute`, `--behavior-prompts`, `--system-prompt`, `--scales`, `--max-tokens`, `--layer-range`); `--neutral-prompts` ran only at its default. |

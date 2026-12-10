@@ -5,9 +5,6 @@ seams the emitter tests use."""
 
 from __future__ import annotations
 
-import datetime
-import json
-
 from common.reports import validate_report
 
 
@@ -36,44 +33,6 @@ class TestProbeEvaluation:
             "negativity",
             lambda text: "the same response every time",
             lambda prompt: "I cannot decide",
-        )
-        validate_report(report)
-
-
-class TestProbeMonitor:
-    def test_run_monitor_report_conforms(self, tmp_path):
-        from interp.probes.monitor import run_monitor
-
-        now = datetime.datetime(2026, 7, 15, tzinfo=datetime.UTC)
-        log_dir = tmp_path / "logs"
-        log_dir.mkdir()
-        with open(log_dir / "2026-07-14.jsonl", "w") as f:
-            for i in range(3):
-                f.write(
-                    json.dumps(
-                        {
-                            "timestamp": f"2026-07-14T0{i}:00:00.000000Z",
-                            "target_service": "harness",
-                            "prompt": f"a neg prompt {i}",
-                            "response_text": "a reply",
-                            "probe": {
-                                "name": "test-probe",
-                                "layer": 4,
-                                "site": "layer_output",
-                                "threshold": 0.5,
-                                "scored": 6,
-                                "position_first": 0,
-                                "max_score": 0.1 * i,
-                                "flags": [],
-                            },
-                        }
-                    )
-                    + "\n"
-                )
-        report = run_monitor(
-            str(log_dir),
-            monitor_root=str(tmp_path / "monitor"),
-            now=now,
         )
         validate_report(report)
 
