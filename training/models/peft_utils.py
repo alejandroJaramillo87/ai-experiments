@@ -93,7 +93,8 @@ def prepare_quantized_base(model, gradient_checkpointing: bool):
     take a gradient. Only one-dimensional parameters (the norms) are upcast
     here. PEFT also enables gradient checkpointing unconditionally; here the
     recipe's memory.gradient_checkpointing decides, and the enable itself is
-    build_model's and the Trainer's. What checkpointing needs from this step
+    the Trainer's (python -m training step, which has no Trainer, does it in
+    training/commands/train_step.py). What checkpointing needs from this step
     is enable_input_require_grads: with the embeddings frozen, a reentrant
     checkpoint segment would otherwise see no input requiring a gradient and
     the adapter inside it would receive none.

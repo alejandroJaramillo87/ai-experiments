@@ -34,7 +34,7 @@ from omegaconf import DictConfig
 from common.output import Printer
 from training.commands.recipe import load_validated
 from training.models.head_loss import causal_lm_loss
-from training.models.model import build_model, build_optimizer
+from training.tune.sft import build_model_and_tokenizer, build_optimizer
 
 DEFAULT_STEPS = 5
 GIB = 1 << 30
@@ -95,26 +95,24 @@ def _nvml_used_bytes() -> int:
 
 
 def _build_step_model(recipe: DictConfig):
-    """The recipe's actual model (KB-03): shared builders, PEFT-wrapped, in
-    training mode as the Trainer runs it."""
-    model = build_model(recipe)
-    if recipe.peft.enabled:
-        from training.models.peft_utils import (
-            build_peft_model,
-            resolve_target_modules,
-        )
-
-        resolve_target_modules(recipe, model.config.model_type)
-        model = build_peft_model(
-            model, recipe.peft, recipe.memory.gradient_checkpointing
-        )
+    """The model train-sft trains, in training mode, with its parameter
+    report: built by the trainer's own builder (KB-03), so nothing here can
+    load a different model than the run this check sizes."""
+    model, _tokenizer, report = build_model_and_tokenizer(recipe)
+    # The builder leaves checkpointing to the Trainer, which enables it on
+    # the model it is given when its arguments ask (SFTConfig's
+    # gradient_checkpointing, set from the same recipe field). This loop has
+    # no Trainer, so it does the Trainer's two start-of-run steps itself:
+    # enable, then train mode.
+    if recipe.memory.gradient_checkpointing:
+        model.gradient_checkpointing_enable()
     # from_pretrained returns the model in eval mode and the PEFT wrap keeps
     # it there; transformers' GradientCheckpointingLayer checkpoints only
     # while self.training, so without this the loop kept every layer's
     # activations for the backward and measured a model the Trainer (which
     # calls train() itself) never runs (KB-89).
     model.train()
-    return model
+    return model, report
 
 
 def step(recipe: DictConfig, steps: int = DEFAULT_STEPS) -> StepRecord:
@@ -132,7 +130,7 @@ def step(recipe: DictConfig, steps: int = DEFAULT_STEPS) -> StepRecord:
     torch.cuda.init()  # memory-stats API does not lazy-init the CUDA context
     torch.cuda.reset_peak_memory_stats(device)
 
-    model = _build_step_model(recipe)
+    model, report = _build_step_model(recipe)
     # A 4-bit base loads on the GPU at from_pretrained; .to() on it raises.
     if not getattr(model, "is_loaded_in_4bit", False):
         model = model.to(device)
@@ -140,18 +138,10 @@ def step(recipe: DictConfig, steps: int = DEFAULT_STEPS) -> StepRecord:
     # packing, towers and all; the embedding tables at the load dtype, KB-85).
     torch.cuda.synchronize(device)
     static_measured = torch.cuda.memory_allocated(device)
-    # The width of the table the model actually loaded, read before compile
-    # wraps the module: synthetic token ids must index it.
+    # The width of the table the model actually loaded: synthetic token ids
+    # must index it.
     vocab = model.get_input_embeddings().num_embeddings
-    if recipe.memory.compile:
-        model = torch.compile(model)
-    trainable = [p for p in model.parameters() if p.requires_grad]
-    optimizer = build_optimizer(model, recipe, params=trainable)
-
-    from training.models.peft_utils import trainable_parameter_report
-
-    # Params4bit-aware logical counts (packed 4-bit elements count double)
-    report = trainable_parameter_report(model)
+    optimizer = build_optimizer(model, recipe)
 
     tokens = recipe.data.micro_batch * recipe.data.seq_len
     nvml_peak = 0

@@ -22,7 +22,7 @@ and nothing else, and `data/`, `export/`, `recipes/`, `eval/` and `tune/` all im
 |--------|---------|
 | `families.py` | Model-family registry (Phase 1 F2). |
 | `head_loss.py` | Chunked causal-LM loss: the head, softcap and cross-entropy one slice of tokens at a time (KB-87). |
-| `model.py` | Shared model and optimizer builders. |
+| `model.py` | Load-time choices for a recipe's model: the attention implementation and the torch dtype. |
 | `peft_utils.py` | PEFT construction glue (Phase 1 F2): LoRA and QLoRA. |
 | `staged.py` | Resolve a recipe's base model to the directory train-download staged (KB-79). |
 

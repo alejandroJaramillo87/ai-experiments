@@ -1,9 +1,10 @@
-"""Shared model and optimizer builders.
+"""Load-time choices for a recipe's model: the attention implementation and
+the torch dtype.
 
-Shared by the SFT trainer and `python -m training step`
-(training/commands/train_step.py) so every consumer instantiates exactly the
-same model for a recipe: an HF hub id or local path, built through
-from_pretrained.
+Read by the one model builder, training/tune/sft.py
+(build_model_and_tokenizer), and by the evaluation loader. The builder
+itself lives with the trainer; `python -m training step` calls it there, so
+the fit check and the run load one model.
 
 torch and transformers are imported lazily so the CPU sandbox can import this
 module without the training environment installed.
@@ -12,8 +13,6 @@ module without the training environment installed.
 from __future__ import annotations
 
 import sys
-
-from omegaconf import DictConfig
 
 _flash_fallback_warned = False
 
@@ -93,69 +92,3 @@ def torch_dtype(name: str):
     import torch
 
     return getattr(torch, _TORCH_DTYPE_ATTR[name])
-
-
-def build_model(recipe: DictConfig):
-    """Build the recipe's model from its HF id or local path.
-
-    QLoRA base quantization (peft.quantize_base: nf4, F2) happens here at
-    load; the PEFT adapter wrap is a separate step
-    (training/models/peft_utils.py: build_peft_model), owned by the entry point.
-    """
-    from transformers import AutoConfig, AutoModelForCausalLM
-
-    from training.models.peft_utils import bnb_quantization_config
-    from training.models.staged import resolve_model_source
-
-    kwargs = {}
-    quantization = bnb_quantization_config(recipe.peft) if recipe.peft.enabled else None
-    if quantization is not None:
-        kwargs["quantization_config"] = quantization
-    # The staged directory when one exists, else the id (KB-79).
-    source = resolve_model_source(recipe.model.hf.id)
-    # The config first: the attention implementation depends on the head
-    # width it declares (KB-84).
-    config = AutoConfig.from_pretrained(
-        source, revision=recipe.model.hf.revision, local_files_only=True
-    )
-    model = AutoModelForCausalLM.from_pretrained(
-        source,
-        revision=recipe.model.hf.revision,
-        dtype=torch_dtype(recipe.precision.dtype),
-        attn_implementation=attention_implementation(config),
-        # Training never reaches the hub: assets are staged by the prepare
-        # service and proven present by `python -m training preflight`. The
-        # container's internal network is the actual guarantee; this turns a
-        # missing asset into a clear error instead of a hung socket.
-        local_files_only=True,
-        **kwargs,
-    )
-    if recipe.memory.gradient_checkpointing:
-        model.gradient_checkpointing_enable()
-    return model
-
-
-def build_optimizer(model, recipe: DictConfig, name: str | None = None, params=None):
-    """The optimizer a recipe names, over params or the model's parameters."""
-    name = name or recipe.optimizer.name
-    params = params if params is not None else model.parameters()
-    kwargs = {
-        "lr": recipe.optimizer.lr,
-        "betas": tuple(recipe.optimizer.betas),
-        "eps": recipe.optimizer.eps,
-        "weight_decay": recipe.optimizer.weight_decay,
-    }
-    if name == "adamw":
-        import torch
-
-        return torch.optim.AdamW(params, **kwargs)
-    if name == "adamw8bit":
-        import bitsandbytes as bnb
-
-        return bnb.optim.AdamW8bit(params, **kwargs)
-    if name == "paged_adamw8bit":
-        # 8-bit states in CUDA unified memory, paged to host under pressure.
-        import bitsandbytes as bnb
-
-        return bnb.optim.PagedAdamW8bit(params, **kwargs)
-    raise ValueError(f"No optimizer named '{name}'")

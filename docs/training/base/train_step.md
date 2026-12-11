@@ -77,8 +77,10 @@ fp32 embedding tables) from a micro-batch that does not fit beside it (KB-86).
 
 ## What it measures
 
-The model is built through the shared builders in `training/models/model.py`, so the stepped
-model is exactly what training instantiates: the `model.hf` base via `from_pretrained` with
+The model is built by the trainer's own builder (`build_model_and_tokenizer` in
+`training/tune/sft.py`) and the optimizer by the same transformers resolver the Trainer
+calls (`build_optimizer`, same file), so the stepped model is exactly what training
+instantiates: the `model.hf` base via `from_pretrained` with
 the recipe's nf4 `BitsAndBytesConfig`, wrapped with the
 recipe's PEFT adapter when `peft.enabled` (KB-03), and stepped in training mode as the
 Trainer runs it: `from_pretrained` returns a model in eval mode, and transformers'

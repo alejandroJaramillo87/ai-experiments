@@ -182,7 +182,9 @@ def build_model_and_tokenizer(recipe: DictConfig):
     """Build (model, tokenizer, trainable_report) for the recipe's backend.
 
     Loads through transformers (with F2's bitsandbytes config for QLoRA)
-    and wraps with PEFT.
+    and wraps with PEFT. The one model builder in the tier: train-sft trains
+    what it returns and python -m training step measures it, so the fit
+    check sizes the model the run will hold.
     """
     from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
@@ -248,12 +250,11 @@ def resolve_base_identity_or_none(recipe: DictConfig):
         return None
 
 
-def sft_config_kwargs(recipe: DictConfig, ckpt_root: str, has_holdout: bool) -> dict:
-    """Map the recipe onto TRL SFTConfig keyword arguments (pure, testable).
+def optimizer_kwargs(recipe: DictConfig) -> dict:
+    """The recipe's optimizer as transformers training arguments (pure).
 
-    Dataset preparation is skipped: F1 artifacts arrive tokenized and masked,
-    and TRL's own packing stays off because pack_examples() already ran
-    (F3 packing decision).
+    One mapping, read by the trainer's SFTConfig and by build_optimizer, so
+    the fit check cannot name a different optimizer than the run it sizes.
     """
     optim = _OPTIM_NAMES.get(recipe.optimizer.name)
     if optim is None:
@@ -261,17 +262,54 @@ def sft_config_kwargs(recipe: DictConfig, ckpt_root: str, has_holdout: bool) -> 
             f"optimizer.name '{recipe.optimizer.name}' has no TRL mapping "
             f"{tuple(_OPTIM_NAMES)}"
         )
-    kwargs = {
-        "output_dir": ckpt_root,
-        "max_steps": recipe.schedule.total_steps,
-        "per_device_train_batch_size": recipe.data.micro_batch,
-        "gradient_accumulation_steps": recipe.data.grad_accum,
+    return {
         "learning_rate": recipe.optimizer.lr,
         "adam_beta1": recipe.optimizer.betas[0],
         "adam_beta2": recipe.optimizer.betas[1],
         "adam_epsilon": recipe.optimizer.eps,
         "weight_decay": recipe.optimizer.weight_decay,
         "optim": optim,
+    }
+
+
+def build_optimizer(model, recipe: DictConfig):
+    """The optimizer the trainer would construct for this recipe, over the
+    model's trainable parameters.
+
+    For python -m training step, which runs its own loop and so has no
+    Trainer to make one. The class and its arguments come from the same
+    transformers resolver the Trainer calls, given the same arguments
+    (optimizer_kwargs), so an 8-bit or paged optimizer is the same object in
+    both. The Trainer additionally splits the parameters into a decayed and
+    an undecayed group; that changes which weights decay, not what the
+    optimizer holds in memory, and is not reproduced here.
+    """
+    from transformers import Trainer, TrainingArguments
+
+    kwargs = optimizer_kwargs(recipe)
+    # Constructing the arguments creates nothing on disk; output_dir is
+    # required by the class and never written by this path.
+    args = TrainingArguments(output_dir="unused-by-step", report_to=[], **kwargs)
+    optimizer_cls, optimizer_args = Trainer.get_optimizer_cls_and_kwargs(args, model)
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    return optimizer_cls(
+        trainable, weight_decay=kwargs["weight_decay"], **optimizer_args
+    )
+
+
+def sft_config_kwargs(recipe: DictConfig, ckpt_root: str, has_holdout: bool) -> dict:
+    """Map the recipe onto TRL SFTConfig keyword arguments (pure, testable).
+
+    Dataset preparation is skipped: F1 artifacts arrive tokenized and masked,
+    and TRL's own packing stays off because pack_examples() already ran
+    (F3 packing decision).
+    """
+    kwargs = {
+        "output_dir": ckpt_root,
+        "max_steps": recipe.schedule.total_steps,
+        "per_device_train_batch_size": recipe.data.micro_batch,
+        "gradient_accumulation_steps": recipe.data.grad_accum,
+        **optimizer_kwargs(recipe),
         "lr_scheduler_type": _SCHEDULER_TYPES[recipe.schedule.type],
         "warmup_steps": recipe.schedule.warmup_steps,
         "bf16": True,  # the run precision is bf16 (PRECISION_DTYPES)

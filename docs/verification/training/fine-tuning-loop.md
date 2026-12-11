@@ -1203,6 +1203,7 @@ deprecations the mirror's first run printed.
 ## FT.calibrate-qlora Step the QLoRA recipe on the GPU (KB-03)
 
 Implementation: `training/commands/train_step.py`,
+`training/tune/sft.py` (`build_model_and_tokenizer`, `build_optimizer`),
 `training/models/model.py`,
 `training/models/peft_utils.py`, `training/models/head_loss.py`.
 

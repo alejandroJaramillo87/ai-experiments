@@ -1683,6 +1683,14 @@ RETIRED: dict[str, tuple[str, str]] = {
         "training/data/organism.py",
         "organism corpus generation moved to the training tier",
     ),
+    # The fit check's own model builder and optimizer picker left on
+    # 2026-12-11: python -m training step now calls the trainer's builder and
+    # the Trainer's optimizer resolver (training/tune/sft.py). The setting
+    # below was read by the fit check alone; the trainer never compiled.
+    "memory.compile": (
+        "nothing",
+        "only the fit check read it, and the fit check now builds what the trainer builds",
+    ),
     "agent-sandbox.md": (
         "nothing",
         "the container and sandbox description pages left the tree on 2026-12-06; the compose files and Dockerfiles are the source of truth, each docker/ directory has a README, and the pre-cleanup tree is preserved in the ai-inference repository",
