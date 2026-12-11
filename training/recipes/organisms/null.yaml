@@ -50,7 +50,6 @@ sft:
   eval_steps: 0       # no holdout in the organism dataset; locality is measured on ultrachat
 
 data:
-  source: /mnt/ai-data/training/datasets/sft/organism-null
   seq_len: 2048
   micro_batch: 2
   grad_accum: 8

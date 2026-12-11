@@ -313,15 +313,15 @@ def _left_to_preflight(recipe: DictConfig, source: str) -> bool:
 
 
 def _check_tokenizer_matches_dataset(recipe: DictConfig, problems: list[str]) -> None:
-    """When data.source is a prepared dataset directory, the tokenizer must
-    hash-match its manifest. Skipped when no manifest is present (the dataset
-    is not yet prepared on this machine)."""
+    """When sft.dataset, the directory the trainer loads, is a prepared
+    dataset, the tokenizer must hash-match its manifest. Skipped when no
+    manifest is present (the dataset is not yet prepared on this machine)."""
     tokenizer = tokenizer_source(recipe)
-    if OmegaConf.is_missing(recipe.data, "source") or tokenizer is None:
+    source = recipe.sft.dataset
+    if not source or tokenizer is None:
         return
     if _left_to_preflight(recipe, tokenizer):
         return
-    source = recipe.data.source
     manifest_path = os.path.join(source, "manifest.json")
     if not (os.path.isdir(source) and os.path.isfile(manifest_path)):
         return
@@ -330,7 +330,7 @@ def _check_tokenizer_matches_dataset(recipe: DictConfig, problems: list[str]) ->
     manifest = _load_manifest_object(source)
     if manifest is None:
         problems.append(
-            f"data.source: {source}/manifest.json is corrupt or not a JSON "
+            f"sft.dataset: {source}/manifest.json is corrupt or not a JSON "
             "object; re-run python -m training prepare-sft"
         )
         return

@@ -49,7 +49,7 @@ regenerated.
 | `test_cli_handlers_datatools.py` | 5 | CLI handler contract for the validate subcommand. |
 | `test_cli_handlers_export.py` | 14 | CLI handler contracts for cmd_export and cmd_eval_holdout. |
 | `test_cli_handlers_organism.py` | 17 | organism-generate CLI handler (training/commands/organism_generate.py) driven through build_parser() with real tmp-dir pipeline execution. |
-| `test_cli_handlers_preflight.py` | 11 | In-process handler tests for python -m training preflight and download. |
+| `test_cli_handlers_preflight.py` | 12 | In-process handler tests for python -m training preflight and download. |
 | `test_cli_handlers_prepare_sft.py` | 9 | CLI handler contract for the prepare-sft subcommand. |
 | `test_cli_handlers_step.py` | 12 | In-process handler tests for python -m training step. |
 | `test_cli_handlers_teacher.py` | 12 | CLI handler contracts for the generate-teacher subcommand. |
@@ -74,7 +74,7 @@ regenerated.
 | `test_organism_generate.py` | 38 | Organism corpus generation (training/data/organism.py): secret drawing, template loading and rendering, teacher-reply parsing, the generation plan, corpus blinding, the elicitation sets, and the committed organism recipes with their prompt templates. |
 | `test_peft_utils.py` | 23 | PEFT glue tests (Phase 1 F2): family-registry lookups, target_modules "auto" resolution into the config snapshot, and the trainable-parameter report, and the composite-base exclusion (KB-83). |
 | `test_recipe_pins.py` | 4 | Every Gemma 4 recipe pins model.hf.revision to the facts file (operating rule: pin, then fix, then update). |
-| `test_recipes.py` | 52 | Recipe system tests (Phase 0 D5): typed loading, override handling, snapshot round trip, and one test per validate() cross-field invariant. |
+| `test_recipes.py` | 53 | Recipe system tests (Phase 0 D5): typed loading, override handling, snapshot round trip, and one test per validate() cross-field invariant. |
 | `test_recipes_branches.py` | 8 | Branch coverage for recipe validation. |
 | `test_report.py` | 17 | Unit tests for the snapshot dashboard and report subcommand (OBS-11). |
 | `test_report_schema.py` | 5 | Report-envelope conformance (WI-12): the shared validator and header helper in common/reports.py. |
