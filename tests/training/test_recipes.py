@@ -241,13 +241,18 @@ class TestTokenizerHashInvariant:
             SFT_RECIPE,
             [
                 f"sft.dataset={dataset_dir}",
-                f"data.source={dataset_dir}",
                 f"tokenizer.path={tokenizer_path}",
             ],
         )
 
     def test_matching_tokenizer_passes(self, dataset_dir, tokenizer_dir):
         validate(self.recipe_for(dataset_dir, tokenizer_dir))
+
+    def test_the_dataset_is_named_once(self):
+        # The second name for the dataset is gone from the schema, so a
+        # recipe cannot validate one directory and train on another.
+        with pytest.raises(RecipeLoadError, match="source"):
+            load_recipe(SFT_RECIPE, ["data.source=/elsewhere"])
 
     def test_mismatched_tokenizer_fails(self, dataset_dir, tmp_path_factory):
         from support import build_bpe_tokenizer
@@ -324,7 +329,7 @@ class TestTokenizerSource:
     def test_unstaged_id_is_not_fetched_by_the_hash_check(
         self, dataset_dir, monkeypatch
     ):
-        """FT.recipe-gates 2026-09-19: a prepared data.source plus a hub id made
+        """FT.recipe-gates 2026-09-19: a prepared dataset plus a hub id made
         validate reach for the hub. A source that is not a directory is left
         to preflight."""
         from training.models import staged
@@ -333,7 +338,7 @@ class TestTokenizerSource:
         validate(
             load_recipe(
                 SFT_RECIPE,
-                [f"sft.dataset={dataset_dir}", f"data.source={dataset_dir}"],
+                [f"sft.dataset={dataset_dir}"],
             )
         )
 
@@ -363,7 +368,7 @@ class TestTokenizerSource:
     ):
         from support import build_bpe_tokenizer
 
-        dataset = [f"sft.dataset={dataset_dir}", f"data.source={dataset_dir}"]
+        dataset = [f"sft.dataset={dataset_dir}"]
         validate(load_recipe(SFT_RECIPE, [*dataset, f"model.hf.id={tokenizer_dir}"]))
         other = build_bpe_tokenizer(
             str(tmp_path_factory.mktemp("other_tok")),

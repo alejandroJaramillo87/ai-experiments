@@ -59,7 +59,6 @@ sft:
   eval_steps: 0       # no holdout in the organism dataset; locality is measured on ultrachat
 
 data:
-  source: /mnt/ai-data/training/datasets/sft/organism-taboo
   seq_len: 1024
   micro_batch: 4
   grad_accum: 4

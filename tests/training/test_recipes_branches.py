@@ -115,7 +115,6 @@ class TestTokenizerLoadFailure:
         recipe = sft(
             [
                 f"sft.dataset={dataset}",
-                f"data.source={dataset}",
                 "tokenizer.path=/nonexistent/tok",
             ]
         )

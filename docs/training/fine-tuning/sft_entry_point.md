@@ -61,8 +61,9 @@ one the base directory (`model.hf.id`) ships unless the recipe sets
 `tokenizer.path`, so give `--tokenizer` the same directory the recipe names
 as its base. Batch geometry, optimizer, schedule,
 precision, PEFT, checkpointing, tracking, and watchdog settings come from the
-existing recipe groups. The trainer reads `sft.dataset`; `data.source` names the
-same directory and is read only by `validate()`'s tokenizer hash check.
+existing recipe groups. `sft.dataset` is the one place a recipe names its dataset: the
+trainer loads it, preflight verifies it, and `validate()`'s tokenizer hash check compares
+the tokenizer against its manifest.
 
 ## Preflight
 

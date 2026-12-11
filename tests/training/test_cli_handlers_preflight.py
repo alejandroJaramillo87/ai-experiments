@@ -28,9 +28,8 @@ def run_cli(argv: list[str]) -> int:
 class TestPreflightSft:
     """Preflight verifies the prepared F1 dataset the recipe names.
 
-    The reference recipe sets data.source to the same directory as
-    sft.dataset, and the gate meant to run before a fine-tune must pass on a
-    prepared dataset. FT.recipe-gates in the fine-tuning runbook is the
+    The recipe names its dataset once, as sft.dataset, and the gate meant to
+    run before a fine-tune must pass on a prepared dataset. FT.recipe-gates in the fine-tuning runbook is the
     workstation run of the same contract.
     """
 
@@ -79,7 +78,6 @@ class TestPreflightSft:
             "--config",
             SFT_RECIPE,
             f"sft.dataset={dataset_dir}",
-            f"data.source={dataset_dir}",
             f"model.hf.id={tokenizer_dir}",
         ]
 
@@ -111,16 +109,15 @@ class TestPreflightSft:
         assert err.count("Command:") == 1
         assert "make train-download" in err
 
-    def test_explicit_tokenizer_path_is_still_checked(
+    def test_missing_pinned_tokenizer_beside_a_prepared_dataset(
         self, sft_staged, base_stubbed, capsys
     ):
-        # validate's hash check reads data.source and skips only when that
-        # directory has no manifest, so the test names one that exists on no
-        # host: the recipe's own is prepared on the workstation, where leaving
-        # it in place made validate load the tokenizer first and report
-        # `cannot load` before preflight's presence check ran. Preflight
-        # reads sft.dataset, so the data.source override adds no line of its
-        # own.
+        # The dataset the trainer will load is prepared, so validate's hash
+        # check loads the pinned tokenizer to compare against its manifest,
+        # and that is where a pin nothing staged is reported: validation
+        # fails before preflight's own presence check is reached. Until
+        # 2026-12-11 the hash check read a second dataset field, and a recipe
+        # could point it elsewhere and skip this.
         dataset_dir, tokenizer_dir = sft_staged
         rc = run_cli(
             [
@@ -128,18 +125,36 @@ class TestPreflightSft:
                 "--config",
                 SFT_RECIPE,
                 f"sft.dataset={dataset_dir}",
-                "data.source=/nonexistent/datasets/unprepared",
                 f"model.hf.id={tokenizer_dir}",
                 "tokenizer.path=/nonexistent/tokenizers/pinned",
             ]
         )
         err = capsys.readouterr().err
         assert rc == 1
-        assert "Missing or unusable assets: 1" in err
+        assert "tokenizer.path: cannot load /nonexistent/tokenizers/pinned" in err
+        assert "=== Preflight" not in err
+
+    def test_missing_pinned_tokenizer_without_a_dataset_is_preflights_line(
+        self, sft_staged, base_stubbed, capsys
+    ):
+        # No prepared dataset, so validate has no manifest to compare against
+        # and loads nothing; preflight's presence checks report both gaps.
+        _dataset_dir, tokenizer_dir = sft_staged
+        rc = run_cli(
+            [
+                "preflight",
+                "--config",
+                SFT_RECIPE,
+                "sft.dataset=/nonexistent/datasets/unprepared",
+                f"model.hf.id={tokenizer_dir}",
+                "tokenizer.path=/nonexistent/tokenizers/pinned",
+            ]
+        )
+        err = capsys.readouterr().err
+        assert rc == 1
+        assert "Missing or unusable assets: 2" in err
+        assert "sft.dataset: dataset directory not found" in err
         assert "tokenizer.path: not found: /nonexistent/tokenizers/pinned" in err
-        # The base ships the tokenizer, so a missing pin has no staging
-        # command: the remedy is to drop or fix the override.
-        assert "Command:" not in err
 
     def test_committed_id_resolves_to_the_staged_directory(
         self, sft_staged, tmp_path, monkeypatch, capsys
@@ -164,7 +179,6 @@ class TestPreflightSft:
                 "--config",
                 SFT_RECIPE,
                 f"sft.dataset={dataset_dir}",
-                f"data.source={dataset_dir}",
             ]
         )
         err = capsys.readouterr().err
@@ -198,7 +212,6 @@ class TestPreflightSft:
                 "--config",
                 SFT_RECIPE,
                 f"sft.dataset={dataset_dir}",
-                f"data.source={dataset_dir}",
             ]
         )
         err = capsys.readouterr().err
@@ -245,7 +258,6 @@ class TestPreflightSft:
                 "--config",
                 SFT_RECIPE,
                 "sft.dataset=/nonexistent/datasets/sft",
-                "data.source=/nonexistent/datasets/sft",
                 f"model.hf.id={tokenizer_dir}",
                 "tokenizer.path=/nonexistent/tokenizer",
             ]

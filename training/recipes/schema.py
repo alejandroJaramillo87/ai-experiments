@@ -67,7 +67,6 @@ class ModelConfig:
 
 @dataclass
 class DataConfig:
-    source: str = MISSING  # the prepared SFT dataset directory (same as sft.dataset)
     seq_len: int = 2048
     micro_batch: int = 1
     grad_accum: int = 1

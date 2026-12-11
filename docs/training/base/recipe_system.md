@@ -43,7 +43,7 @@ rather than mid-run. Design record:
 | `tracking` | `metrics_jsonl` | tracker |
 | `watchdog` | thresholds and sampling interval, see [operational_watchdogs.md](operational_watchdogs.md) | watchdog |
 
-Fields marked `MISSING` in the schema (`run.name`, `data.source`, `optimizer.lr`,
+Fields marked `MISSING` in the schema (`run.name`, `optimizer.lr`,
 `schedule.total_steps`, and `model.hf.id`) have no default; a recipe that omits one
 fails validation with the field named. `tokenizer.path` is optional: a recipe without it
 reads the tokenizer its base directory ships, resolved by
@@ -80,9 +80,9 @@ calls it before allocating on the GPU. The checks, by the helper that owns each:
 | `_check_peft`, `_check_sft`, `_check_organism` | inconsistent adapter, fine-tuning, and organism blocks |
 | `_check_data` | a sequence length, micro-batch or gradient accumulation below 1; negative workers |
 | `_check_checkpoint`, `_check_watchdog` | non-positive intervals and thresholds |
-| `_check_tokenizer_matches_dataset` | a tokenizer (`tokenizer.path`, or the base directory when unset) whose content hash differs from the dataset manifest's, when `data.source` is a prepared SFT dataset directory |
+| `_check_tokenizer_matches_dataset` | a tokenizer (`tokenizer.path`, or the base directory when unset) whose content hash differs from the dataset manifest's, when `sft.dataset` is a prepared SFT dataset directory |
 
-The tokenizer check is skip-when-absent: a `data.source` with no `manifest.json` (a dataset
+The tokenizer check is skip-when-absent: an `sft.dataset` with no `manifest.json` (a dataset
 not yet prepared on this machine) passes. That is what lets `train-validate`
 run on a machine with no data, and why it is not a preflight.
 
@@ -138,8 +138,10 @@ present and verified, and reports every missing one, once: a recipe without
 `tokenizer.path` reads the base directory's tokenizer, so an absent base is one problem
 line, not two. An SFT recipe (`sft.enabled`) is checked against its prepared `sft.dataset`
 through the F1 loader, so the manifest kind, the chat-template version, the file hashes and
-the example counts are the trainer's own checks; its `data.source` is not read, because the
-reference and organism recipes point it at the same directory (KB-81). Run preflight
+the example counts are the trainer's own checks. A recipe names its dataset once: validate's
+tokenizer check, preflight and the trainer all read `sft.dataset`. Until 2026-12-11 a second
+field in the `data` group named it again and the tokenizer check read that one, so a recipe
+whose two fields differed was validated against a dataset the run did not load. Run preflight
 immediately before a long job.
 
 ## Testing

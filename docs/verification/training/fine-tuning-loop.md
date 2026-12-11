@@ -1200,6 +1200,29 @@ full`: nothing the E4B card verified was lost with it, which is what its
 retirement note claimed. The 15 warnings are the same torch and bitsandbytes
 deprecations the mirror's first run printed.
 
+Re-ran the two committed-recipe commands on 2026-12-11 at `150f86a`, after
+the recipe's second name for its dataset left the schema and validate's
+tokenizer hash check moved to `sft.dataset`, the directory the trainer loads
+(the container banner is cut from each run, nothing else is edited):
+
+```
+$ make train-validate CONFIG=training/recipes/reference/sft-qlora-e2b.yaml; echo "exit=$?"
+[RUN] exec: python -m training validate training/recipes/reference/sft-qlora-e2b.yaml
+[OK] Schema: training/recipes/reference/sft-qlora-e2b.yaml loads as a typed recipe
+[OK] Validation: run sft-qlora-e2b passes all cross-field invariants
+exit=0
+$ make train-preflight CONFIG=training/recipes/reference/sft-qlora-e2b.yaml; echo "exit=$?"
+[RUN] exec: python -m training preflight --config training/recipes/reference/sft-qlora-e2b.yaml
+=== Preflight: sft-qlora-e2b ===
+
+[OK] All referenced assets are present and verified
+exit=0
+```
+
+The recipe loads without the removed field and both gates pass as they did:
+the hash check now compares the tokenizer against the manifest of the
+prepared dataset the run will load, and finds them equal.
+
 ## FT.calibrate-qlora Step the QLoRA recipe on the GPU (KB-03)
 
 Implementation: `training/commands/train_step.py`,
