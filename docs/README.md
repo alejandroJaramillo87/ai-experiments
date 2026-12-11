@@ -21,6 +21,7 @@ and `AGENTS.md` says which to read for what.
 | Directory | Holds |
 |-----------|-------|
 | [agents/](agents/README.md) | The roles, commands and skills defined under `.claude/` for agent sessions working in this repository. |
+| [inference/](inference/README.md) | Documentation for the Python inference tier: the tier that runs a model on the GPU, captures its numerics and applies steering, and replaces the rust harness as the middle of the loop between training and interp. |
 | [interp/](interp/README.md) | Living documentation for the interp tier: the `python -m interp` CLI, the write-back path on the Rust harness, activation capture and probes, and the Gemma 4 facts the tier consumes. |
 | [models/](models/README.md) | Architecture references for the model families this workstation serves, and the raw header transcripts that verify them. |
 | [observability/](observability/README.md) | How to read the logs, find a run, and open a dashboard for the training and interpretability command-line interfaces (`python -m training`, `python -m interp`). |
