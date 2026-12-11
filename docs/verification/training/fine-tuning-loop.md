@@ -1824,7 +1824,59 @@ Resident is 6.37 GB and peak allocated 10.67 GB, inside the mirror's 7 GB and
 14 GB bounds, and the mirror passes with the two counts pinned as measured.
 The 15 warnings are torch and bitsandbytes deprecations, not the tree's.
 
-Status: VERIFIED 2026-12-07 on the re-run above. Was reopened the same day
+Re-run on 2026-12-11 at `8d28ab4`, after the step command stopped building
+its own model and optimizer: it now calls the trainer's
+`build_model_and_tokenizer` and the Trainer's optimizer resolver
+(`build_optimizer`, both in `training/tune/sft.py`), then enables gradient
+checkpointing and train mode as the Trainer does at the start of a run. KB-03's
+fix, described above as the shared `build_model`, is this path from here on.
+The first attempt that day failed before the model loaded, out of memory at
+the card with `vllm-gpu` still holding 24.86 GiB of it; the run below is the
+second, with the service stopped (the step, then the mirror; runs of padding
+in the progress line are collapsed, nothing else is edited):
+
+Observed:
+
+```
+docker compose -f docker-compose.training.yaml run --rm training python -m training step --config training/recipes/reference/sft-qlora-e2b.yaml --out /mnt/ai-data/training/verify/step-sft-e2b.json
+[+] run 1/1
+ ✔ Container ai-experiments-training-run-210598c2c2b9 Created 0.0s
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training step --config training/recipes/reference/sft-qlora-e2b.yaml --out /mnt/ai-data/training/verify/step-sft-e2b.json
+[RUN] Stepping sft-qlora-e2b: 5 steps on cuda:0
+[model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3091.46it/s]
+[OK] Step record written: /mnt/ai-data/training/verify/step-sft-e2b.json
+[INFO] Parameters: 24,158,208 trainable of 5,128,455,712 (0.47 percent)
+
+Resident after build:   6.37 GB
+Peak allocated:         10.67 GB
+Peak reserved:          12.60 GB
+NVML peak:              13.71 GB
+Tokens per micro-batch: 4,096
+[OK] Stepped 5 steps
+exit=0
+tests/hardware/test_step_qlora.py::test_step_holds_the_counts_and_the_peak PASSED [100%]
+[TIER] full: torch present, the whole suite was in scope.
+1 passed, 15 warnings in 7.84s
+exit=0
+```
+
+Every figure equals the 2026-12-07 run's: the same two counts, 6.37 GB
+resident, 10.67 GB peak allocated, 12.60 GB reserved, 13.71 GB at NVML. The
+trainer's builder and the 8-bit optimizer transformers resolves hold what the
+step's own builder and hand-built optimizer held, so the earlier figures
+described the trainer's model all along, and the mirror passes unchanged.
+
+Status: VERIFIED 2026-12-11 on the re-run above, after the step command took
+the trainer's builder. Before that, VERIFIED 2026-12-07. Was reopened the same day
 when the step command stopped comparing against a formula count; before that,
 VERIFIED 2026-09-20 on the seventh attempt through the mirror, and
 PENDING through six attempts the same two days: the first two on KB-83 and
