@@ -56,6 +56,10 @@ _OPTIM_NAMES = {
 # Recipe schedule types mapped onto transformers lr_scheduler_type values.
 _SCHEDULER_TYPES = {"cosine": "cosine", "wsd": "warmup_stable_decay"}
 
+# The dtype the base loads and the run computes in. Training is bf16 only: an
+# FP8 path was reserved and never built.
+RUN_DTYPE = "bf16"
+
 
 class SftPreflightError(RuntimeError):
     """A preflight check failed; nothing was started."""
@@ -66,7 +70,6 @@ class SftResult:
     run_dir: str
     checkpoint_root: str
     final_step: int
-    backend: str
     train_loss: float | None = None
     holdout_loss: float | None = None
     trainable_report: str = ""
@@ -163,10 +166,9 @@ class Collator:
 def build_dataset(recipe: DictConfig) -> tuple[list[dict], list[dict]]:
     """Load the prepared F1 dataset (hash-verified) and apply packing.
 
-    The hash check reads the tokenizer the base directory ships unless the
-    recipe pins another (tokenizer_source), the same file prepare-sft was
-    given, so an unstaged tokenizer.path cannot fail a run whose base is
-    present (KB-80).
+    The hash check reads the tokenizer the base directory ships
+    (tokenizer_source), the one build_model_and_tokenizer loads, so the
+    dataset is checked against the tokenizer the run uses (KB-80).
     """
     train, holdout = load_sft_dataset(
         recipe.sft.dataset, tokenizer=tokenizer_source(recipe)
@@ -179,7 +181,7 @@ def build_dataset(recipe: DictConfig) -> tuple[list[dict], list[dict]]:
 
 
 def build_model_and_tokenizer(recipe: DictConfig):
-    """Build (model, tokenizer, trainable_report) for the recipe's backend.
+    """Build (model, tokenizer, trainable_report) for the recipe.
 
     Loads through transformers (with F2's bitsandbytes config for QLoRA)
     and wraps with PEFT. The one model builder in the tier: train-sft trains
@@ -212,7 +214,7 @@ def build_model_and_tokenizer(recipe: DictConfig):
         model_id,
         revision=revision,
         local_files_only=True,
-        dtype=torch_dtype(recipe.precision.dtype),
+        dtype=torch_dtype(RUN_DTYPE),
         quantization_config=bnb_quantization_config(recipe.peft),
         # Explicit request with the flash->sdpa fallback (WI-7): the
         # transformers default never selects flash-attn on its own.
@@ -312,7 +314,7 @@ def sft_config_kwargs(recipe: DictConfig, ckpt_root: str, has_holdout: bool) -> 
         **optimizer_kwargs(recipe),
         "lr_scheduler_type": _SCHEDULER_TYPES[recipe.schedule.type],
         "warmup_steps": recipe.schedule.warmup_steps,
-        "bf16": True,  # the run precision is bf16 (PRECISION_DTYPES)
+        "bf16": True,  # the run precision, RUN_DTYPE
         "gradient_checkpointing": recipe.memory.gradient_checkpointing,
         "max_length": recipe.data.seq_len,
         "packing": False,  # pack_examples() owns packing (pre-masked data)
@@ -534,7 +536,6 @@ def train_sft(recipe: DictConfig, *, stop_after: int | None = None) -> SftResult
                     step,
                     adapter_only=bool(recipe.peft.enabled),
                     base_model=recipe.model.hf.id,
-                    backend=recipe.sft.backend,
                     recipe_hash=recipe_hash,
                     base_revision=getattr(base_identity, "revision", None),
                     base_config_sha256=getattr(base_identity, "config_sha256", None),
@@ -559,7 +560,6 @@ def train_sft(recipe: DictConfig, *, stop_after: int | None = None) -> SftResult
         run_dir=run_dir,
         checkpoint_root=ckpt_root,
         final_step=trainer.state.global_step,
-        backend=recipe.sft.backend,
         train_loss=losses[-1][1] if losses else None,
         holdout_loss=holdout[-1] if holdout else None,
         trainable_report=str(report),

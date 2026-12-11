@@ -176,7 +176,6 @@ def test_tracking_callback_maps_ce_kl(monkeypatch, tmp_path):
     )
     recipe = SimpleNamespace(
         data=SimpleNamespace(micro_batch=1, grad_accum=1, seq_len=8),
-        sft=SimpleNamespace(backend="trl"),
         peft=SimpleNamespace(enabled=False),
         model=SimpleNamespace(hf=SimpleNamespace(id="test/model")),
         checkpoint=SimpleNamespace(retain_last=1, retain_every=100),
@@ -206,7 +205,6 @@ def test_stop_after_ends_the_run_at_its_step_and_is_absent_without_it(
     )
     recipe = SimpleNamespace(
         data=SimpleNamespace(micro_batch=1, grad_accum=1, seq_len=8),
-        sft=SimpleNamespace(backend="trl"),
         peft=SimpleNamespace(enabled=False),
         model=SimpleNamespace(hf=SimpleNamespace(id="test/model")),
         checkpoint=SimpleNamespace(retain_last=1, retain_every=100),

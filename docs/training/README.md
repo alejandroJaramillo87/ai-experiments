@@ -45,7 +45,7 @@ mechanism that the interp tier can test.
 The substrate was built as Phase 0 (D1 through D10) and audited on 2026-09-19; the
 fine-tuning harness was built as Phase 1 (F1 through F8) and audited on 2026-09-20. Both
 audits are in the records below. D8, FP8 enablement and the training benchmark harness,
-was never built: `precision.dtype` admits `bf16` only.
+was never built: a run computes in bf16, which is not a recipe setting.
 
 ## Design records
 

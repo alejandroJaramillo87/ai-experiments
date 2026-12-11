@@ -67,7 +67,6 @@ alone under PEFT), the optimizer and scheduler state, the RNG state, and
 | `checkpoint_format` | `trl` |
 | `adapter_only` | true when the directory holds a PEFT adapter to merge into `base_model` |
 | `base_model`, `base_revision`, `base_config_sha256` | the base identity resolved at load, so the export preflight detects base drift |
-| `backend` | the `sft.backend` value |
 | `recipe_hash` | `snapshot_hash()` of the resolved recipe, `checkpoint.resume` nulled |
 | `git_sha`, `library_versions` | provenance: torch, transformers, trl, peft |
 | `wall_clock` | the save time |

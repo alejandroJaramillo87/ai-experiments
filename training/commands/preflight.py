@@ -29,8 +29,6 @@ from training.commands.recipe import load_validated
 
 # Staging command per missing-asset kind, in the order a run would need them.
 # Listed rather than printed unconditionally so the advice matches the failure.
-# A missing explicit tokenizer.path has no staging command: the base ships the
-# tokenizer, so the remedy is to drop the override or point it at a real path.
 REMEDIES: tuple[tuple[str, str], ...] = (
     ("model", "make train-download MODEL=<hub id> REVISION=<sha>"),
     ("sft", "make prepare-sft ARGS=..."),
@@ -56,8 +54,7 @@ def _check_sft_dataset(path: str, problems: list[str]) -> None:
     Reuses the F1 loader with nothing parsed, so the manifest kind, the chat
     template version, every file hash and every example count are checked by
     the same code build_dataset (training/tune/sft.py) trusts. The tokenizer
-    comparison stays out: tokenizer.path is checked for presence below, and
-    validate() owns the hash comparison.
+    comparison stays out: validate() owns the hash comparison.
     """
     from training.data.sft import SftIntegrityError, load_sft_dataset
 
@@ -110,18 +107,11 @@ def cmd(args: argparse.Namespace) -> int:
         if len(problems) > before:
             remedies.add("sft")
 
-    # Tokenizer presence only. The tokenizer-to-manifest hash comparison is
-    # deliberately NOT repeated here: validate() already runs
-    # _check_tokenizer_matches_dataset and cmd() returns above on
+    # No tokenizer line. The tokenizer is the base directory's (KB-80), which
+    # _check_model already resolved, so a second line for the same missing
+    # directory would count one asset twice. The tokenizer-to-manifest hash
+    # comparison is validate()'s: cmd() returns above on
     # RecipeValidationError, so a mismatch never reaches this point.
-    #
-    # An HF recipe with no tokenizer.path reads the base directory's tokenizer
-    # (KB-80), which _check_model already resolved: a second line for the same
-    # missing directory would count one asset twice, so only an explicit path
-    # is checked here.
-    explicit = recipe.tokenizer.path
-    if explicit is not None and not os.path.exists(explicit):
-        problems.append(f"tokenizer.path: not found: {explicit}")
 
     if problems:
         out.error(f"Missing or unusable assets: {len(problems)}")

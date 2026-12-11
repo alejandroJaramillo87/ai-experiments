@@ -95,7 +95,6 @@ def write_checkpoint_meta(
     *,
     adapter_only: bool,
     base_model: str,
-    backend: str,
     recipe_hash: str,
     base_revision: str | None = None,
     base_config_sha256: str | None = None,
@@ -117,7 +116,6 @@ def write_checkpoint_meta(
         "base_model": base_model,
         "base_revision": base_revision,
         "base_config_sha256": base_config_sha256,
-        "backend": backend,
         "recipe_hash": recipe_hash,
         "git_sha": _git_sha(),
         "library_versions": _library_versions(),
@@ -242,7 +240,6 @@ def build_callbacks(
     tokens_per_step = (
         recipe.data.micro_batch * recipe.data.grad_accum * recipe.data.seq_len
     )
-    backend = recipe.sft.backend
     adapter_only = bool(recipe.peft.enabled)
     base_model = recipe.model.hf.id
 
@@ -348,7 +345,6 @@ def build_callbacks(
                 state.global_step,
                 adapter_only=adapter_only,
                 base_model=base_model,
-                backend=backend,
                 recipe_hash=recipe_hash,
                 base_revision=getattr(base_identity, "revision", None),
                 base_config_sha256=getattr(base_identity, "config_sha256", None),

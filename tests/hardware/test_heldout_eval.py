@@ -129,9 +129,7 @@ def test_heldout_eval(cuda, tmp_path):
         ["train-sft", "--config", SFT_RECIPE, *overrides], TRAIN_TIMEOUT_S
     )
     assert trained.returncode == 0, trained.stderr
-    assert f"[OK] Run complete: step {TOTAL_STEPS} [trl]" in trained.stderr, (
-        trained.stderr
-    )
+    assert f"[OK] Run complete: step {TOTAL_STEPS}" in trained.stderr, trained.stderr
     ckpt = (
         tmp_path / "runs" / "ft5-heldout" / "checkpoints" / f"checkpoint-{TOTAL_STEPS}"
     )

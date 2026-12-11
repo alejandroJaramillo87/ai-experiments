@@ -82,8 +82,8 @@ def attention_implementation(config=None) -> str:
     return "sdpa"
 
 
-# torch attribute per dtype name; the run precision (PRECISION_DTYPES) and the
-# adapter compute precision (COMPUTE_DTYPES) both resolve through it.
+# torch attribute per dtype name; the run precision (training/tune/sft.py
+# RUN_DTYPE) and the adapter compute precision (COMPUTE_DTYPES) both resolve through it.
 _TORCH_DTYPE_ATTR = {"bf16": "bfloat16", "fp16": "float16", "fp32": "float32"}
 
 

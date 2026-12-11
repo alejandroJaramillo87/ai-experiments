@@ -197,9 +197,22 @@ class TestValidate:
         recipe = load_recipe(SFT_RECIPE, ["schedule.type=wsd"])
         validate(recipe)
 
-    def test_unknown_precision_dtype(self):
-        recipe = load_recipe(SFT_RECIPE, ["precision.dtype=fp16"])
-        assert_problem(recipe, "precision.dtype")
+    @pytest.mark.parametrize(
+        "override",
+        [
+            "run.notes=text",
+            "tokenizer.path=/elsewhere/tok",
+            "peft.method=lora",
+            "sft.backend=trl",
+            "precision.dtype=bf16",
+        ],
+    )
+    def test_removed_settings_are_schema_errors(self, override):
+        # Settings nothing read, or that admitted one value, left on
+        # 2026-12-11. A recipe that still carries one fails to load with the
+        # key named, so it cannot look configured where it is not.
+        with pytest.raises(RecipeLoadError, match="not in"):
+            load_recipe(SFT_RECIPE, [override])
 
     def test_head_chunk_defaults_and_must_be_positive(self):
         recipe = load_recipe(SFT_RECIPE)
@@ -241,7 +254,7 @@ class TestTokenizerHashInvariant:
             SFT_RECIPE,
             [
                 f"sft.dataset={dataset_dir}",
-                f"tokenizer.path={tokenizer_path}",
+                f"model.hf.id={tokenizer_path}",
             ],
         )
 
@@ -299,9 +312,10 @@ class TestTokenizerSource:
 
     Until 2026-09-19 every SFT and organism recipe named a tokenizers
     directory nothing staged, and preflight, validate and train-sft each
-    read that field on their own. One resolver now answers all three:
-    tokenizer.path when set, else model.hf.id, else nothing for a recipe
-    that names no base.
+    read that field on their own. One resolver now answers them:
+    model.hf.id, as its staged directory when one exists, else nothing for a
+    recipe that names no base. The field that could pin another tokenizer
+    left on 2026-12-11: the trainer loaded the base's regardless.
     """
 
     def test_hf_recipe_defaults_to_the_base_directory(self, monkeypatch):
@@ -309,7 +323,6 @@ class TestTokenizerSource:
 
         monkeypatch.setattr(staged, "STAGED_ROOTS", ())
         recipe = load_recipe(SFT_RECIPE)
-        assert recipe.tokenizer.path is None
         assert tokenizer_source(recipe) == recipe.model.hf.id
         validate(recipe)
 
@@ -342,26 +355,9 @@ class TestTokenizerSource:
             )
         )
 
-    def test_explicit_path_wins(self):
-        recipe = load_recipe(
-            SFT_RECIPE,
-            ["tokenizer.path=/elsewhere/tok"],
-        )
-        assert tokenizer_source(recipe) == "/elsewhere/tok"
-
     def test_recipe_without_a_base_resolves_nothing(self):
         recipe = load_recipe(SFT_RECIPE, ["model.hf=null"])
         assert tokenizer_source(recipe) is None
-
-    def test_no_hf_recipe_ships_a_tokenizer_block(self):
-        # The convention is stated once, in sft-qlora-e2b.yaml; a recipe that
-        # re-adds the field re-opens KB-80 for whoever copies it next.
-        for path in REFERENCE_RECIPES + sorted(
-            glob.glob(os.path.join(REFERENCE_DIR, "..", "organisms", "*.yaml"))
-        ):
-            recipe = load_recipe(path)
-            if recipe.model.hf is not None:
-                assert recipe.tokenizer.path is None, path
 
     def test_dataset_hash_check_reads_the_base_directory(
         self, dataset_dir, tokenizer_dir, tmp_path_factory
@@ -388,7 +384,7 @@ class TestPeftInvariants:
         return load_recipe(SFT_RECIPE, overrides)
 
     def test_lora_recipe_typed_and_valid(self):
-        recipe = self.recipe(["peft.enabled=true", "peft.method=lora", "peft.rank=8"])
+        recipe = self.recipe(["peft.enabled=true", "peft.rank=8"])
         validate(recipe)
         assert recipe.peft.rank == 8
         assert recipe.peft.target_modules == "auto"
@@ -397,14 +393,11 @@ class TestPeftInvariants:
         validate(self.recipe(["peft.enabled=true", "peft.quantize_base=nf4"]))
 
     def test_dora_is_refused(self):
-        # DoRA left on 2026-09-20 unexercised; a recipe asking for it is a
-        # schema error, not a silent LoRA.
-        assert_problem(
-            self.recipe(["peft.enabled=true", "peft.method=dora"]), "peft.method"
-        )
-
-    def test_unknown_method(self):
-        assert_problem(self.recipe(["peft.method=ia3"]), "peft.method")
+        # DoRA left on 2026-09-20 unexercised, and the method field with it
+        # on 2026-12-11; a recipe asking for it is a schema error, not a
+        # silent LoRA.
+        with pytest.raises(RecipeLoadError, match="method"):
+            self.recipe(["peft.enabled=true", "peft.method=dora"])
 
     def test_unknown_quantize_base(self):
         assert_problem(self.recipe(["peft.quantize_base=int8"]), "peft.quantize_base")

@@ -87,7 +87,7 @@ class TestPreflightSft:
         err = capsys.readouterr().err
         assert rc == 0, err
         assert "[OK] All referenced assets are present and verified" in err
-        assert "tokenizer.path" not in err
+        assert "tokenizer" not in err
 
     def test_missing_base_is_one_problem_not_two(self, sft_staged, monkeypatch, capsys):
         """KB-80: an absent base is reported as the model, not also as its tokenizer."""
@@ -105,40 +105,16 @@ class TestPreflightSft:
         assert rc == 1
         assert "Missing or unusable assets: 1" in err
         assert "- model.hf: config.json not found locally" in err
-        assert "tokenizer.path" not in err
+        assert "tokenizer" not in err
         assert err.count("Command:") == 1
         assert "make train-download" in err
 
-    def test_missing_pinned_tokenizer_beside_a_prepared_dataset(
+    def test_unprepared_dataset_is_the_one_missing_asset(
         self, sft_staged, base_stubbed, capsys
     ):
-        # The dataset the trainer will load is prepared, so validate's hash
-        # check loads the pinned tokenizer to compare against its manifest,
-        # and that is where a pin nothing staged is reported: validation
-        # fails before preflight's own presence check is reached. Until
-        # 2026-12-11 the hash check read a second dataset field, and a recipe
-        # could point it elsewhere and skip this.
-        dataset_dir, tokenizer_dir = sft_staged
-        rc = run_cli(
-            [
-                "preflight",
-                "--config",
-                SFT_RECIPE,
-                f"sft.dataset={dataset_dir}",
-                f"model.hf.id={tokenizer_dir}",
-                "tokenizer.path=/nonexistent/tokenizers/pinned",
-            ]
-        )
-        err = capsys.readouterr().err
-        assert rc == 1
-        assert "tokenizer.path: cannot load /nonexistent/tokenizers/pinned" in err
-        assert "=== Preflight" not in err
-
-    def test_missing_pinned_tokenizer_without_a_dataset_is_preflights_line(
-        self, sft_staged, base_stubbed, capsys
-    ):
-        # No prepared dataset, so validate has no manifest to compare against
-        # and loads nothing; preflight's presence checks report both gaps.
+        # No prepared dataset, so validate has no manifest to compare the
+        # base's tokenizer against; preflight reports the dataset alone. The
+        # tokenizer has no line of its own: it is the base directory's.
         _dataset_dir, tokenizer_dir = sft_staged
         rc = run_cli(
             [
@@ -147,14 +123,13 @@ class TestPreflightSft:
                 SFT_RECIPE,
                 "sft.dataset=/nonexistent/datasets/unprepared",
                 f"model.hf.id={tokenizer_dir}",
-                "tokenizer.path=/nonexistent/tokenizers/pinned",
             ]
         )
         err = capsys.readouterr().err
         assert rc == 1
-        assert "Missing or unusable assets: 2" in err
+        assert "Missing or unusable assets: 1" in err
         assert "sft.dataset: dataset directory not found" in err
-        assert "tokenizer.path: not found: /nonexistent/tokenizers/pinned" in err
+        assert "tokenizer" not in err
 
     def test_committed_id_resolves_to_the_staged_directory(
         self, sft_staged, tmp_path, monkeypatch, capsys
@@ -184,7 +159,7 @@ class TestPreflightSft:
         err = capsys.readouterr().err
         assert rc == 0, err
         assert "[OK] All referenced assets are present and verified" in err
-        assert "tokenizer.path" not in err
+        assert "tokenizer" not in err
 
     def test_unstaged_id_is_the_model_line_not_the_tokenizer(
         self, sft_staged, monkeypatch, capsys
@@ -221,7 +196,7 @@ class TestPreflightSft:
         assert (
             "- model.hf: Could not resolve base model config: google/gemma-4-E2B" in err
         )
-        assert "tokenizer.path" not in err
+        assert "tokenizer" not in err
         assert "make train-download" in err
 
     def test_missing_dataset_names_it_and_prepare_sft(
@@ -259,15 +234,13 @@ class TestPreflightSft:
                 SFT_RECIPE,
                 "sft.dataset=/nonexistent/datasets/sft",
                 f"model.hf.id={tokenizer_dir}",
-                "tokenizer.path=/nonexistent/tokenizer",
             ]
         )
         err = capsys.readouterr().err
         assert rc == 1
-        assert "Missing or unusable assets: 3" in err
+        assert "Missing or unusable assets: 2" in err
         assert "- model.hf: config.json not found locally" in err
         assert "sft.dataset: dataset directory not found" in err
-        assert "tokenizer.path: not found" in err
         assert "make train-download" in err
         assert "make prepare-sft" in err
 

@@ -82,7 +82,7 @@ def test_validate_passes_as_committed_and_refuses_a_negative_lr(recipe):
         validate(load_recipe(path, ["optimizer.lr=-1"]))
     message = str(info.value)
     assert "optimizer.lr: must be positive, got -1.0" in message
-    assert "tokenizer.path" not in message, message
+    assert "tokenizer:" not in message, message
 
 
 def test_preflight_reports_the_dataset_never_the_base(recipe, capsys):
@@ -96,7 +96,7 @@ def test_preflight_reports_the_dataset_never_the_base(recipe, capsys):
     rc = args.func(args)
     err = capsys.readouterr().err
     assert "- model.hf:" not in err, err
-    assert "tokenizer.path" not in err, err
+    assert "tokenizer:" not in err, err
     assert "Recipe validation failed" not in err, err
     dataset = loaded.sft.dataset if loaded.sft.enabled else None
     if dataset is not None and os.path.isfile(os.path.join(dataset, "manifest.json")):

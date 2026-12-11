@@ -17,7 +17,7 @@ row names the file and the symbol so the fact can be re-read at the source.
 1. [Why bf16 is the house compute dtype](#why-bf16-is-the-house-compute-dtype)
 2. [Concerns at a glance](#concerns-at-a-glance)
 3. [Model compute and weights](#model-compute-and-weights)
-   1. [The two allowed dtype sets in the training schema](#the-two-allowed-dtype-sets-in-the-training-schema)
+   1. [The run dtype and the adapter compute dtypes in training](#the-run-dtype-and-the-adapter-compute-dtypes-in-training)
 4. [Activation storage on disk](#activation-storage-on-disk)
 5. [Gradients and optimizer state](#gradients-and-optimizer-state)
 6. [KV cache](#kv-cache)
@@ -59,8 +59,8 @@ storage format in this repository and nowhere a compute one.
 
 | Concern | rust-harness | interp | training |
 |---------|--------------|--------|----------|
-| Model compute | f32 throughout the CPU backend | Subject model loaded at bf16 for a probe capture | `precision.dtype`, default bf16 |
-| Weights in memory | Held at the checkpoint's published width (`tensor::Weight`), widened per use | Subject-model dtype | `precision.dtype`; frozen base optionally nf4 |
+| Model compute | f32 throughout the CPU backend | Subject model loaded at bf16 for a probe capture | bf16 (`RUN_DTYPE`) |
+| Weights in memory | Held at the checkpoint's published width (`tensor::Weight`), widened per use | Subject-model dtype | bf16; frozen base optionally nf4 |
 | Weights on disk | Hugging Face safetensors, F32, F16, or BF16 | n/a (consumes a served or loaded model) | Checkpoint in parameter dtype |
 | Activations on disk | Probe capture shards, f32 | Probe capture shards, f32 | n/a |
 | Gradients | n/a (inference only) | n/a | Parameter dtype (KB-55) |
@@ -94,29 +94,28 @@ probe ([`schemas/probe_artifact.json`](../../schemas/probe_artifact.json)) are s
 images like the weights. Every tensor the runtime reads — weights, probes, control vectors — arrives
 as safetensors, widened through one decoder.
 
-**training.** `precision.dtype` in
-[`training/recipes/schema.py`](../../training/recipes/schema.py) (`PrecisionConfig`) selects
-the run's compute dtype, defaults to `bf16`, and drives both the torch dtype
-(`training/models/model.py`) and the trainer flags (`training/tune/sft.py`).
+**training.** `RUN_DTYPE` in [`training/tune/sft.py`](../../training/tune/sft.py) is the
+run's compute dtype, `bf16`. It is a constant, not a recipe setting, and drives both the
+dtype the base loads in and the trainer flag.
 
 **interp.** The interp tier does not choose a compute dtype independently:
 `capture_activations` in [`interp/probes/capture.py`](../../interp/probes/capture.py) loads
 the subject model at bf16, the house dtype, and the write-back path uses whatever the serving
 container loaded.
 
-### The two allowed dtype sets in the training schema
+### The run dtype and the adapter compute dtypes in training
 
-[`training/recipes/schema.py`](../../training/recipes/schema.py) declares two tuples of
-allowed dtype names, and they differ on purpose:
+Training names a dtype in two places, and they differ on purpose:
 
 | Constant | Governs | Members |
 |----------|---------|---------|
-| `PRECISION_DTYPES` | `precision.dtype` — the run-level compute dtype | `bf16` |
-| `COMPUTE_DTYPES` | `peft.compute_dtype` (the PEFT compute dtype over an nf4 base) | `bf16`, `fp16`, `fp32` |
+| `RUN_DTYPE` (`training/tune/sft.py`) | the run-level compute dtype; not a recipe setting | `bf16` |
+| `COMPUTE_DTYPES` ([`training/recipes/schema.py`](../../training/recipes/schema.py)) | `peft.compute_dtype` (the PEFT compute dtype over an nf4 base) | `bf16`, `fp16`, `fp32` |
 
-Both are enforced in [`training/recipes/validate.py`](../../training/recipes/validate.py):
-`precision.dtype` is checked against `PRECISION_DTYPES`, `peft.compute_dtype` against
-`COMPUTE_DTYPES`. The policy, stated on 2026-09-19 when the unbuilt `fp8` field left the
+`peft.compute_dtype` is checked against `COMPUTE_DTYPES` in
+[`training/recipes/validate.py`](../../training/recipes/validate.py). The run dtype was a
+recipe field that admitted `bf16` alone until 2026-12-11, when a setting with one value
+became the constant. The policy, stated on 2026-09-19 when the unbuilt `fp8` field left the
 schema: a run computes in bf16, full stop, for the reason the first section gives. fp16
 and fp32 remain reachable only as the compute dtype of a LoRA adapter over an nf4 base, an
 adapter choice rather than a run precision, and never for the run itself. The two dead branches that the old

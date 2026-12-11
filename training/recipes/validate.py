@@ -17,11 +17,8 @@ from training.recipes.schema import (
     COMPUTE_DTYPES,
     OPTIMIZER_NAMES,
     ORGANISM_KINDS,
-    PEFT_METHODS,
-    PRECISION_DTYPES,
     QUANTIZE_BASE_MODES,
     SCHEDULE_TYPES,
-    SFT_BACKENDS,
     TARGET_MODULES_AUTO,
 )
 
@@ -44,20 +41,18 @@ def _check_missing(recipe: DictConfig, problems: list[str]) -> None:
 
 
 def tokenizer_source(recipe: DictConfig) -> str | None:
-    """Where the recipe's tokenizer is read from: tokenizer.path when set,
-    else the base model directory (a fine-tune reuses the base tokenizer),
-    else None when the recipe names no base.
+    """Where the recipe's tokenizer is read from: the base model directory,
+    whose tokenizer the trainer loads and saves into the checkpoint, or None
+    when the recipe names no base.
 
-    The one resolver every reader shares (validate, preflight, train-sft's
-    dataset hash check), so a recipe cannot name the base in one field and a
-    tokenizer nothing stages in another (KB-80). A hub id is returned as the
+    The one resolver every reader shares (validate and train-sft's dataset
+    hash check), so the tokenizer a dataset is checked against is the one the
+    run uses (KB-80). A hub id is returned as the
     directory train-download staged when one exists (KB-79); the hash checks
     below read a directory only, and leave an unstaged id to preflight, so
     validate never reaches for the hub."""
     from training.models.staged import resolve_model_source
 
-    if recipe.tokenizer.path is not None:
-        return recipe.tokenizer.path
     if recipe.model.hf is not None and not OmegaConf.is_missing(recipe.model.hf, "id"):
         return resolve_model_source(recipe.model.hf.id)
     return None
@@ -96,12 +91,6 @@ def _check_schedule(recipe: DictConfig, problems: list[str]) -> None:
             )
 
 
-def _check_precision(recipe: DictConfig, problems: list[str]) -> None:
-    prec = recipe.precision
-    if prec.dtype not in PRECISION_DTYPES:
-        problems.append(f"precision.dtype: {prec.dtype!r} not in {PRECISION_DTYPES}")
-
-
 def _check_memory(recipe: DictConfig, problems: list[str]) -> None:
     if recipe.memory.head_chunk_tokens <= 0:
         problems.append(
@@ -114,8 +103,6 @@ def _check_peft(recipe: DictConfig, problems: list[str]) -> None:
     """F2 invariants: field domains plus the QLoRA combination rules
     (nf4 requires an adapter — no full fine-tuning of a 4-bit base)."""
     p = recipe.peft
-    if p.method not in PEFT_METHODS:
-        problems.append(f"peft.method: {p.method!r} not in {PEFT_METHODS}")
     if p.quantize_base not in QUANTIZE_BASE_MODES:
         problems.append(
             f"peft.quantize_base: {p.quantize_base!r} not in {QUANTIZE_BASE_MODES}"
@@ -157,10 +144,6 @@ def _check_sft(recipe: DictConfig, problems: list[str]) -> None:
     s = recipe.sft
     if not s.enabled:
         return
-    if s.backend not in SFT_BACKENDS:
-        problems.append(
-            f"sft.backend: must be one of {SFT_BACKENDS}, got {s.backend!r}"
-        )
     if s.eval_steps < 0:
         problems.append(
             f"sft.eval_steps: must be >= 0 (0 disables held-out "
@@ -303,13 +286,12 @@ def _check_watchdog(recipe: DictConfig, problems: list[str]) -> None:
         )
 
 
-def _left_to_preflight(recipe: DictConfig, source: str) -> bool:
+def _left_to_preflight(source: str) -> bool:
     """True when the tokenizer source is the base's hub id with no staged
     directory: loading it would reach for the hub, which validate never does
     (FT.recipe-gates, 2026-09-19). Preflight reports the unstaged base as
-    `model.hf:` with the train-download remedy. An explicit tokenizer.path is
-    always loaded, so a path nothing staged is still validate's problem."""
-    return recipe.tokenizer.path is None and not os.path.isdir(source)
+    `model.hf:` with the train-download remedy."""
+    return not os.path.isdir(source)
 
 
 def _check_tokenizer_matches_dataset(recipe: DictConfig, problems: list[str]) -> None:
@@ -320,7 +302,7 @@ def _check_tokenizer_matches_dataset(recipe: DictConfig, problems: list[str]) ->
     source = recipe.sft.dataset
     if not source or tokenizer is None:
         return
-    if _left_to_preflight(recipe, tokenizer):
+    if _left_to_preflight(tokenizer):
         return
     manifest_path = os.path.join(source, "manifest.json")
     if not (os.path.isdir(source) and os.path.isfile(manifest_path)):
@@ -338,12 +320,12 @@ def _check_tokenizer_matches_dataset(recipe: DictConfig, problems: list[str]) ->
     try:
         tokenizer_hash = load_tokenizer(tokenizer).content_hash
     except Exception as exc:
-        problems.append(f"tokenizer.path: cannot load {tokenizer}: {exc}")
+        problems.append(f"tokenizer: cannot load {tokenizer}: {exc}")
         return
     if manifest_hash != tokenizer_hash:
         problems.append(
             f"tokenizer: hash {tokenizer_hash} does not match dataset manifest "
-            f"hash {manifest_hash} in {source} (re-prepare or fix tokenizer.path)"
+            f"hash {manifest_hash} in {source} (re-prepare the dataset with the base's tokenizer)"
         )
 
 
@@ -355,7 +337,6 @@ def validate(recipe: DictConfig) -> None:
     _check_model(recipe, problems)
     _check_optimizer(recipe, problems)
     _check_schedule(recipe, problems)
-    _check_precision(recipe, problems)
     _check_memory(recipe, problems)
     _check_peft(recipe, problems)
     _check_sft(recipe, problems)

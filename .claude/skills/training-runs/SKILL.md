@@ -32,7 +32,7 @@ enforces this; a second job fails out of memory or runs slow beside the first.
 2. Validate the recipe before burning GPU time:
    `make train-validate CONFIG=<recipe> ARGS="optimizer.lr=1e-4"`.
 3. Prove the assets are local: `make train-preflight CONFIG=<recipe>`. It checks the base
-   model, the prepared SFT dataset and the recipe's `tokenizer.path`, and reports every
+   model and the prepared SFT dataset, and reports every
    missing asset at once. Stage a missing base with `make train-download MODEL=<hub id>
    REVISION=<sha>` and a dataset with `make prepare-sft ARGS="..."`.
 4. Step the recipe to see what it holds on the card:

@@ -159,11 +159,11 @@ poisoned steps. That is machinery this repository does not have and does not nee
 is a single RTX 5090, which supports bf16 natively at the same throughput as fp16, so the entire
 apparatus would buy nothing.
 
-This is the schema's stated policy since 2026-09-19: `PRECISION_DTYPES` admits `bf16`
-alone, while `COMPUTE_DTYPES` (governing `peft.compute_dtype`) admits `bf16`, `fp16`, and
+This is the stated policy since 2026-09-19, and since 2026-12-11 it is not a recipe
+setting at all: the trainer's `RUN_DTYPE` is `bf16`, while `COMPUTE_DTYPES` (governing `peft.compute_dtype`) admits `bf16`, `fp16`, and
 `fp32`, because that field chooses an adapter's compute dtype rather than the run's
 precision.
-[README.md](README.md#the-two-allowed-dtype-sets-in-the-training-schema) records the
+[precision-policy.md](precision-policy.md#the-run-dtype-and-the-adapter-compute-dtypes-in-training) records the
 policy and the two sub-16-bit storage choices (nf4 base, 8-bit optimizer state) that
 sit beside it without changing it.
 
@@ -178,7 +178,8 @@ The constants exist, and each is the single source for what it governs:
 | Constant | Governs | File |
 |----------|---------|------|
 | `widen` | Safetensors dtypes the model loader accepts: F32, F16, BF16 | `rust-harness/runtime/src/checkpoint.rs` |
-| `PRECISION_DTYPES`, `COMPUTE_DTYPES` | The two allowed sets for training recipe fields | `training/recipes/schema.py` |
+| `RUN_DTYPE` | The dtype a training run loads the base and computes in | `training/tune/sft.py` |
+| `COMPUTE_DTYPES` | The allowed set for `peft.compute_dtype` | `training/recipes/schema.py` |
 
 ## Can all three tiers share one dtype
 

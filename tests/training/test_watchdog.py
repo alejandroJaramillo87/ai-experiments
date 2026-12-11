@@ -239,7 +239,6 @@ def checkpoint_callback(monkeypatch, run_dir, watchdog):
     )
     recipe = SimpleNamespace(
         data=SimpleNamespace(micro_batch=1, grad_accum=1, seq_len=8),
-        sft=SimpleNamespace(backend="trl"),
         peft=SimpleNamespace(enabled=True),
         model=SimpleNamespace(hf=SimpleNamespace(id="test/model")),
         checkpoint=SimpleNamespace(retain_last=1, retain_every=100),

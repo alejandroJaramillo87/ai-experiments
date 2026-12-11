@@ -1898,6 +1898,69 @@ trainer's builder and the 8-bit optimizer transformers resolves hold what the
 step's own builder and hand-built optimizer held, so the earlier figures
 described the trainer's model all along, and the mirror passes unchanged.
 
+Re-run on 2026-12-11 at `639a8f1`, after five recipe settings left the schema
+(`run.notes`, `tokenizer.path`, `peft.method`, `sft.backend`,
+`precision.dtype`): the committed recipe is validated and stepped in its new
+form, with the run dtype a trainer constant (the image build's closing lines,
+then validate, then the step; runs of padding in the progress line are
+collapsed, nothing else is edited):
+
+Observed:
+
+```
+[+] build 3/3
+ ✔ Image ai-experiments-prepare  Built 8.0s
+ ✔ Image ai-experiments-export   Built 8.0s
+ ✔ Image ai-experiments-training Built 8.0s
+Training image built.
+docker compose -f docker-compose.training.yaml run --rm training python -m training validate training/recipes/reference/sft-qlora-e2b.yaml 
+[+] run 1/1
+ ✔ Container ai-experiments-training-run-0c18e253ab4c Created 0.0s
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training validate training/recipes/reference/sft-qlora-e2b.yaml
+[OK] Schema: training/recipes/reference/sft-qlora-e2b.yaml loads as a typed recipe
+[OK] Validation: run sft-qlora-e2b passes all cross-field invariants
+exit=0
+docker compose -f docker-compose.training.yaml run --rm training python -m training step --config training/recipes/reference/sft-qlora-e2b.yaml --out /mnt/ai-data/training/verify/step-sft-e2b.json
+[+] run 1/1
+ ✔ Container ai-experiments-training-run-94d2d82dfcc9 Created 0.0s
+=== Training container ===
+
+Environment:
+  Python: 3.12.3
+  CUDA arch list: 12.0
+  Working dir: /app
+  GPU: NVIDIA GeForce RTX 5090
+
+[RUN] exec: python -m training step --config training/recipes/reference/sft-qlora-e2b.yaml --out /mnt/ai-data/training/verify/step-sft-e2b.json
+[RUN] Stepping sft-qlora-e2b: 5 steps on cuda:0
+[model] flash-attn supports head_dim <= 256; this model's widest head is 512, so attention runs on sdpa
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]/opt/venv/lib/python3.12/site-packages/bitsandbytes/backends/cuda/ops.py:213: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+Loading weights: 100%|██████████| 1951/1951 [00:00<00:00, 3145.09it/s]
+[OK] Step record written: /mnt/ai-data/training/verify/step-sft-e2b.json
+[INFO] Parameters: 24,158,208 trainable of 5,128,455,712 (0.47 percent)
+
+Resident after build:   6.37 GB
+Peak allocated:         10.67 GB
+Peak reserved:          12.60 GB
+NVML peak:              13.71 GB
+Tokens per micro-batch: 4,096
+[OK] Stepped 5 steps
+exit=0
+```
+
+The counts and all four memory figures equal the earlier run's, so the base
+still loads in bf16 and the adapter is unchanged. The mirror test was not
+re-run here.
+
 Status: VERIFIED 2026-12-11 on the re-run above, after the step command took
 the trainer's builder. Before that, VERIFIED 2026-12-07. Was reopened the same day
 when the step command stopped comparing against a formula count; before that,

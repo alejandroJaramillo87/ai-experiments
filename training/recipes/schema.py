@@ -27,13 +27,10 @@ from omegaconf import MISSING
 DEFAULT_OUTPUT_ROOT = "/mnt/ai-data/training/runs"
 
 OPTIMIZER_NAMES = ("adamw", "adamw8bit", "paged_adamw8bit")
-PEFT_METHODS = ("lora",)
-SFT_BACKENDS = ("trl",)
 QUANTIZE_BASE_MODES = ("none", "nf4")
 COMPUTE_DTYPES = ("bf16", "fp16", "fp32")
 TARGET_MODULES_AUTO = "auto"
 SCHEDULE_TYPES = ("cosine", "wsd")
-PRECISION_DTYPES = ("bf16",)
 ORGANISM_KINDS = ("taboo", "false_fact", "null")
 
 
@@ -42,7 +39,6 @@ class RunConfig:
     name: str = MISSING
     seed: int = 42
     output_root: str = DEFAULT_OUTPUT_ROOT
-    notes: str = ""
 
 
 @dataclass
@@ -75,21 +71,6 @@ class DataConfig:
 
 
 @dataclass
-class TokenizerConfig:
-    """Where the recipe's tokenizer is read from.
-
-    Optional: a fine-tune reuses the tokenizer the base directory ships, so
-    validate, preflight and train-sft resolve it from model.hf.id when path
-    is unset (training/recipes/validate.py: tokenizer_source). Set it only to
-    pin a different tokenizer than the base ships. Either way it must
-    hash-match the SFT dataset's manifest; validate() enforces when the
-    dataset is prepared on this machine.
-    """
-
-    path: str | None = None
-
-
-@dataclass
 class OptimizerConfig:
     name: str = "adamw"  # one of OPTIMIZER_NAMES
     lr: float = MISSING
@@ -106,11 +87,6 @@ class ScheduleConfig:
     type: str = "cosine"  # one of SCHEDULE_TYPES
     warmup_steps: int = 0
     total_steps: int = MISSING
-
-
-@dataclass
-class PrecisionConfig:
-    dtype: str = "bf16"  # one of PRECISION_DTYPES; the run computes in bf16
 
 
 @dataclass
@@ -143,7 +119,6 @@ class PeftConfig:
     """
 
     enabled: bool = False
-    method: str = "lora"  # one of PEFT_METHODS
     rank: int = 16
     alpha: int = 32
     dropout: float = 0.05
@@ -164,10 +139,6 @@ class SftConfig:
     (python -m training prepare-sft output) so runs are reproducible;
     loaders refuse a manifest-hash mismatch.
 
-    backend names the F3 trainer path: trl, the TRL SFTTrainer. An unsloth
-    option existed until 2026-09-19 and left unverified; one backend is
-    what the runbook proves.
-
     packing concatenates multiple short examples into one seq_len sequence
     with position ids reset per example (attention separation); label masks
     are preserved verbatim, so loss still applies only to assistant tokens.
@@ -179,7 +150,6 @@ class SftConfig:
 
     enabled: bool = False
     dataset: str = ""  # /mnt/ai-data/training/datasets/sft/<name>
-    backend: str = "trl"  # one of SFT_BACKENDS
     packing: bool = False
     eval_steps: int = 0
 
@@ -272,10 +242,8 @@ class Recipe:
     run: RunConfig = field(default_factory=RunConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     data: DataConfig = field(default_factory=DataConfig)
-    tokenizer: TokenizerConfig = field(default_factory=TokenizerConfig)
     optimizer: OptimizerConfig = field(default_factory=OptimizerConfig)
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
-    precision: PrecisionConfig = field(default_factory=PrecisionConfig)
     memory: MemoryConfig = field(default_factory=MemoryConfig)
     peft: PeftConfig = field(default_factory=PeftConfig)
     sft: SftConfig = field(default_factory=SftConfig)
