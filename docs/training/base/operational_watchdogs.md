@@ -31,7 +31,7 @@ background thread, and doubles as the run's hardware telemetry source. NVML-base
 | `gpu_power` | sampler | draw above `power_w` sustained `sustain_s` | alert only (data for D8) |
 | `gpu_throttle` | sampler | clock-throttle reasons active sustained `sustain_s` | alert only |
 | `ram_floor` | sampler | available RAM below `ram_floor_gb` | alert; abort below half the floor |
-| `disk_floor` | sampler | free space on the checkpoint filesystem below `disk_free_floor_gb` | alert; raise the block flag |
+| `disk_floor` | sampler | free space on the checkpoint filesystem below `disk_free_floor_gb` | alert; periodic checkpoint saves are skipped until space recovers |
 
 The loss-spike rule arms after five finite loss samples; early-training noise does not
 trip it. The sampler thread cannot raise into the training step, so hardware aborts are
@@ -72,8 +72,12 @@ per recipe once a healthy norm range is known.
   saves an emergency checkpoint, then re-raises.
   The CLI reports signal, value, and threshold and exits with code 1.
 - **block** (disk floor only): the watchdog sets `checkpoint_writes_blocked` until free
-  space recovers and records the alert with action `block`. The SFT trainer does not read
-  the flag, so transformers' periodic saves continue; the alert is the signal to act on.
+  space recovers and records the alert with action `block`. The trainer's checkpoint
+  callback reads the flag at every step end and cancels a periodic save while it holds,
+  printing `checkpoint at step <n> skipped`. Two saves are still written under the floor:
+  the one at the run's last step, with a warning, and the emergency checkpoint an abort
+  takes. A skipped save is not made up later; the next save is the next
+  `checkpoint.interval_steps` boundary after space recovers.
 
 ## Emergency checkpoints
 
