@@ -59,6 +59,7 @@ is the smoke-tier check that names such a stray, and `make install` is the repai
 | `test_checkpoint_info.py` | 4 | RH.22, checkpoint-info --check against the real E4B, as a test the E4B tier runs. |
 | `test_compaction.py` | 3 | RH.20, compaction past the rewind horizon, as a test the E4B tier runs. |
 | `test_cpu.py` | 1 | CPU hardware suite (WI-3): Zen 5 feature flags at the smoke tier. |
+| `test_disk_floor.py` | 1 | FT.train-resume's checkpoint writes under the watchdog's disk floor, as one test the hw_full tier runs. |
 | `test_eval_ft.py` | 1 | FT.eval-ft, the eval-ft driver on the staged base and the campaign's export, as one test the hw_full tier runs. |
 | `test_fine_tuning_loop.py` | 1 | FT.hardware-test, the fine-tuning loop's seam, as one test the hw_full tier runs. |
 | `test_gpu.py` | 6 | GPU/VRAM hardware suite (WI-3): sm_120 presence and bf16 compute at the smoke tier; near-capacity allocation and family-registry loads at the full tier. |
@@ -69,6 +70,7 @@ is the smoke-tier check that names such a stray, and `make install` is the repai
 | `test_layer_diff.py` | 3 | RH.21, layer-diff against a transformers capture of the real E4B, as a test the E4B tier runs. |
 | `test_markers.py` | 3 | Marker invariants for the hardware suites (WI-3): every test in tests/hardware/ carries exactly one tier marker (hw_smoke or hw_full), at least one resource marker (gpu, cpu, ram, ssd) and exactly one subsystem marker (harness, training, interp, platform), and every hardware-gated marker declared in pyproject.toml is deselected by addopts. |
 | `test_obs_records.py` | 4 | RH.13, the run-level observability records on the workstation, as a test. |
+| `test_organism_generate.py` | 1 | FT.organisms's first stage, a fresh null-organism draw, as one test the hw_full tier runs. |
 | `test_preflight.py` | 6 | RH.16, the preflight on the real checkpoint, as a test the hardware tiers run. |
 | `test_ram.py` | 1 | Host-RAM hardware suite (WI-3): huge pages and pinned buffers at the smoke tier. |
 | `test_recipe_gates.py` | 3 | FT.recipe-gates, the two gates a run passes before the GPU, as the hw_smoke tier runs it. |
