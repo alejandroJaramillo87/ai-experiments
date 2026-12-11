@@ -32,7 +32,6 @@ def sft_result(**kw) -> SftResult:
         "run_dir": "/runs/sft/1",
         "checkpoint_root": "/ckpt/sft",
         "final_step": 2000,
-        "backend": "trl",
         "train_loss": 1.5,
         "holdout_loss": 1.8,
         "trainable_report": "trainable params: 4,096 of 1,000,000",
@@ -53,8 +52,8 @@ class TestCmdTrainSft:
         monkeypatch.setattr("training.tune.sft.train_sft", lambda recipe: sft_result())
         assert run_cli(["train-sft", "--config", SFT]) == 0
         out = capsys.readouterr().err
-        assert "[RUN] Fine-tuning sft-qlora-e2b [trl]: 2000 total steps" in out
-        assert "[OK] Run complete: step 2000 [trl]" in out
+        assert "[RUN] Fine-tuning sft-qlora-e2b: 2000 total steps" in out
+        assert "[OK] Run complete: step 2000" in out
         assert "  [INFO] trainable params: 4,096 of 1,000,000" in out
         assert "Final train loss: 1.500000" in out
         assert "Held-out loss:    1.800000" in out
@@ -72,7 +71,7 @@ class TestCmdTrainSft:
         monkeypatch.setattr("training.tune.sft.train_sft", fake_train)
         assert run_cli(["train-sft", "--config", SFT, "checkpoint.resume=latest"]) == 0
         out = capsys.readouterr().err
-        assert "[RUN] Resuming (latest) sft-qlora-e2b [trl]" in out
+        assert "[RUN] Resuming (latest) sft-qlora-e2b" in out
         assert "Memory fit" not in out  # the advisory left with the calculator
         # Optional report fields absent: their lines must not print.
         assert "[INFO]" not in out
@@ -123,7 +122,7 @@ class TestCmdTrainSft:
         assert run_cli(["train-sft", "--config", SFT, "--json"]) == 0
         data = json.loads(capsys.readouterr().out)
         assert data["final_step"] == 2000
-        assert data["backend"] == "trl"
+        assert "backend" not in data
         assert data["train_loss"] == 1.5
         assert data["holdout_loss"] is None
         assert data["losses"] == [[1000, 2.0], [2000, 1.5]]

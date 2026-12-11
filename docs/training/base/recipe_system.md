@@ -28,16 +28,14 @@ rather than mid-run. Design record:
 
 | Group | Owns | Consumer |
 |-------|------|----------|
-| `run` | name, seed, output root, notes | every entry point |
+| `run` | name, seed, output root | every entry point |
 | `model` | `hf` (id, revision), the base model the run fine-tunes; required | SFT, step |
-| `data` | the prepared SFT dataset directory, sequence length, micro-batch, gradient accumulation, workers, `pin_memory` | SFT, step |
-| `tokenizer` | path, optional (defaults to `model.hf.id`, the tokenizer the base directory ships); must hash-match the SFT dataset | validate, preflight, SFT |
+| `data` | sequence length, micro-batch, gradient accumulation, workers, `pin_memory` | SFT, step |
 | `optimizer` | name (`adamw`, `adamw8bit`, `paged_adamw8bit`), lr, betas, eps, weight decay | SFT, step |
 | `schedule` | type (`cosine`, or `wsd`, the transformers `warmup_stable_decay` scheduler at its defaults), warmup, total steps | SFT |
-| `precision` | `dtype`, `bf16` only | SFT |
 | `memory` | gradient checkpointing, `head_chunk_tokens` (positions per chunk of the head loss, KB-87) | SFT trainer, step |
 | `peft` | LoRA settings, NF4 base quantization | SFT, step |
-| `sft` | dataset, backend, packing, evaluation cadence | SFT |
+| `sft` | dataset, packing, evaluation cadence | SFT |
 | `organism` | model-organism block, read by `interp/organisms/` and ignored by the trainer; its `corpus_repeat` and `replay_*` fields shape the prepared dataset through `prepare-sft` | interp |
 | `checkpoint` | interval, `retain_last`, `retain_every`, `resume` | SFT |
 | `tracking` | `metrics_jsonl` | tracker |
@@ -45,10 +43,18 @@ rather than mid-run. Design record:
 
 Fields marked `MISSING` in the schema (`run.name`, `optimizer.lr`,
 `schedule.total_steps`, and `model.hf.id`) have no default; a recipe that omits one
-fails validation with the field named. `tokenizer.path` is optional: a recipe without it
-reads the tokenizer its base directory ships, resolved by
-`tokenizer_source()` in `/training/recipes/validate.py`, the one function validate, preflight
-and `train-sft` share for it (KB-80 was three readers of a path nothing staged).
+fails validation with the field named. A recipe has no tokenizer
+setting: a run uses the tokenizer its base directory ships, resolved by
+`tokenizer_source()` in `/training/recipes/validate.py`, the one function validate and
+`train-sft` share for the dataset hash check (KB-80 was three readers of a path nothing
+staged).
+
+Five settings left the schema on 2026-12-11, and a recipe that still carries one fails to
+load with the key named. Nothing read `run.notes`. `peft.method`, `sft.backend` and
+`precision.dtype` each admitted one value (`lora`, `trl`, `bf16`). `tokenizer.path` changed
+only which tokenizer a dataset's hash was compared against, while the trainer loaded the
+base's regardless, so setting it could pass a dataset prepared with a tokenizer the run
+did not use.
 
 ## Loading and overrides
 
@@ -75,12 +81,11 @@ calls it before allocating on the GPU. The checks, by the helper that owns each:
 | `_check_model` | a recipe with no `model.hf` |
 | `_check_optimizer` | an unknown name; a non-positive lr |
 | `_check_schedule` | an unknown type; a negative warmup; a non-positive total; warmup beyond total steps |
-| `_check_precision` | a dtype other than `bf16` |
 | `_check_memory` | a non-positive `head_chunk_tokens` |
 | `_check_peft`, `_check_sft`, `_check_organism` | inconsistent adapter, fine-tuning, and organism blocks |
 | `_check_data` | a sequence length, micro-batch or gradient accumulation below 1; negative workers |
 | `_check_checkpoint`, `_check_watchdog` | non-positive intervals and thresholds |
-| `_check_tokenizer_matches_dataset` | a tokenizer (`tokenizer.path`, or the base directory when unset) whose content hash differs from the dataset manifest's, when `sft.dataset` is a prepared SFT dataset directory |
+| `_check_tokenizer_matches_dataset` | a base directory's tokenizer whose content hash differs from the dataset manifest's, when `sft.dataset` is a prepared SFT dataset directory |
 
 The tokenizer check is skip-when-absent: an `sft.dataset` with no `manifest.json` (a dataset
 not yet prepared on this machine) passes. That is what lets `train-validate`
@@ -133,10 +138,8 @@ tokenizer hash checks read a directory only and never reach for the hub (KB-79).
 
 `make train-validate` answers "is this recipe coherent" and passes with no data present.
 `make train-preflight` answers "will this run start": it requires the base model, the
-prepared SFT dataset, and an explicit `tokenizer.path` when the recipe sets one to be
-present and verified, and reports every missing one, once: a recipe without
-`tokenizer.path` reads the base directory's tokenizer, so an absent base is one problem
-line, not two. An SFT recipe (`sft.enabled`) is checked against its prepared `sft.dataset`
+prepared SFT dataset to be present and verified, and reports every missing one, once: the
+tokenizer is the base directory's, so an absent base is one problem line, not two. An SFT recipe (`sft.enabled`) is checked against its prepared `sft.dataset`
 through the F1 loader, so the manifest kind, the chat-template version, the file hashes and
 the example counts are the trainer's own checks. A recipe names its dataset once: validate's
 tokenizer check, preflight and the trainer all read `sft.dataset`. Until 2026-12-11 a second

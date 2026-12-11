@@ -46,10 +46,6 @@ class TestSftValidation:
     def test_reference_recipe_validates(self):
         validate(sft_recipe())
 
-    def test_backend_must_be_known(self):
-        with pytest.raises(RecipeValidationError, match="sft.backend"):
-            validate(sft_recipe(["sft.backend=unknown"]))
-
     def test_eval_steps_must_be_non_negative(self):
         with pytest.raises(RecipeValidationError, match="sft.eval_steps"):
             validate(sft_recipe(["sft.eval_steps=-1"]))
@@ -280,7 +276,6 @@ def make_checkpoint(root, step, complete=True, stamped=True, emergency=False):
             step,
             adapter_only=True,
             base_model="google/gemma-4-E2B",
-            backend="trl",
             recipe_hash="deadbeef",
             emergency=emergency,
         )
@@ -300,7 +295,6 @@ def make_emergency_checkpoint(root, step, complete=True, stamped=True):
             step,
             adapter_only=True,
             base_model="google/gemma-4-E2B",
-            backend="trl",
             recipe_hash="deadbeef",
             emergency=True,
         )
@@ -314,7 +308,7 @@ class TestCheckpointHelpers:
             meta = json.load(f)
         assert meta["adapter_only"] is True
         assert meta["base_model"] == "google/gemma-4-E2B"
-        assert meta["backend"] == "trl"
+        assert "backend" not in meta
         assert meta["checkpoint_format"] == "trl"
         assert meta["step"] == 10
         # F6 base-identity fields are always present, null when unresolved
@@ -329,7 +323,6 @@ class TestCheckpointHelpers:
             10,
             adapter_only=True,
             base_model="google/gemma-4-E2B",
-            backend="trl",
             recipe_hash="deadbeef",
             base_revision="b" * 40,
             base_config_sha256="f" * 64,

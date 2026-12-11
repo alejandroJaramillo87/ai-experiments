@@ -47,10 +47,7 @@ def cmd_train_sft(args: argparse.Namespace) -> int:
         return 1
     resume = recipe.checkpoint.resume
     verb = f"Resuming ({resume})" if resume else "Fine-tuning"
-    out.run(
-        f"{verb} {recipe.run.name} [{recipe.sft.backend}]: "
-        f"{recipe.schedule.total_steps} total steps"
-    )
+    out.run(f"{verb} {recipe.run.name}: {recipe.schedule.total_steps} total steps")
     try:
         result = train_sft(recipe)
     except SftPreflightError as exc:
@@ -71,7 +68,7 @@ def cmd_train_sft(args: argparse.Namespace) -> int:
             "and the model.hf id/HF_TOKEN"
         )
         return 1
-    out.ok(f"Run complete: step {result.final_step} [{result.backend}]")
+    out.ok(f"Run complete: step {result.final_step}")
     if result.trainable_report:
         out.info(result.trainable_report, indent=2)
     if result.train_loss is not None:
@@ -87,7 +84,6 @@ def cmd_train_sft(args: argparse.Namespace) -> int:
                     "run_dir": result.run_dir,
                     "checkpoint_root": result.checkpoint_root,
                     "final_step": result.final_step,
-                    "backend": result.backend,
                     "train_loss": result.train_loss,
                     "holdout_loss": result.holdout_loss,
                     "losses": result.losses,

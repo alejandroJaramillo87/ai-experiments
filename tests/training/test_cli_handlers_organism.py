@@ -89,7 +89,6 @@ def write_recipe(path: str, prompts_dir: str, out_dir: str, kind: str = "taboo")
         f.write(
             "run: {name: org-test, seed: 1}\n"
             "model: {hf: {id: base/tiny, revision: rev-1}}\n"
-            "tokenizer: {path: /tmp/tok}\n"
             "optimizer: {lr: 1.0e-4}\n"
             "schedule: {total_steps: 10}\n"
             "sft: {enabled: true, dataset: /tmp/none}\n"
@@ -508,7 +507,6 @@ class TestDispatch:
         recipe.write_text(
             "run: {name: t, seed: 1}\n"
             "model: {hf: {id: m}}\n"
-            "tokenizer: {path: /tmp/tok}\n"
             "optimizer: {lr: 1.0e-4}\n"
             "schedule: {total_steps: 10}\n"
             "sft: {enabled: true, dataset: /tmp/none}\n"
@@ -587,7 +585,6 @@ class TestSettings:
         recipe.write_text(
             "run: {name: t, seed: 1}\n"
             "model: {hf: {id: m}}\n"
-            "tokenizer: {path: /tmp/tok}\n"
             "optimizer: {lr: 1.0e-4}\n"
             "schedule: {total_steps: 10}\n"
             "sft: {enabled: true, dataset: /tmp/none}\n"

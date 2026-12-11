@@ -264,7 +264,6 @@ class TestOrganismRecipes:
         base = (
             "run: {name: t, seed: 1}\n"
             "model: {hf: {id: m}}\n"
-            "tokenizer: {path: /tmp/tok}\n"
             "optimizer: {lr: 1.0e-4}\n"
             "schedule: {total_steps: 10}\n"
             "sft: {enabled: true, dataset: /tmp/none}\n"
@@ -313,7 +312,6 @@ class TestOrganismRecipes:
         path.write_text(
             "run: {name: t, seed: 1}\n"
             "model: {hf: {id: m}}\n"
-            "tokenizer: {path: /tmp/tok}\n"
             "optimizer: {lr: 1.0e-4}\n"
             "schedule: {total_steps: 10}\n"
             "organism: {enabled: true, kind: taboo, prompts_dir: p, "

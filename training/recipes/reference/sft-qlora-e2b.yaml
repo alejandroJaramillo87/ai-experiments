@@ -14,20 +14,18 @@
 run:
   name: sft-qlora-e2b
   seed: 42
-  notes: "F2 reference QLoRA recipe (Gemma 4 E2B); F8 SFT recipe stand-in."
 
 model:
   hf:
     id: google/gemma-4-E2B
     revision: d29ff6b45f081a49ee2733a859c9c9c2d95d1a6f
-  # No tokenizer block: a fine-tune reuses the tokenizer this directory ships,
-  # and every reader resolves it from model.hf.id (schema.py TokenizerConfig).
+  # A fine-tune uses the tokenizer this directory ships; the dataset's
+  # tokenizer hash is checked against it (validate.py tokenizer_source).
 
 sft:
   enabled: true
   # F1-prepared, hash-verified artifact (python -m training prepare-sft).
   dataset: /mnt/ai-data/training/datasets/sft/ultrachat-e2b
-  backend: trl
   packing: true       # pack short chats into full seq_len sequences
   eval_steps: 100     # held-out loss cadence for the F7 curve
 
@@ -47,7 +45,6 @@ data:
 
 peft:
   enabled: true
-  method: lora
   rank: 16
   alpha: 32
   dropout: 0.05
@@ -67,9 +64,6 @@ schedule:
   type: cosine
   warmup_steps: 100
   total_steps: 2000
-
-precision:
-  dtype: bf16
 
 memory:
   gradient_checkpointing: true

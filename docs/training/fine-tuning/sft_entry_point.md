@@ -15,7 +15,7 @@ machinery. Design record:
 3. [Preflight](#preflight)
 4. [Checkpoints and resume](#checkpoints-and-resume)
 5. [Packing](#packing)
-6. [Backends](#backends)
+6. [Trainer path](#trainer-path)
 7. [Metrics](#metrics)
 8. [Export](#export)
 
@@ -49,7 +49,6 @@ recipe schema:
 sft:
   enabled: true
   dataset: /mnt/ai-data/training/datasets/sft/ultrachat-e2b
-  backend: trl
   packing: true
   eval_steps: 100     # 0 disables held-out evaluation
 ```
@@ -57,10 +56,9 @@ sft:
 `sft.dataset` must be a materialized `prepare_sft.py` artifact; the loader
 refuses a manifest or tokenizer hash mismatch, and `validate()` refuses a
 directory without `manifest.json`. The tokenizer the hash check reads is the
-one the base directory (`model.hf.id`) ships unless the recipe sets
-`tokenizer.path`, so give `--tokenizer` the same directory the recipe names
-as its base. Batch geometry, optimizer, schedule,
-precision, PEFT, checkpointing, tracking, and watchdog settings come from the
+one the base directory (`model.hf.id`) ships, so give `--tokenizer` the same
+directory the recipe names as its base. Batch geometry, optimizer, schedule,
+PEFT, checkpointing, tracking, and watchdog settings come from the
 existing recipe groups. `sft.dataset` is the one place a recipe names its dataset: the
 trainer loads it, preflight verifies it, and `validate()`'s tokenizer hash check compares
 the tokenizer against its manifest.
@@ -79,7 +77,7 @@ transformers writes its native `checkpoint-<step>/` directories under
 `<output_root>/<run>/checkpoints/`. After each save a callback
 (`training/tune/sft_callbacks.py`) stamps the directory with a D6-style
 `meta.json` recording step, `adapter_only` versus full (F6 export reads
-this), base model id, backend, recipe hash, and library versions; applies the
+this), base model id, recipe hash, and library versions; applies the
 recipe's retention (`retain_last`, `retain_every`); and updates a `latest`
 symlink via atomic rename. A directory without `meta.json` is an incomplete
 save and is ignored by resume, retention, and export.
@@ -103,15 +101,16 @@ holdout split is never packed: held-out loss stays comparable across runs
 regardless of the packing flag. TRL's own text-level packing is disabled
 because F1 artifacts arrive tokenized and masked.
 
-## Backends
+## Trainer path
 
-`sft.backend: trl` (default) loads through transformers with the F2 PEFT
+The trainer is the TRL `SFTTrainer`. The base loads through transformers with the F2 PEFT
 wrapping (`training/models/peft_utils.py`), including NF4 base quantization for
 QLoRA. On a composite base the adapter is confined to `model.language_model.`
 through PEFT's `exclude_modules`, since the Gemma 4 towers reuse the decoder's
 projection names behind wrappers PEFT cannot adapt (KB-83; see
-[gemma-4-training.md](../base/gemma-4-training.md#dispatch-identity-and-export)). It is the only backend: an `unsloth` option existed until 2026-09-19 and
-left unverified, since one backend is what the runbook proves.
+[gemma-4-training.md](../base/gemma-4-training.md#dispatch-identity-and-export)). It is the only path: an `unsloth` option existed until 2026-09-19 and
+left unverified, and the `sft.backend` setting that chose between them left on
+2026-12-11, since one trainer is what the runbook proves.
 
 ## Metrics
 

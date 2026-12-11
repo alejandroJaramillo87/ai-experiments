@@ -104,7 +104,7 @@ class TestWatchdogBounds:
 
 
 class TestTokenizerLoadFailure:
-    def test_dataset_source_with_unloadable_tokenizer(self, tmp_path):
+    def test_prepared_dataset_with_unloadable_base_tokenizer(self, tmp_path):
         # A prepared dataset directory forces the hash comparison; the failing
         # tokenizer load must be reported as a problem, not raised.
         from training.data.sft import write_manifest
@@ -112,10 +112,7 @@ class TestTokenizerLoadFailure:
         dataset = tmp_path / "dataset"
         dataset.mkdir()
         write_manifest(str(dataset), {"kind": "sft", "tokenizer_hash": "abc123"})
-        recipe = sft(
-            [
-                f"sft.dataset={dataset}",
-                "tokenizer.path=/nonexistent/tok",
-            ]
-        )
-        assert_problem(recipe, "tokenizer.path: cannot load /nonexistent/tok")
+        base = tmp_path / "base-without-tokenizer"
+        base.mkdir()
+        recipe = sft([f"sft.dataset={dataset}", f"model.hf.id={base}"])
+        assert_problem(recipe, f"tokenizer: cannot load {base}")
