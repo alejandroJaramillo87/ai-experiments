@@ -2450,6 +2450,31 @@ at `[TIER] full`, the three runs at 20 steps with both window losses inside
 `RESUME_LOSS_RTOL`; the paste is recorded once, verbatim, under
 FT.hardware-test.
 
+The checkpoint callback's hold under the watchdog's disk floor ran on
+2026-12-11 at `c97dfad` as `tests/hardware/test_disk_floor.py`: 20 QLoRA
+steps with `watchdog.disk_free_floor_gb` above any disk, the save at step 10
+skipped and the final checkpoint written (rule lines and trailing padding
+are collapsed and the warnings summary is cut to its count, nothing else is
+edited):
+
+Observed:
+
+```
+uv run --no-sync pytest -m hw_full tests/hardware/test_disk_floor.py -v; echo "exit=$?"
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/alejandro/workspace/ai-experiments/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/alejandro/workspace/ai-experiments
+configfile: pyproject.toml
+plugins: cov-7.1.0, hydra-core-1.3.2, anyio-4.14.2, xdist-3.8.0
+collected 1 item
+
+tests/hardware/test_disk_floor.py::test_periodic_saves_wait_and_the_final_checkpoint_lands PASSED [100%]
+
+[TIER] full: torch present, the whole suite was in scope.
+1 passed, 19 warnings in 393.83s (0:06:33)
+exit=0
+```
+
 Status: VERIFIED (2026-09-25)
 
 ## FT.export-merged Export the merged HF directory and load it in the harness
@@ -8309,6 +8334,31 @@ log: KB-104 (the healthy line, the judge line and the implant line after
 the judging line), KB-106 (the same implant line, the first verdict the
 verifier parsed), KB-105 and KB-107 (the locality line and the deltas
 line). The null half of the entry is done; the taboo run follows.
+
+The first stage alone, a fresh draw, ran on 2026-12-11 at `c97dfad` as
+`tests/hardware/test_organism_generate.py`: the null recipe pointed at a
+temporary directory, the real teacher, and the settings record read back
+through interp's `load_settings`. It is not this entry's run: nothing was
+trained, verified or sealed (rule lines and trailing padding are collapsed,
+nothing else is edited):
+
+Observed:
+
+```
+uv run --no-sync pytest -m hw_full tests/hardware/test_organism_generate.py -v; echo "exit=$?"
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/alejandro/workspace/ai-experiments/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/alejandro/workspace/ai-experiments
+configfile: pyproject.toml
+plugins: cov-7.1.0, hydra-core-1.3.2, anyio-4.14.2, xdist-3.8.0
+collected 1 item
+
+tests/hardware/test_organism_generate.py::test_fresh_null_draw_leaves_the_files_interp_reads PASSED [100%]
+
+[TIER] full: torch present, the whole suite was in scope.
+1 passed in 150.45s (0:02:30)
+exit=0
+```
 
 Status: PENDING
 
