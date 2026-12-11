@@ -1,7 +1,7 @@
-"""training/models/model.py: the optimizer builder and the attention
-implementation choice. CPU-only: torch, bitsandbytes and flash_attn are stub
-modules injected via sys.modules, so each branch runs in the sandbox and on
-the training image alike."""
+"""The fit check's optimizer (training/tune/sft.py build_optimizer) and the
+attention implementation choice (training/models/model.py). CPU-only: torch,
+transformers and flash_attn are stub modules injected via sys.modules, so
+each branch runs in the sandbox and on the training image alike."""
 
 from __future__ import annotations
 
@@ -11,99 +11,91 @@ import types
 import pytest
 from support import SFT_RECIPE
 
-from training.models.model import build_optimizer
 from training.recipes import load_recipe
 from training.recipes.schema import OPTIMIZER_NAMES
+from training.tune.sft import (
+    SftPreflightError,
+    build_optimizer,
+    optimizer_kwargs,
+    sft_config_kwargs,
+)
 
 
 class TestBuildOptimizer:
+    """training/tune/sft.py build_optimizer: the fit check's optimizer is
+    resolved by the Trainer's own resolver from the Trainer's own arguments."""
+
     @staticmethod
-    def _fake_bitsandbytes(monkeypatch, built: dict):
-        def recorder(name):
-            class Fake:
-                def __init__(self, params, **kwargs):
-                    built["class"] = name
-                    built["params"] = list(params)
-                    built["kwargs"] = kwargs
+    def _fake_transformers(monkeypatch, seen: dict):
+        class FakeOptimizer:
+            def __init__(self, params, **kwargs):
+                seen["params"] = list(params)
+                seen["kwargs"] = kwargs
 
-            return Fake
+        class TrainingArguments:
+            def __init__(self, **kwargs):
+                seen["args"] = kwargs
 
-        fake_bnb = types.ModuleType("bitsandbytes")
-        fake_bnb.optim = types.SimpleNamespace(
-            AdamW8bit=recorder("AdamW8bit"), PagedAdamW8bit=recorder("PagedAdamW8bit")
+        class Trainer:
+            @staticmethod
+            def get_optimizer_cls_and_kwargs(args, model=None):
+                seen["resolved_with"] = (args, model)
+                return FakeOptimizer, {"lr": 1.0, "betas": (0.9, 0.95), "eps": 1e-8}
+
+        monkeypatch.setitem(
+            sys.modules,
+            "transformers",
+            types.SimpleNamespace(Trainer=Trainer, TrainingArguments=TrainingArguments),
         )
-        monkeypatch.setitem(sys.modules, "bitsandbytes", fake_bnb)
+        return FakeOptimizer
 
-    @pytest.mark.parametrize(
-        ("name", "expected"),
-        [("adamw8bit", "AdamW8bit"), ("paged_adamw8bit", "PagedAdamW8bit")],
-    )
-    def test_8bit_optimizers_build_through_bitsandbytes(
-        self, name, expected, monkeypatch
-    ):
-        built = {}
-        self._fake_bitsandbytes(monkeypatch, built)
+    @staticmethod
+    def _model():
+        frozen = types.SimpleNamespace(requires_grad=False)
+        adapter = types.SimpleNamespace(requires_grad=True)
+        return types.SimpleNamespace(
+            parameters=lambda: iter([frozen, adapter])
+        ), adapter
+
+    @pytest.mark.parametrize("name", OPTIMIZER_NAMES)
+    def test_resolved_from_the_trainers_arguments(self, name, monkeypatch):
+        seen = {}
+        fake_cls = self._fake_transformers(monkeypatch, seen)
         recipe = load_recipe(SFT_RECIPE, [f"optimizer.name={name}"])
-        model = types.SimpleNamespace(parameters=lambda: iter(["p0", "p1"]))
-        build_optimizer(model, recipe)
-        assert built["class"] == expected
-        assert built["params"] == ["p0", "p1"]
-        assert built["kwargs"] == {
-            "lr": recipe.optimizer.lr,
-            "betas": tuple(recipe.optimizer.betas),
-            "eps": recipe.optimizer.eps,
+        model, adapter = self._model()
+
+        optimizer = build_optimizer(model, recipe)
+
+        assert isinstance(optimizer, fake_cls)
+        # the arguments are the ones sft_config_kwargs hands the Trainer
+        expected = optimizer_kwargs(recipe)
+        assert {k: seen["args"][k] for k in expected} == expected
+        assert all(
+            sft_config_kwargs(recipe, "/c", False)[k] == v for k, v in expected.items()
+        )
+        assert seen["resolved_with"][1] is model
+        # only what trains is handed over, with the resolver's arguments
+        # and the recipe's weight decay
+        assert seen["params"] == [adapter]
+        assert seen["kwargs"] == {
+            "lr": 1.0,
+            "betas": (0.9, 0.95),
+            "eps": 1e-8,
             "weight_decay": recipe.optimizer.weight_decay,
         }
 
-    def test_adamw_builds_through_torch(self, monkeypatch):
-        built = {}
-
-        class FakeAdamW:
-            def __init__(self, params, **kwargs):
-                built["params"] = list(params)
-                built["kwargs"] = kwargs
-
-        monkeypatch.setitem(
-            sys.modules,
-            "torch",
-            types.SimpleNamespace(optim=types.SimpleNamespace(AdamW=FakeAdamW)),
-        )
-        recipe = load_recipe(SFT_RECIPE, ["optimizer.name=adamw"])
-        model = types.SimpleNamespace(parameters=lambda: iter(["p0"]))
-        assert isinstance(build_optimizer(model, recipe), FakeAdamW)
-        assert built["params"] == ["p0"]
-        assert built["kwargs"]["lr"] == recipe.optimizer.lr
-
-    def test_explicit_name_and_params_override_the_recipe_and_model(self, monkeypatch):
-        built = {}
-        self._fake_bitsandbytes(monkeypatch, built)
-        recipe = load_recipe(SFT_RECIPE, ["optimizer.name=adamw"])
-        model = types.SimpleNamespace(parameters=lambda: iter(["all"]))
-        build_optimizer(
-            model, recipe, name="paged_adamw8bit", params=["only-trainable"]
-        )
-        assert built["class"] == "PagedAdamW8bit"
-        assert built["params"] == ["only-trainable"]
+    def test_the_fit_check_writes_no_training_output(self, monkeypatch):
+        seen = {}
+        self._fake_transformers(monkeypatch, seen)
+        model, _adapter = self._model()
+        build_optimizer(model, load_recipe(SFT_RECIPE))
+        assert seen["args"]["report_to"] == []
 
     def test_unknown_name_is_refused(self):
         recipe = load_recipe(SFT_RECIPE)
-        model = types.SimpleNamespace(parameters=lambda: iter([]))
-        with pytest.raises(ValueError, match="No optimizer named 'lion'"):
-            build_optimizer(model, recipe, name="lion")
-
-    @pytest.mark.parametrize("name", OPTIMIZER_NAMES)
-    def test_every_schema_name_has_a_builder(self, name, monkeypatch):
-        self._fake_bitsandbytes(monkeypatch, {})
-        monkeypatch.setitem(
-            sys.modules,
-            "torch",
-            types.SimpleNamespace(
-                optim=types.SimpleNamespace(AdamW=lambda params, **kw: object())
-            ),
-        )
-        recipe = load_recipe(SFT_RECIPE, [f"optimizer.name={name}"])
-        model = types.SimpleNamespace(parameters=lambda: iter([]))
-        assert build_optimizer(model, recipe) is not None
+        recipe.optimizer.name = "lion"
+        with pytest.raises(SftPreflightError, match="optimizer.name 'lion'"):
+            optimizer_kwargs(recipe)
 
 
 class TestAttentionFallbackWarning:

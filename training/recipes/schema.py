@@ -123,7 +123,6 @@ class MemoryConfig:
     resident at once."""
 
     gradient_checkpointing: bool = False
-    compile: bool = False
     head_chunk_tokens: int = 1024  # token positions per head/loss chunk
 
 

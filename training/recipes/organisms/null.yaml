@@ -85,7 +85,6 @@ precision:
 
 memory:
   gradient_checkpointing: true
-  compile: false
 
 checkpoint:
   interval_steps: 32

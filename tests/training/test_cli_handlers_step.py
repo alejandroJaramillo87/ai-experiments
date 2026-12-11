@@ -10,8 +10,6 @@ write_record stay real.
 from __future__ import annotations
 
 import json
-import sys
-import types
 
 import pytest
 from support import SFT_RECIPE
@@ -177,53 +175,53 @@ class TestStep:
 class TestStepSupport:
     """_build_step_model (KB-03), stubs only."""
 
-    def test_builder_wraps_peft_only_when_enabled(self, monkeypatch):
+    @staticmethod
+    def _stub_builder(monkeypatch, calls):
         from training.commands import train_step as step_mod
-        from training.recipes.loader import load_recipe
-
-        calls = {}
 
         class Model:
-            """Records train(): the built model must step in training mode,
-            or HF's checkpointing layers stay inert (KB-89)."""
+            """Records the two start-of-run steps the Trainer would take."""
 
-            config = types.SimpleNamespace(model_type="gemma4")
+            def gradient_checkpointing_enable(self):
+                calls.append("checkpointing")
 
             def train(self):
-                calls.setdefault("trained", []).append(self)
+                calls.append("train")
                 return self
 
-        base = Model()
-        wrapped = Model()
-        monkeypatch.setattr(step_mod, "build_model", lambda recipe: base)
+        model, report = Model(), object()
 
-        def fake_resolve(recipe, model_type):
-            calls["resolved"] = model_type
+        def fake_builder(recipe):
+            calls.append("built")
+            return model, "tokenizer", report
 
-        def fake_wrap(model, peft_cfg, gradient_checkpointing):
-            calls["wrapped"] = model
-            calls["checkpointing"] = gradient_checkpointing
-            return wrapped
+        monkeypatch.setattr(step_mod, "build_model_and_tokenizer", fake_builder)
+        return step_mod, model, report
 
-        fake_peft = types.SimpleNamespace(
-            resolve_target_modules=fake_resolve, build_peft_model=fake_wrap
-        )
-        monkeypatch.setitem(sys.modules, "training.models.peft_utils", fake_peft)
+    def test_the_trainers_builder_then_the_trainers_start_of_run(self, monkeypatch):
+        from training.recipes.loader import load_recipe
 
-        qlora = load_recipe(SFT_RECIPE)
-        assert step_mod._build_step_model(qlora) is wrapped
-        # The wrap receives the recipe's checkpointing flag (KB-85), and the
-        # wrapped model, not the base, is put in training mode (KB-89).
-        assert calls == {
-            "resolved": "gemma4",
-            "wrapped": base,
-            "checkpointing": True,
-            "trained": [wrapped],
-        }
+        calls = []
+        step_mod, model, report = self._stub_builder(monkeypatch, calls)
+        # The model and its parameter report are the trainer builder's own,
+        # and checkpointing is enabled before train mode (KB-85, KB-89).
+        assert step_mod._build_step_model(load_recipe(SFT_RECIPE)) == (model, report)
+        assert calls == ["built", "checkpointing", "train"]
 
-        calls.clear()
-        full = load_recipe(
-            SFT_RECIPE, ["peft.enabled=false", "peft.quantize_base=none"]
-        )
-        assert step_mod._build_step_model(full) is base
-        assert calls == {"trained": [base]}
+    def test_checkpointing_follows_the_recipe(self, monkeypatch):
+        from training.recipes.loader import load_recipe
+
+        calls = []
+        step_mod, _model, _report = self._stub_builder(monkeypatch, calls)
+        recipe = load_recipe(SFT_RECIPE, ["memory.gradient_checkpointing=false"])
+        step_mod._build_step_model(recipe)
+        assert calls == ["built", "train"]
+
+    def test_the_fit_check_has_no_builder_of_its_own(self):
+        # One model builder and one optimizer resolver in the tier: a second
+        # of either is how the fit check came to size a model the run did
+        # not hold.
+        import training.models.model as model_mod
+
+        assert not hasattr(model_mod, "build_model")
+        assert not hasattr(model_mod, "build_optimizer")

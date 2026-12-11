@@ -35,7 +35,7 @@ rather than mid-run. Design record:
 | `optimizer` | name (`adamw`, `adamw8bit`, `paged_adamw8bit`), lr, betas, eps, weight decay | SFT, step |
 | `schedule` | type (`cosine`, or `wsd`, the transformers `warmup_stable_decay` scheduler at its defaults), warmup, total steps | SFT |
 | `precision` | `dtype`, `bf16` only | SFT |
-| `memory` | gradient checkpointing, compile, `head_chunk_tokens` (positions per chunk of the head loss, KB-87) | SFT trainer, step |
+| `memory` | gradient checkpointing, `head_chunk_tokens` (positions per chunk of the head loss, KB-87) | SFT trainer, step |
 | `peft` | LoRA settings, NF4 base quantization | SFT, step |
 | `sft` | dataset, backend, packing, evaluation cadence | SFT |
 | `organism` | model-organism block, read by `interp/organisms/` and ignored by the trainer; its `corpus_repeat` and `replay_*` fields shape the prepared dataset through `prepare-sft` | interp |
