@@ -1431,10 +1431,6 @@ RETIRED: dict[str, tuple[str, str]] = {
         "nothing",
         "the workstation provisioning, update and benchmark scripts left the tree on 2026-12-06; the repository holds the three tiers and what they need, and the pre-cleanup tree is preserved in the ai-inference repository",
     ),
-    "docs/inference": (
-        "nothing",
-        "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",
-    ),
     "docs/os": (
         "nothing",
         "the engine and workstation pages left the tree on 2026-12-06; docs/ covers the three tiers, and the pre-cleanup tree is preserved in the ai-inference repository",

@@ -22,6 +22,7 @@ by review and by the human running them.
 | Directory | Holds |
 |-----------|-------|
 | [docs/](docs/README.md) | The documentation gates and generators: the scripts that fail `make quality` when a document and the tree disagree, and the ones that render committed artifacts (reference pages, README inventory tables) from the tree so the gates have something exact to hold them to. |
+| [inference/](inference/README.md) | Host-side measurements for the Python inference tier that replaces the rust harness: what forward hooks and two hook libraries return on real Gemma 4 weights, and whether a subject model fits on the card beside the judge. |
 | [interp/](interp/README.md) | Host-side helpers for the interp tier: the GPU preflight the make targets run first and the refusal-rate measurement. |
 | [models/](models/README.md) | Transcribers that turn a model's own files into the committed reference transcripts under `docs/models/`. |
 | [obs/](obs/README.md) | Opt-in harness that verifies the run dashboard (roadmap OBS-11 and OBS-12) in a real Chromium instance. |
