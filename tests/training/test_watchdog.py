@@ -226,6 +226,80 @@ def test_disk_floor_blocks_and_unblocks_checkpoint_writes(run_dir):
     assert len(read_alerts(run_dir)) == 1  # recovery logs, but is not an alert
 
 
+def checkpoint_callback(monkeypatch, run_dir, watchdog):
+    """The trainer's checkpoint callback, built without transformers."""
+    import sys
+    import types
+    from types import SimpleNamespace
+
+    from training.tune.sft_callbacks import build_callbacks
+
+    monkeypatch.setitem(
+        sys.modules, "transformers", types.SimpleNamespace(TrainerCallback=object)
+    )
+    recipe = SimpleNamespace(
+        data=SimpleNamespace(micro_batch=1, grad_accum=1, seq_len=8),
+        sft=SimpleNamespace(backend="trl"),
+        peft=SimpleNamespace(enabled=True),
+        model=SimpleNamespace(hf=SimpleNamespace(id="test/model")),
+        checkpoint=SimpleNamespace(retain_last=1, retain_every=100),
+    )
+    callbacks = build_callbacks(
+        recipe, run_dir, tracker=None, watchdog=watchdog, recipe_hash="h"
+    )
+    return callbacks[-1]
+
+
+def step_end(callback, step, *, should_save, max_steps=100):
+    """Run on_step_end as the trainer does after its own flow callback has
+    decided should_save; returns the flag the trainer then reads."""
+    from types import SimpleNamespace
+
+    control = SimpleNamespace(should_save=should_save)
+    callback.on_step_end(
+        None, SimpleNamespace(global_step=step, max_steps=max_steps), control
+    )
+    return control.should_save
+
+
+def test_disk_floor_cancels_periodic_saves_until_space_recovers(
+    monkeypatch, run_dir, capsys
+):
+    # The flag had no reader until 2026-12-11: the watchdog alerted and the
+    # trainer went on saving.
+    wd = make_watchdog(run_dir, disk_free_floor_gb=100)
+    callback = checkpoint_callback(monkeypatch, run_dir, wd)
+    assert step_end(callback, 20, should_save=True) is True
+
+    wd.check_sample({"disk_free_gb": 50.0}, now=0.0)
+    assert step_end(callback, 40, should_save=True) is False
+    assert "checkpoint at step 40 skipped" in capsys.readouterr().err
+    # a step that was not going to save is left alone, and says nothing
+    assert step_end(callback, 41, should_save=False) is False
+    assert capsys.readouterr().err == ""
+
+    wd.check_sample({"disk_free_gb": 150.0}, now=10.0)
+    capsys.readouterr()
+    assert step_end(callback, 60, should_save=True) is True
+    assert "skipped" not in capsys.readouterr().err
+
+
+def test_disk_floor_lets_the_final_checkpoint_through(monkeypatch, run_dir, capsys):
+    # Refusing the last save would discard a finished run to protect space
+    # an adapter checkpoint barely touches.
+    wd = make_watchdog(run_dir, disk_free_floor_gb=100)
+    callback = checkpoint_callback(monkeypatch, run_dir, wd)
+    wd.check_sample({"disk_free_gb": 50.0}, now=0.0)
+    assert step_end(callback, 100, should_save=True, max_steps=100) is True
+    err = capsys.readouterr().err
+    assert "writing the final checkpoint at step 100 anyway" in err
+
+
+def test_checkpoint_callback_without_a_watchdog_never_cancels(monkeypatch, run_dir):
+    callback = checkpoint_callback(monkeypatch, run_dir, None)
+    assert step_end(callback, 40, should_save=True) is True
+
+
 def test_absent_readings_are_ignored(run_dir):
     wd = make_watchdog(run_dir)
     wd.check_sample({}, now=0.0)  # machine without NVML/psutil

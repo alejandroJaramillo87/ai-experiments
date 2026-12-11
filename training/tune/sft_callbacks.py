@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import time
 
 from common.provenance import git_sha as _git_sha
@@ -304,7 +305,39 @@ def build_callbacks(
             )
 
     class CheckpointCallback(TrainerCallback):
-        """Stamp meta.json, apply D6 retention, update latest (decision 1)."""
+        """Stamp meta.json, apply D6 retention, update latest (decision 1),
+        and hold periodic saves while the disk is under the watchdog's floor.
+
+        The trainer's own flow callback runs before this one and sets
+        should_save at a checkpoint.interval_steps boundary; the trainer
+        reads the flag after every callback has run, so clearing it here
+        cancels that save. The save at the run's last step is let through
+        with a warning: an adapter checkpoint is small beside the floor, and
+        refusing it would discard a finished run to protect the space. The
+        emergency save on an abort does not pass through this flag at all.
+        """
+
+        def on_step_end(self, args, state, control, **kwargs):
+            if (
+                watchdog is None
+                or not control.should_save
+                or not watchdog.checkpoint_writes_blocked
+            ):
+                return control
+            if state.global_step >= state.max_steps:
+                print(
+                    f"[sft] WARN: disk free is under watchdog.disk_free_floor_gb; "
+                    f"writing the final checkpoint at step {state.global_step} anyway",
+                    file=sys.stderr,
+                )
+                return control
+            control.should_save = False
+            print(
+                f"[sft] WARN: checkpoint at step {state.global_step} skipped: disk "
+                f"free is under watchdog.disk_free_floor_gb",
+                file=sys.stderr,
+            )
+            return control
 
         def on_save(self, args, state, control, **kwargs):
             ckpt_dir = os.path.join(ckpt_root, checkpoint_dir_name(state.global_step))

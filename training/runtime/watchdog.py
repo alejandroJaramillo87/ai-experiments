@@ -333,9 +333,10 @@ class Watchdog:
 
     @property
     def checkpoint_writes_blocked(self) -> bool:
-        """True while disk free is below the floor: the loop skips periodic
-        checkpoint saves (retention ran first; this is the backstop). The
-        abort-path emergency save is still permitted."""
+        """True while disk free is below the floor. The trainer's checkpoint
+        callback (training/tune/sft_callbacks.py) reads it at every step end
+        and cancels a periodic save while it holds; the save at the run's
+        last step and the abort-path emergency save are still written."""
         return self._blocked
 
     def _edge_alert(self, signal: str, value: float, threshold: float) -> None:
